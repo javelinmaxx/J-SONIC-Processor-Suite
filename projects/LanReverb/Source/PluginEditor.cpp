@@ -267,7 +267,7 @@ void LanReverbEditor::paint (juce::Graphics& g)
     g.setColour(secondary); g.setFont(juce::FontOptions(9.f));
     g.drawText("FIRST 3 SECONDS  /  NOMINAL REPEAT LEVEL",384,552,314,14,juce::Justification::centredRight);
     constexpr float axisLeft=100.f, axisWidth=464.f, rowStart=613.f, rowStep=18.f;
-    const auto timeX=[] (float seconds) { return axisLeft+axisWidth*seconds/3.f; };
+    const auto timeX=[&] (float seconds) { return axisLeft+axisWidth*seconds/3.f; };
     const auto cyan=juce::Colour(0xff86c8de);
     g.setColour(inset); g.fillRoundedRectangle(juce::Rectangle<float>(87,576,612,184),4.f);
     for (int second=0;second<=3;++second)

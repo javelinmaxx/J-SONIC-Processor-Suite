@@ -97,14 +97,35 @@ C:\Program Files\Common Files\VST3\
 Windows may request administrator permission. Restart your Windows DAW and
 rescan its plug-ins. The build links the MSVC runtime statically.
 
+### Build the full suite locally
+
+From PowerShell on Windows with Visual Studio 2022 and CMake installed:
+
+```powershell
+.\build-windows-all.ps1
+```
+
+The script uses one build tree and the machine's logical processor count.
+It exports all VST3 bundles to `dist/windows/<version>/VST3/` and installs
+them to `%LOCALAPPDATA%\Programs\Common\VST3`. Use `-NoInstall` for export only,
+`-Parallel 8` to set a job count, or `-BuildDirectory PATH` to relocate build files.
+In an x64 Visual Studio Developer PowerShell, the script prefers Ninja when
+available and uses `sccache` if installed. Use `-Generator VisualStudio` to
+choose Visual Studio explicitly.
+
 ### Build with GitHub Actions
 
 A push to `master` that changes the version in
 [`projects/PluginVersion.cmake`](../projects/PluginVersion.cmake) triggers a build
-of **all ten plugins**. To build the current version again, open
+of **all ten plugins**. Each build job restores its compiler object cache into
+`build/windows/.sccache` from GitHub Actions, then saves new cached objects for
+later runs. Unchanged compiler inputs can reuse cached objects across commits.
+Those files stay in the Actions cache, outside Git history.
+
+To build the current version again, open
 [All Plugins - Windows VST3](https://github.com/javelinmaxx/Multi-Compressor/actions/workflows/all-plugins-windows.yml)
 in Actions and select **Run workflow** on `master`. Each plugin builds with
-Visual Studio 2022 for Windows x64 Release, with tests disabled and the MSVC
+MSVC from Visual Studio 2022 and Ninja for Windows x64 Release, with tests disabled and the MSVC
 runtime linked statically.
 
 Successful `master` builds publish

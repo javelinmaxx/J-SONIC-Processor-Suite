@@ -74,3 +74,5 @@ CMakeUserPresets.json
 /build-yinyang-*/
 
 
+
+/dist/windows/*/VST3/

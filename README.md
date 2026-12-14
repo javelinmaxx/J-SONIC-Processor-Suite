@@ -259,9 +259,10 @@ See `./build-macos-all.sh --help` for all options.
 [All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/Multi-Compressor/actions/workflows/all-plugins-windows.yml)
 builds all ten plugins when the shared version changes on `master` and publishes
 the suite ZIP under `dist/windows/<version>/`. You can also
-start the workflow manually. For a local Yinyang build, use
-[`build-windows-vst3.ps1`](build-windows-vst3.ps1) with Visual Studio 2022's C++
-tools. The [build guide](docs/BUILDING.md#windows-vst3) covers local commands,
+start the workflow manually. On Windows, run
+[`build-windows-all.ps1`](build-windows-all.ps1) to build the suite with Visual
+Studio 2022's C++ tools. It installs to your user VST3 folder and exports bundles
+to `dist/windows/<version>/VST3/`. The [build guide](docs/BUILDING.md#windows-vst3) covers local commands,
 workflow artifacts, and installation.
 
 **One project — CMake:** for example, build Zao Drive's native VST3:
