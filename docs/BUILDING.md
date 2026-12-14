@@ -99,14 +99,21 @@ rescan its plug-ins. The build links the MSVC runtime statically.
 
 ### Build with GitHub Actions
 
-To build **all ten plugins**, open
+A push to `master` that changes the version in
+[`projects/PluginVersion.cmake`](../projects/PluginVersion.cmake) triggers a build
+of **all ten plugins**. To build the current version again, open
 [All Plugins - Windows VST3](https://github.com/javelinmaxx/Multi-Compressor/actions/workflows/all-plugins-windows.yml)
-in Actions and select **Run workflow** on `master`. This workflow runs only
-when manually requested; pushes and pull requests do not start it. Each plugin
-builds in its own Windows x64 Release job with Visual Studio 2022, tests disabled,
-and the MSVC runtime linked statically. Under **Artifacts**, download the single
-`J-Sonic-Suite-<version>-Windows-x64-VST3` artifact, extract its suite ZIP, and install the complete `.vst3` folders in
-`C:\Program Files\Common Files\VST3\`. Artifacts are retained for 30 days.
+in Actions and select **Run workflow** on `master`. Each plugin builds with
+Visual Studio 2022 for Windows x64 Release, with tests disabled and the MSVC
+runtime linked statically.
+
+Successful `master` builds publish
+`dist/windows/<version>/J-Sonic-Suite-<version>-Windows-x64-VST3.zip` to the repo.
+Each version has its own folder. The ZIP is also available under **Artifacts**
+on the workflow run for 30 days. Extract it and install the complete `.vst3`
+folders in `C:\Program Files\Common Files\VST3\`. Publication requires the
+workflow token to be able to push to `master`. A ZIP above GitHub's 100 MiB
+per-file limit remains available through Actions.
 
 The existing two-plugin workflow also remains available:
 

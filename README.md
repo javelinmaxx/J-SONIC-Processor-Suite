@@ -255,9 +255,11 @@ the job count, `--generator xcode` to select Xcode, or `--arch universal` for
 Apple Silicon and Intel.
 See `./build-macos-all.sh --help` for all options.
 
-**Windows — build VST3:** the manual
+**Windows — build VST3:** the
 [All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/Multi-Compressor/actions/workflows/all-plugins-windows.yml)
-builds all ten plugins and packages their VST3 bundles in one versioned suite ZIP. For a local Yinyang build, use
+builds all ten plugins when the shared version changes on `master` and publishes
+the suite ZIP under `dist/windows/<version>/`. You can also
+start the workflow manually. For a local Yinyang build, use
 [`build-windows-vst3.ps1`](build-windows-vst3.ps1) with Visual Studio 2022's C++
 tools. The [build guide](docs/BUILDING.md#windows-vst3) covers local commands,
 workflow artifacts, and installation.
