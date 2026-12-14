@@ -7,7 +7,7 @@ plus the TB-303 lookup stability probe, are in
 Qin Synth is a stereo MIDI instrument with adjustable 1–16-note polyphony, three virtual-analog oscillators per note, and up to eight unison copies per oscillator. It is version 0.8.1 in the J-Sonic suite.
 The oscillator sine and three envelope shapes use interpolated lookup curves during voice rendering; controls remain continuous under automation.
 The editor uses red panels on a black background, red knob and slider accents, and blue waveform, envelope, filter, and glide curves. Buttons are compact, with knob white when inactive and pale ring red when active. Retrig uses the same draggable readout control as OCT, displaying OFF in white and ON in pale red.
-The preset strip between the title and TUNE shows the current sound name. Its left MENU button selects the factory sounds **Init**, **Glass Keys**, **Warm Pad**, **Wide Pulse**, and **Soft Bass**, and offers Save As, Overwrite, and Delete for user sounds. The arrows on the right cycle through factory and user presets. User presets are XML files in the platform's application data folder under `J-Sonic/Qin Synth/Presets`; the current preset name and all sound settings are also stored in the DAW project. Loading Init restores every parameter to its default. A preset loaded from an older project without a name displays **Custom**.
+Click the preset name to open the [preset library](#preset-library).
 At four or more active voices and at least 128 samples in a render segment, Qin distributes complete voice paths across the audio thread and one persistent real-time worker. Oscillators, FM, tuned noise, envelope state, per-voice filter coefficients, and per-voice filters run independently; the audio thread combines voices in their original order before the shared filter, Drive, Delay, and Transformer. Smaller segments render directly on the audio thread. Worker memory is allocated in `prepareToPlay`, and threading adds no plugin latency. See [the performance optimization report](Tests/PERFORMANCE_OPTIMIZATION.md) for serial and threaded measurements.
 
 The **TUNE** button beside the voice count opens a hidden twelve-key tuning keyboard with root and A4 reference controls. It can reproduce Logic Pro's User tuning by entering the same cent offsets manually; see [Tuning in Logic Pro](TUNING.md). Each OSC tab has a draggable **Octave** readout styled like the voice count and a matching draggable **Fine** pitch readout beside Octave spanning −700 to +700 cents with a slower drag response. In the DELAY tab, **SYNC** switches the Time control between milliseconds and tempo-linked note lengths.
@@ -62,3 +62,31 @@ cmake --build build/qin --target QinSynthTests QinSynth_VST3
 ```
 
 The tests cover MIDI sample offsets, adjustable voice limits and mono legato return, oscillator phase retriggering and phase continuation, duty shaping and sine invariance, three oscillators at eightfold unison, oscillator and key-based stereo placement, tuned White/Pink/Velvet noise with HPF and pan, logarithmic parameter mapping, the three independent envelope time multipliers and Merge controls, all filter modes, stable cutoff on note onsets with zero filter modulation, merged and per-voice filtering, extreme resonance and envelope settings across three sample rates, release, four Zao circuits and their live waveform, waveform period sync from low to high notes, Ren transformer switching, Lan's delay tail, the MIDI-only reverb steering path, and editor tabs and plots.
+
+## Preset library
+
+![Qin preset library with category, series, bank and sound columns](Previews/qin-presets.png)
+
+Click the preset name or choose **MENU → Browse Presets**. Pick a category,
+series or bank, then click a sound to load it. Search filters the sound names.
+**Done** returns to the synth. The header arrows step through the full library.
+**Init** restores the default settings.
+
+Each factory bank includes Lead, Pluck, Keys, Pad, Perc and SFX.
+
+| Bank | Character | Examples |
+| --- | --- | --- |
+| Origins | Classic pulse, triangle and filtered sounds | Wide Pulse, Warm Pad, Copper String, Soft Bass |
+| Current | FM, sync delay and bright percussion | Phase Piano, Relay, Chrome Hat |
+| Mist | Soft attacks, airy noise and longer tails | Felt, Cloud Choir, Rain Stick |
+
+Hover over the preset name or browser to see the library path. **Show folder**
+opens it in the system file manager. **Open file** loads a `.qinpreset` from
+any location. To keep an external sound in the library, use **Save as**.
+
+Enter a category, series and bank when saving. New names create folders under
+`J-Sonic/Qin Synth/Presets/<Category>/<Series>/<Bank>/` in the platform's
+application data directory. You can rename or move your own folders and click
+**Refresh**. Older presets in the root appear under **Unsorted**.
+**MENU** also lets you overwrite or delete the current user preset. The DAW
+project stores the sound and preset name independently of the preset file.

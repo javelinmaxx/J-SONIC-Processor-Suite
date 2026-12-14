@@ -333,8 +333,7 @@ void CompressorLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, i
     juce::Path active;
     const auto angle = start + value * (end - start);
     active.addCentredArc (centre.x, centre.y, radius, radius, 0, start, angle, true);
-    g.setColour (slider.isEnabled() ? accent : ring);
-    g.strokePath (active, juce::PathStrokeType (2.2f));
+    panelSurface::glow (g, active, slider.isEnabled() ? accent : ring, 2.2f);
     dial.reduce (5, 5);
     auto rim = dial.expanded (2.0f);
     g.setColour (juce::Colours::black.withAlpha (0.24f));

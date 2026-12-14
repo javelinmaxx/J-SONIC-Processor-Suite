@@ -461,8 +461,7 @@ void QinLookAndFeel::drawRotarySlider(juce::Graphics& g,int x,int y,int width,in
         };
         const auto track=arc(end),active=arc(start+amount*(end-start));
         g.setColour(trackColour.brighter(.3f)); g.strokePath(track,juce::PathStrokeType(2.f));
-        g.setColour(colour.withAlpha(selected ? 1.f : .52f));
-        g.strokePath(active,juce::PathStrokeType(selected ? 2.8f : 2.2f));
+        panelSurface::glow(g,active,colour.withAlpha(selected ? 1.f : .52f),selected ? 2.8f : 2.2f);
     };
     ring(radius,dual->getPostRing(),postFilterAccent,dual->isPostSelected());
     ring(radius-7.f,dual->getPreRing(),accentColour,!dual->isPostSelected());
@@ -510,7 +509,12 @@ QinSynthEditor::QinSynthEditor(QinSynthProcessor& synth)
     presetNameLabel.setColour(juce::Label::backgroundColourId,stageStyle::inset);
     presetNameLabel.setColour(juce::Label::textColourId,curveBlue);
     presetNameLabel.setColour(juce::Label::outlineColourId,stageStyle::grid);
-    presetNameLabel.setTooltip("Shows the current preset name saved with this project.");
+    presetNameLabel.setTooltip("Browse presets in "+presets.folder().getFullPathName());
+    presetNameLabel.setMouseCursor(juce::MouseCursor::PointingHandCursor);
+    presetNameLabel.browse=[this] { browser.show(); };
+    browser.onLoad=[this] { refreshPresetName(); repaint(); };
+    browser.onSave=[this] { promptSavePreset(); };
+    addChildComponent(browser);
     addAndMakeVisible(presetNameLabel);
     presetMenuButton.onClick=[this] { showPresetMenu(); };
     presetPreviousButton.onClick=[this] { stepPreset(-1); };
@@ -1316,7 +1320,7 @@ void QinSynthEditor::timerCallback()
                 shape=QinModulationOverlay::Shape::horizontal;
         }
         modulationOverlay.setDisplay(bounds,markerX,markerY,shape,true);
-        modulationOverlay.toFront(false);
+        if(!browser.isVisible()) modulationOverlay.toFront(false);
     }
     else modulationOverlay.setDisplay({},0,0,QinModulationOverlay::Shape::rotary,false);
     if(currentFxSection==0)
@@ -1394,33 +1398,35 @@ void QinSynthEditor::promptSavePreset()
     auto* dialog=new juce::AlertWindow("Save Qin preset","Choose a name for this sound.",
                                        juce::AlertWindow::NoIcon);
     dialog->addTextEditor("name",presets.currentIsUser() ? presets.currentName() : "New Preset","Name");
+    const auto category=browser.isVisible() ? browser.filter(0) : juce::String();
+    const auto series=browser.isVisible() ? browser.filter(1) : juce::String();
+    const auto bank=browser.isVisible() ? browser.filter(2) : juce::String();
+    presets.categories();
+    dialog->addTextEditor("category",category.isEmpty() ? "Keys" : category,"Category");
+    dialog->addTextEditor("series",series.isEmpty() || series=="Factory" ? "User" : series,"Series");
+    dialog->addTextEditor("bank",bank.isEmpty() ? "Personal" : bank,"Bank");
     dialog->addButton("Save",1);
     dialog->addButton("Cancel",0);
     const juce::Component::SafePointer<QinSynthEditor> safe(this);
     dialog->enterModalState(true,juce::ModalCallbackFunction::create([safe,dialog](int result)
     {
         if(result!=1 || safe==nullptr) return;
-        if(safe->presets.saveAs(dialog->getTextEditorContents("name"))) safe->refreshPresetName();
+        if(safe->presets.saveAs(dialog->getTextEditorContents("name"),false,
+            dialog->getTextEditorContents("category").trim(),dialog->getTextEditorContents("series").trim(),
+            dialog->getTextEditorContents("bank").trim()))
+        {
+            safe->refreshPresetName();
+            if(safe->browser.isVisible()) safe->browser.show();
+        }
         else juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,"Preset not saved",
-            "Choose a new name and make sure the preset folder is writable.","OK",safe.getComponent());
+            "Fill in all four fields, choose a unique name in the bank and check folder permissions.","OK",safe.getComponent());
     }),true);
 }
 void QinSynthEditor::showPresetMenu()
 {
-    const auto list=presets.entries();
-    const auto selected=presets.currentIndex(list);
     juce::PopupMenu menu;
-    menu.addSectionHeader("Factory presets");
-    for(size_t index=0;index<list.size();++index)
-    {
-        if(index==QinPresetManager::factoryPresetCount)
-        { menu.addSeparator(); menu.addSectionHeader("User presets"); }
-        menu.addItem(int(index)+1,list[index].name,true,int(index)==selected);
-    }
-    const auto saveId=int(list.size())+1;
-    const auto overwriteId=saveId+1;
-    const auto deleteId=saveId+2;
-    menu.addSeparator();
+    enum { browseId=1,saveId,overwriteId,deleteId };
+    menu.addItem(browseId,"Browse Presets...");
     menu.addItem(saveId,"Save As...");
     if(presets.currentIsUser())
     {
@@ -1429,14 +1435,10 @@ void QinSynthEditor::showPresetMenu()
     }
     const juce::Component::SafePointer<QinSynthEditor> safe(this);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&presetMenuButton),
-        [safe,list,saveId,overwriteId,deleteId](int result)
+        [safe](int result)
         {
             if(safe==nullptr || result==0) return;
-            if(result>=1 && result<=int(list.size()))
-            {
-                if(safe->presets.load(list[size_t(result-1)])) { safe->refreshPresetName(); safe->repaint(); }
-                return;
-            }
+            if(result==browseId) { safe->browser.show(); return; }
             if(result==saveId) { safe->promptSavePreset(); return; }
             if(result==overwriteId)
             {
@@ -1601,6 +1603,8 @@ void QinSynthEditor::resized()
     titleHint.setTransform(scale);
     presetMenuButton.setTransform(scale);
     presetNameLabel.setTransform(scale);
+    browser.setBounds(0,0,designWidth,designHeight);
+    browser.setTransform(scale);
     presetPreviousButton.setTransform(scale);
     presetNextButton.setTransform(scale);
     tuneButton.setTransform(scale);
@@ -1653,6 +1657,7 @@ void QinSynthEditor::resized()
     modTargetLabel.setTransform(scale);
     if(tuningPanel.isVisible()) tuningPanel.toFront(false);
     modulationOverlay.toFront(false);
+    if(browser.isVisible()) browser.toFront(false);
 }
 void QinSynthEditor::paint(juce::Graphics& g)
 {
@@ -1742,7 +1747,7 @@ void QinSynthEditor::paint(juce::Graphics& g)
     envelopeFill.lineTo(envelopePlot.getRight()-5.f,levelY(0));
     envelopeFill.lineTo(plotLeft,levelY(0)); envelopeFill.closeSubPath();
     g.setColour(curveBlue.withAlpha(.16f)); g.fillPath(envelopeFill);
-    g.setColour(curveBlue); g.strokePath(envelopePath,juce::PathStrokeType(1.7f));
+    panelSurface::glow(g,envelopePath,curveBlue,1.7f);
     g.setColour(secondaryRed); g.setFont(juce::FontOptions(8.f));
     g.drawText("0",459,443,28,10,juce::Justification::centredLeft);
     g.drawText(juce::String(total*.5f,1)+"s",536,443,56,10,juce::Justification::centred);
@@ -1776,13 +1781,13 @@ void QinSynthEditor::paint(juce::Graphics& g)
     if(liveCutoff>0)
     {
         g.setColour(curveBlue.withAlpha(.38f)); g.strokePath(trace(heldCutoff),juce::PathStrokeType(1.f));
-        g.setColour(curveBlue); g.strokePath(trace(liveCutoff),juce::PathStrokeType(1.8f));
+        panelSurface::glow(g,trace(liveCutoff),curveBlue,1.8f);
     }
     else
     {
         if(std::abs(peakCutoff-heldCutoff)>1.f)
         { g.setColour(curveBlue.withAlpha(.42f)); g.strokePath(trace(peakCutoff),juce::PathStrokeType(1.f)); }
-        g.setColour(curveBlue); g.strokePath(trace(heldCutoff),juce::PathStrokeType(1.6f));
+        panelSurface::glow(g,trace(heldCutoff),curveBlue,1.6f);
     }
     g.setColour(secondaryRed); g.setFont(juce::FontOptions(8.f));
     for(const auto frequency:{100.f,1000.f,10000.f})

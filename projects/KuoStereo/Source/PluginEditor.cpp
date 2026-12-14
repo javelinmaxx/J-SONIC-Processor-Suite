@@ -44,8 +44,7 @@ void KuoLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int widt
     active.addCentredArc (centre.x, centre.y, radius, radius, 0, start, angle, true);
     g.setColour (grid.brighter (0.25f));
     g.strokePath (track, juce::PathStrokeType (2.0f));
-    g.setColour (accent);
-    g.strokePath (active, juce::PathStrokeType (2.2f));
+    panelSurface::glow (g, active, accent, 2.2f);
     auto dial = juce::Rectangle<float> (radius * 2 - 10, radius * 2 - 10).withCentre (centre);
     g.setColour (juce::Colours::black.withAlpha (0.3f));
     g.fillEllipse (dial.translated (0, 2));

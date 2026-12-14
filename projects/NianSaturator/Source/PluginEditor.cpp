@@ -1,3 +1,4 @@
+#include "../../PanelSurface.h"
 #include "PluginEditor.h"
 #include "../../EditorScaling.h"
 #include "../../EditorTooltips.h"
@@ -276,7 +277,7 @@ void NianSaturatorEditor::SignalDisplay::paint (juce::Graphics& g)
     deltaArea.closeSubPath();
     g.setColour(amber.withAlpha(.18f)); g.fillPath(deltaArea);
     g.setColour(nianAccent.withAlpha(.85f)); g.strokePath(inputPath,juce::PathStrokeType(1.f));
-    g.setColour(amber.withAlpha(.95f)); g.strokePath(stackPath,juce::PathStrokeType(1.3f));
+    panelSurface::glow(g,stackPath,amber.withAlpha(.95f),1.3f);
     g.setColour(foreground.withAlpha(.95f)); g.strokePath(outputPath,juce::PathStrokeType(1.25f));
     g.setColour(amber); g.drawLine(marker,top,marker,bottom,1.f);
     g.setFont (juce::FontOptions (9.f));

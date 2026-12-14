@@ -1,7 +1,7 @@
 #pragma once
 #include "../../EditorDimming.h"
 #include "PluginProcessor.h"
-#include "PresetManager.h"
+#include "PresetBrowser.h"
 #include "../../StagePluginStyle.h"
 #include "../../PluginGpuRenderer.h"
 #include "../../EditorTooltips.h"
@@ -188,7 +188,15 @@ private:
     juce::TooltipWindow tooltipWindow {this};
     editorTooltips::TitleHint titleHint {JucePlugin_VersionString};
     juce::TextButton presetMenuButton {"MENU"},presetPreviousButton {"<"},presetNextButton {">"};
-    juce::Label presetNameLabel;
+    struct PresetLabel : juce::Label
+    {
+        std::function<void()> browse;
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if(e.mouseWasClicked() && browse) browse();
+        }
+    } presetNameLabel;
+    QinPresetBrowser browser {presets};
     std::array<juce::TextButton,3> oscillatorTabs, envelopeTabs;
     std::array<juce::TextButton,2> fxTabs;
     juce::TextButton noiseButton {"N"};

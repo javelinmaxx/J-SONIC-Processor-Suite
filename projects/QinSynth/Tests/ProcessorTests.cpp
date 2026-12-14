@@ -209,6 +209,28 @@ struct QinSynthEditorTestAccess
         && editor.levelDisplays[0].getRight()<editor.fineDisplays[0].getX()
         && editor.retrig[0].getReadoutText().startsWith("RETRIG ")
         && editor.retrig[0].getHeight()==editor.octaveDisplays[0].getHeight(); }
+    static void browse(QinSynthEditor& editor,bool show)
+    {
+        if(show) editor.presetNameLabel.browse();
+        else editor.browser.setVisible(false);
+        if(editor.browser.isVisible()!=show) throw std::runtime_error("Preset library visibility");
+    }
+    static void filterBrowser(QinSynthEditor& editor)
+    {
+        auto& browser=editor.browser;
+        for(auto& column:browser.columns)
+        {
+            const auto text=&column==&browser.columns[0] ? "Lead"
+                           : &column==&browser.columns[1] ? "Factory"
+                           : &column==&browser.columns[2] ? "Mist" : "Reed";
+            column.list.selectRow(column.rows.indexOf(text));
+        }
+        if(browser.matches.size()!=1 || editor.presets.currentName()!="Reed")
+            throw std::runtime_error("Filtering a factory bank must load the selected sound");
+        browser.search.setText("xyz",false);
+        browser.rebuild(3);
+        if(!browser.matches.empty()) throw std::runtime_error("Search should exclude unrelated sounds");
+    }
     static bool presetHeaderLayout(const QinSynthEditor& editor)
     {
         return editor.presetMenuButton.getX()>editor.titleHint.getRight()
@@ -517,9 +539,38 @@ int main(int argc,char** argv)
             auto instrument=std::make_unique<QinSynthProcessor>();
             QinPresetManager manager(*instrument,folder);
             const auto factory=manager.entries();
-            if(factory.size()!=5 || manager.currentName()!="Init"
+            if(factory.size()!=20 || manager.currentName()!="Init"
                || manager.currentIndex(factory)!=0)
                 throw std::runtime_error("Preset browser must start on Init with factory sounds");
+            if(manager.categories().size()!=6) throw std::runtime_error("Missing default categories");
+            const auto published=juce::JSON::parse(R"([{"tag_name":"v1.0.0","draft":true},
+                {"tag_name":"v0.10.0","prerelease":true},{"tag_name":"0.9.8"}])");
+            if(suiteRelease::latestTag(published)!="v0.10.0" || !suiteRelease::newer("v0.10.0","0.9.9")
+               || suiteRelease::newer("0.8.1","0.8.1") || suiteRelease::newer("../1.2.3","0.8.1"))
+                throw std::runtime_error("Release comparison failed");
+            for(auto bank:{"Origins","Current","Mist"})
+                for(auto category:{"Lead","Pluck","Keys","Pad","Perc","SFX"})
+                    if(std::none_of(factory.begin(),factory.end(),[&](const auto& entry)
+                        { return entry.category==category && entry.bank==bank; }))
+                        throw std::runtime_error("Missing factory sound");
+            for(const auto& entry:factory)
+            {
+                if(!manager.load(entry)) throw std::runtime_error("Factory preset load failed");
+                instrument->prepareToPlay(48000,256);
+                juce::AudioBuffer<float> tone(2,256);
+                juce::MidiBuffer notes;
+                notes.addEvent(juce::MidiMessage::noteOn(1,60,.8f),0);
+                double energy=0;
+                for(int frame=0;frame<64;++frame)
+                {
+                    tone.clear();
+                    instrument->processBlock(tone,notes);
+                    notes.clear();
+                    energy+=power(tone,0)+power(tone,1);
+                }
+                instrument->releaseResources();
+                if(energy<1.e-9) throw std::runtime_error("Silent preset "+entry.name.toStdString());
+            }
             set(*instrument,"osc1Duty",88);
             if(!manager.load(factory[2]) || manager.currentName()!="Warm Pad"
                || std::abs(instrument->parameters.getRawParameterValue("attack")->load()-1.5f)>.01f
@@ -530,8 +581,8 @@ int main(int argc,char** argv)
                || !manager.currentIsUser() || manager.currentName()!="Test Sound")
                 throw std::runtime_error("User presets must save and reject accidental overwrites");
             const auto all=manager.entries();
-            if(all.size()!=6 || manager.currentIndex(all)!=5
-               || !manager.load(factory[0]) || !manager.load(all[5])
+            if(all.size()!=21 || manager.currentIndex(all)!=20
+               || !manager.load(factory[0]) || !manager.load(all[20])
                || std::abs(instrument->parameters.getRawParameterValue("osc1Duty")->load()-73.f)>.01f)
                 throw std::runtime_error("Preset browser must reload user sounds and their parameters");
             juce::MemoryBlock session;
@@ -539,12 +590,18 @@ int main(int argc,char** argv)
             auto restored=std::make_unique<QinSynthProcessor>();
             restored->setStateInformation(session.getData(),int(session.getSize()));
             QinPresetManager restoredManager(*restored,folder);
-            if(restoredManager.currentName()!="Test Sound" || restoredManager.currentIndex(all)!=5
+            if(restoredManager.currentName()!="Test Sound" || restoredManager.currentIndex(all)!=20
                || std::abs(restored->parameters.getRawParameterValue("osc1Duty")->load()-73.f)>.01f)
                 throw std::runtime_error("Preset names and sounds must survive host session restoration");
             if(!manager.deleteCurrentUser() || manager.currentName()!="Custom"
-               || manager.entries().size()!=5)
+               || manager.entries().size()!=20)
                 throw std::runtime_error("Deleting a user preset must retain the current sound");
+            if(!manager.saveAs("Echo",false,"Bass","Night","One")
+               || !manager.saveAs("Echo",false,"Bass","Night","Two")
+               || manager.saveAs("Escape",false,"..","Night","One")
+               || manager.currentIndex(manager.entries())!=21 || !manager.saveAs("Echo",true)
+               || !manager.deleteCurrentUser() || !folder.getChildFile("Bass/Night/One/Echo.qinpreset").existsAsFile())
+                throw std::runtime_error("Preset operations must respect category, series and bank");
         }
         {
             auto tunedOwner=std::make_unique<QinSynthProcessor>();
@@ -2306,6 +2363,9 @@ int main(int argc,char** argv)
                     throw std::runtime_error("Qin UI preview could not be saved");
             };
             if(argc>1) save(argv[1]);
+            QinSynthEditorTestAccess::browse(editor,true);
+            if(argc>1) save(juce::File(argv[1]).getSiblingFile("qin-presets.png").getFullPathName().toRawUTF8());
+            QinSynthEditorTestAccess::browse(editor,false);
             if(!QinSynthEditorTestAccess::voiceFxVisible(editor)
                || QinSynthEditorTestAccess::delayFxVisible(editor))
                 throw std::runtime_error("FX panel must open on drive controls");
@@ -2331,6 +2391,9 @@ int main(int argc,char** argv)
             if(argc>4) save(argv[4]);
             QinSynthEditorTestAccess::oscillator(editor,3);
             if(argc>5) save(argv[5]);
+            QinSynthEditorTestAccess::browse(editor,true);
+            QinSynthEditorTestAccess::filterBrowser(editor);
+            QinSynthEditorTestAccess::browse(editor,false);
         }
         {
             auto scaledOwner=std::make_unique<QinSynthProcessor>();

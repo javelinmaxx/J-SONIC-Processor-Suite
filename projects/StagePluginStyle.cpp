@@ -34,8 +34,7 @@ void StageLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     active.addCentredArc (centre.x, centre.y, radius, radius, 0, start, angle, true);
     g.setColour (trackColour.brighter (0.25f));
     g.strokePath (track, juce::PathStrokeType (2.0f));
-    g.setColour (accentColour);
-    g.strokePath (active, juce::PathStrokeType (2.2f));
+    panelSurface::glow (g, active, accentColour, 2.2f);
     auto dial = juce::Rectangle<float> (radius * 2 - 10, radius * 2 - 10).withCentre (centre);
     g.setColour (juce::Colours::black.withAlpha (0.3f));
     g.fillEllipse (dial.translated (0, 2));

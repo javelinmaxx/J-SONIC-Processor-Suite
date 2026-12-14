@@ -43,8 +43,7 @@ void ZaoLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int widt
     active.addCentredArc (centre.x, centre.y, radius, radius, 0, start, angle, true);
     g.setColour (grid.brighter (0.25f));
     g.strokePath (track, juce::PathStrokeType (2.0f));
-    g.setColour (accent);
-    g.strokePath (active, juce::PathStrokeType (2.2f));
+    panelSurface::glow (g, active, accent, 2.2f);
     auto dial = juce::Rectangle<float> (radius * 2 - 10, radius * 2 - 10).withCentre (centre);
     g.setColour (juce::Colours::black.withAlpha (0.3f));
     g.fillEllipse (dial.translated (0, 2));
@@ -259,7 +258,7 @@ void ZaoDriveEditor::paintExpectedOutput (juce::Graphics& g)
             const auto y = plot.getCentreY() - samples[i] / scale * plot.getHeight() * 0.48f;
             if (i == 0) wave.startNewSubPath (x, y); else wave.lineTo (x, y);
         }
-        g.setColour (colour); g.strokePath (wave, juce::PathStrokeType (thickness));
+        panelSurface::glow (g, wave, colour, thickness);
     };
     drawWave (preview.input, secondary.withAlpha (0.7f), 1.0f);
     drawWave (preview.output, accent, 2.0f);

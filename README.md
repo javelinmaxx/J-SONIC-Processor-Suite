@@ -10,6 +10,14 @@ Hover over any plugin's title to see its developer
 (**J-Sonic Team**), release year (**2026**), and version. The shared release
 version is defined in [`projects/PluginVersion.cmake`](projects/PluginVersion.cmake).
 
+The editors use dark satin panels, illuminated knob rings and subtle glows on
+selected curves. A **NEW** badge beside the title indicates a newer published
+suite version. Click it to copy the GitHub release link and see a confirmation.
+While an editor is visible, a background check reads the public GitHub releases
+API. The suite caches a successful result for 24 hours and includes numeric
+tags marked as prereleases. Set `J_SONIC_DISABLE_UPDATES=1` in the host
+environment to disable checks. Linux builds require libcurl development headers.
+
 The editors support 50%–120% resizing, one-sentence hover hints, host automation,
 and session recall. Each plugin is an independent project under `projects/`;
 the JUCE framework is included in this repository.
@@ -226,7 +234,7 @@ can feed FM chains, including feedback routing.
 - **Drive** offers four Zao circuits with independent filters before and after
   the drive. **Delay-Verb** can sync to tempo and respond to note onsets. The
   output section has a switchable Ren transformer.
-- Browse factory and user presets from the header. Open **TUNE** to change
+- Click the preset name to [browse 20 factory sounds](projects/QinSynth/Previews/qin-presets.png) and saved presets by category, series and bank. Open **TUNE** to change
   the reference pitch and set per-note tuning offsets.
 
 [Controls and signal path](projects/QinSynth/README.md) · [Tuning preview](projects/QinSynth/Previews/qin-synth-tune.png)

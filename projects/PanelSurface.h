@@ -8,25 +8,31 @@ namespace panelSurface
 inline void drawBeveledPanel (juce::Graphics& g, juce::Rectangle<float> bounds,
                              float radius, juce::Colour material, juce::Colour edge)
 {
-    g.setColour (juce::Colours::black.withAlpha (0.16f));
-    g.fillRoundedRectangle (bounds.translated (0, 2), radius + 1);
-    g.setGradientFill (juce::ColourGradient (material.brighter (0.025f), bounds.getTopLeft(),
-                                            material.darker (0.03f), bounds.getBottomLeft(), false));
+    radius = std::min (radius, 8.0f);
+    g.setColour (juce::Colours::black.withAlpha (0.32f));
+    g.fillRoundedRectangle (bounds.translated (0, 2), radius);
+    const auto base = material.interpolatedWith (juce::Colour (0xff0f121b), 0.24f);
+    g.setGradientFill (juce::ColourGradient (base.brighter (0.055f), bounds.getTopLeft(),
+                                            base.darker (0.09f), bounds.getBottomRight(), false));
     g.fillRoundedRectangle (bounds, radius);
+    const auto light = edge.interpolatedWith (juce::Colours::white, 0.4f);
+    g.setGradientFill (juce::ColourGradient (light.withAlpha (0.52f), bounds.getTopLeft(),
+                                            edge.withAlpha (0.22f), bounds.getBottomLeft(), false));
+    g.drawRoundedRectangle (bounds.reduced (0.5f), radius, 1.f);
+}
 
-    g.setColour (edge.withAlpha (0.72f));
-    g.drawRoundedRectangle (bounds, radius, 1.0f);
-    const auto bevelX = bounds.getX() + radius;
-    const auto bevelRight = bounds.getRight() - radius;
-    const auto bevelY = bounds.getY() + radius;
-    const auto bevelBottom = bounds.getBottom() - radius;
-    const auto lightSurface = material.getPerceivedBrightness() > 0.45f;
-    g.setColour (juce::Colours::white.withAlpha (lightSurface ? 0.19f : 0.11f));
-    g.drawHorizontalLine (juce::roundToInt (bounds.getY() + 1), bevelX, bevelRight);
-    g.drawVerticalLine (juce::roundToInt (bounds.getX() + 1), bevelY, bevelBottom);
-    g.setColour (juce::Colours::black.withAlpha (lightSurface ? 0.23f : 0.17f));
-    g.drawHorizontalLine (juce::roundToInt (bounds.getBottom() - 1), bevelX, bevelRight);
-    g.drawVerticalLine (juce::roundToInt (bounds.getRight() - 1), bevelY, bevelBottom);
+// Concentric strokes keep the glow local to the path and the dirty region.
+inline void glow (juce::Graphics& g, const juce::Path& path, juce::Colour colour, float width)
+{
+    const auto stroke = [&] (float size, juce::Colour tint)
+    {
+        g.setColour (tint);
+        g.strokePath (path, juce::PathStrokeType (size, juce::PathStrokeType::curved,
+                                                  juce::PathStrokeType::rounded));
+    };
+    stroke (width + 7.f, colour.withMultipliedAlpha (0.085f));
+    stroke (width + 3.f, colour.withMultipliedAlpha (0.19f));
+    stroke (width, colour.brighter (0.12f));
 }
 
 // A single grain image is rotated with the dial, as a physical face would be.
@@ -58,6 +64,10 @@ inline void drawMetalKnobFace (juce::Graphics& g, juce::Rectangle<float> dial,
     g.setGradientFill (juce::ColourGradient (material.interpolatedWith (top, 0.12f), dial.getTopLeft(),
                                             material.interpolatedWith (bottom, 0.12f), dial.getBottomLeft(), false));
     g.fillEllipse (dial);
+    const auto sheen = dial.reduced (1.2f);
+    g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.19f), sheen.getTopLeft(),
+                                            juce::Colours::black.withAlpha (0.13f), sheen.getBottomRight(), false));
+    g.fillEllipse (sheen);
     juce::Path clip;
     clip.addEllipse (dial);
     g.saveState();

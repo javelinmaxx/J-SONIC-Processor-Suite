@@ -7,12 +7,13 @@ class QinSynthProcessor;
 class QinPresetManager
 {
 public:
-    static constexpr int factoryPresetCount=5;
+    static constexpr int factoryPresetCount=20;
     struct Entry
     {
         juce::String name;
         int factoryIndex=-1;
         juce::File file;
+        juce::String category,series,bank;
         bool isFactory() const noexcept { return factoryIndex>=0; }
     };
 
@@ -23,7 +24,10 @@ public:
     bool currentIsUser() const;
     int currentIndex(const std::vector<Entry>&) const;
     bool load(const Entry&);
-    bool saveAs(juce::String name,bool overwrite=false);
+    juce::File folder() const { return directory; }
+    juce::StringArray categories() const;
+    bool saveAs(juce::String name,bool overwrite=false,juce::String category={},
+                juce::String series={},juce::String bank={});
     bool deleteCurrentUser();
 
 private:

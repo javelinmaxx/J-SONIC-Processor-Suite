@@ -1,3 +1,4 @@
+#include "../../PanelSurface.h"
 #include "PluginEditor.h"
 #include "../../EditorScaling.h"
 #include "../../PerceptualPanelPalette.h"
@@ -250,7 +251,7 @@ void LanReverbEditor::paint (juce::Graphics& g)
     }
     g.setColour(foreground.withAlpha(.8f)); g.strokePath(feedbackEq,juce::PathStrokeType(1.2f));
     const auto wetColour=juce::Colour(0xff86c8de);
-    g.setColour(wetColour.withAlpha(.9f)); g.strokePath(wetEq,juce::PathStrokeType(1.4f));
+    panelSurface::glow(g,wetEq,wetColour.withAlpha(.9f),1.4f);
     g.setColour(secondary); g.setFont(juce::FontOptions(8.f));
     g.drawText("FB EQ",48,149,44,10,juce::Justification::centredLeft);
     g.setColour(wetColour); g.drawText("WET EQ",96,149,52,10,juce::Justification::centredLeft);
