@@ -189,8 +189,8 @@ KuoStereoEditor::KuoStereoEditor (KuoStereoProcessor& p)
 
 void KuoStereoEditor::resized()
 {
-    titleHint.setBounds (24, 38, 410, 38);
-    bypass.setBounds (450, 33, 74, 28);
+    titleHint.setBounds (24, 14, 410, 30);
+    bypass.setBounds (450, 10, 74, 28);
     const std::array<juce::Rectangle<int>, 8> positions {
         juce::Rectangle<int> (55, 158, 82, 76),
         juce::Rectangle<int> (175, 158, 82, 76),
@@ -211,7 +211,7 @@ void KuoStereoEditor::resized()
         bandSliders[i].setBounds (bandX[i], 482, 16, 100);
 
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
-    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setBounds (0, 48, designWidth, 24);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);
@@ -238,10 +238,10 @@ void KuoStereoEditor::paint (juce::Graphics& g)
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (headerSecondary);
     g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC", 24, 20, 260, 18, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 24, 3, 260, 12, juce::Justification::centredLeft);
     g.setColour (foreground);
     g.setFont (juce::FontOptions (27.0f));
-    g.drawText ("KUO STEREO", 24, 38, 410, 38, juce::Justification::centredLeft);
+    g.drawText ("KUO STEREO", 24, 14, 410, 30, juce::Justification::centredLeft);
     drawPanel (g, { 24, 90, 500, 150 });
     drawPanel (g, { 24, 250, 500, 150 });
     drawPanel (g, { 24, 410, 500, 224 });

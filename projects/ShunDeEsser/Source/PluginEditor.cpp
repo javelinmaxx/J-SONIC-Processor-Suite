@@ -414,10 +414,10 @@ void ShunDeEsserEditor::paint (juce::Graphics& g)
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (theme.secondary);
     g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC", 24, 20, 240, 18, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 24, 3, 240, 12, juce::Justification::centredLeft);
     g.setColour (theme.text);
     g.setFont (juce::FontOptions (27.0f));
-    g.drawText ("SHUN DE-ESSER", 24, 38, 410, 38, juce::Justification::centredLeft);
+    g.drawText ("SHUN DE-ESSER", 24, 14, 410, 30, juce::Justification::centredLeft);
     g.saveState();
     g.addTransform (juce::AffineTransform::translation (0.0f, -50.0f));
     drawBrushedMetalPanel (g, { 24, 140, 300, 252 }, 10, theme.card, theme.grid);
@@ -723,9 +723,9 @@ void ShunDeEsserEditor::paintMeter (juce::Graphics& g)
 
 void ShunDeEsserEditor::resized()
 {
-    titleHint.setBounds (24, 38, 410, 38);
+    titleHint.setBounds (24, 14, 410, 30);
     const auto up = [] (int y) { return y - 80; };
-    bypass.setBounds (450, 33, 74, 28);
+    bypass.setBounds (450, 10, 74, 28);
     deltaHistory.setBounds (meterBounds.withHeight (460));
     const auto place = [this, &up] (size_t index, int x, int y, int width, int height)
     {
@@ -750,7 +750,7 @@ void ShunDeEsserEditor::resized()
     algorithm.setBounds (205, up (702) + 19, 112, 65);
 
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
-    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setBounds (0, 48, designWidth, 24);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     responseHint.setBounds (24, 340, 300, 105);

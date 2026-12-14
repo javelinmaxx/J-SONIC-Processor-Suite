@@ -68,8 +68,8 @@ void XuanPhaseEditor::updateVisibility()
 }
 void XuanPhaseEditor::resized()
 {
-    titleHint.setBounds (24, 30, 370, 36);
-    bypass.setBounds (450, 30, 74, 28); automatic.setBounds (440, 299, 72, 26);
+    titleHint.setBounds (24, 14, 370, 30);
+    bypass.setBounds (450, 10, 74, 28); automatic.setBounds (440, 299, 72, 26);
     for (size_t i = 0; i < sliders.size(); ++i)
     {
         const auto x = 63+static_cast<int> (i%3)*156;
@@ -77,7 +77,7 @@ void XuanPhaseEditor::resized()
         labels[i].setBounds (x, y-20, 110, 16); sliders[i].setBounds (x, y, 110, 98);
     }
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
-    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setBounds (0, 48, designWidth, 24);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     meter.setBounds (536, 88, 280, 386); meter.setTransform (scale);
@@ -89,9 +89,9 @@ void XuanPhaseEditor::paint (juce::Graphics& g)
 {
     g.fillAll (background); g.saveState(); g.addTransform (editorScaling::transform (*this, designWidth, designHeight));
     g.setColour (secondary); g.setFont (juce::FontOptions (10));
-    g.drawText ("J-SONIC", 24, 12, 370, 16, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 24, 3, 370, 12, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25));
-    g.drawText ("XUAN PHASE", 24, 30, 370, 36, juce::Justification::centredLeft);
+    g.drawText ("XUAN PHASE", 24, 14, 370, 30, juce::Justification::centredLeft);
     const auto blackPanel = perceptualPanel::xuan;
     drawPanel (g, {24, 88, 500, 188}, blackPanel); drawPanel (g, {24, 288, 500, 186}, blackPanel);
     g.setColour (foreground); g.setFont (juce::FontOptions (13).withStyle ("bold"));

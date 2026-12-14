@@ -119,6 +119,30 @@ public:
     const std::vector<Sound> sounds;
 };
 
+// Adjacent cells share one separator, even when a plugin replaces the default JUCE look.
+class ToolbarButton final : public juce::TextButton
+{
+public:
+    using juce::TextButton::TextButton;
+
+    void paintButton (juce::Graphics& g, bool hover, bool pressed) override
+    {
+        const auto selected = getToggleState();
+        const auto face = selected ? juce::Colour (0xffabd9ee)
+                                   : juce::Colour (getComponentID() == "preset" ? 0xff15171c : 0xff262930);
+        g.fillAll (pressed ? face.darker (0.2f) : hover ? face.brighter (0.12f) : face);
+        g.setColour (juce::Colour (0xff484c54));
+        g.fillRect (0, 0, getWidth(), 1);
+        g.setColour (juce::Colour (0xff0b0d11));
+        g.fillRect (0, getHeight()-1, getWidth(), 1);
+        g.fillRect (0, 0, 1, getHeight());
+        g.setColour (selected ? juce::Colour (0xff101521) : juce::Colour (0xffe3e7ed));
+        g.setFont (juce::FontOptions (12.5f));
+        g.drawFittedText (getButtonText(), getLocalBounds().reduced (4, 0),
+                          juce::Justification::centred, 1);
+    }
+};
+
 class Strip final : public juce::Component, private juce::Timer
 {
 public:
@@ -128,13 +152,10 @@ public:
         changed = std::move (callback);
         for (auto* button : {&preset, &a, &b, &duplicate, &copy, &paste})
         {
-            button->setColour (juce::TextButton::buttonColourId, juce::Colour (0xff262832));
-            button->setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffa1dafa));
-            button->setColour (juce::TextButton::textColourOnId, juce::Colour (0xff101521));
-            button->setColour (juce::TextButton::textColourOffId, juce::Colour (0xffe4e6ea));
             button->setWantsKeyboardFocus (false);
             addAndMakeVisible (*button);
         }
+        preset.setComponentID ("preset");
         preset.setVisible (! library->sounds.empty());
         preset.setTooltip ("Browse sounds or save to " + library->root().getFullPathName());
         a.setTooltip ("Recall comparison A.");
@@ -157,8 +178,7 @@ public:
         auto area = getLocalBounds();
         for (auto* button : {&paste, &copy, &duplicate, &b, &a})
         {
-            button->setBounds (area.removeFromRight (button == &a || button == &b ? 26 : 51));
-            area.removeFromRight (3);
+            button->setBounds (area.removeFromRight (button == &a || button == &b ? 32 : 56));
         }
         preset.setBounds (area);
     }
@@ -266,6 +286,6 @@ private:
 
     std::unique_ptr<Library> library;
     std::function<void()> changed;
-    juce::TextButton preset, a {"A"}, b {"B"}, duplicate, copy {"Copy"}, paste {"Paste"};
+    ToolbarButton preset, a {"A"}, b {"B"}, duplicate, copy {"Copy"}, paste {"Paste"};
 };
 }

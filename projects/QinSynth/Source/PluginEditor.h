@@ -190,7 +190,7 @@ private:
     juce::TooltipWindow tooltipWindow {this};
     suitePresets::Strip comparison;
     editorTooltips::TitleHint titleHint {JucePlugin_VersionString};
-    juce::TextButton presetMenuButton {"MENU"},presetPreviousButton {"<"},presetNextButton {">"};
+    suitePresets::ToolbarButton presetMenuButton {"MENU"},presetPreviousButton {"<"},presetNextButton {">"};
     struct PresetLabel : juce::Label
     {
         std::function<void()> browse;

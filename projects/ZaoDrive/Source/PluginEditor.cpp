@@ -279,9 +279,9 @@ void ZaoDriveEditor::paint (juce::Graphics& g)
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (secondary); g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC", 24, 20, 350, 16, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 24, 3, 350, 12, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
-    g.drawText ("ZAO DRIVE", 24, 39, 350, 30, juce::Justification::centredLeft);
+    g.drawText ("ZAO DRIVE", 24, 14, 350, 30, juce::Justification::centredLeft);
     for (const auto bounds : { juce::Rectangle<float> (24, 90, 500, 188),
                               juce::Rectangle<float> (24, 292, 500, 208),
                               juce::Rectangle<float> (24, 514, 300, 152),
@@ -295,11 +295,11 @@ void ZaoDriveEditor::paint (juce::Graphics& g)
 
 void ZaoDriveEditor::resized()
 {
-    titleHint.setBounds (24, 39, 350, 30);
+    titleHint.setBounds (24, 14, 350, 30);
     smart.setBounds (205, 98, 64, 24);
     clear.setBounds (277, 98, 64, 24);
     autoCompensate.setBounds (450, 523, 60, 24);
-    bypass.setBounds (450, 33, 74, 28);
+    bypass.setBounds (450, 10, 74, 28);
     const auto place = [this] (size_t index, int x, int y, int width, int height)
     {
         labels[index].setBounds (x, y, width, 17);
@@ -317,7 +317,7 @@ void ZaoDriveEditor::resized()
     place (3, 350, 553, 80, 85);
     place (4, 438, 553, 80, 85);
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
-    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setBounds (0, 48, designWidth, 24);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale); transformer.setTransform (scale); smart.setTransform (scale); clear.setTransform (scale); autoCompensate.setTransform (scale);

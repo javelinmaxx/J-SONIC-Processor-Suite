@@ -499,8 +499,6 @@ QinSynthEditor::QinSynthEditor(QinSynthProcessor& synth)
     addAndMakeVisible(titleHint);
     for(auto* button:{&presetMenuButton,&presetPreviousButton,&presetNextButton})
     {
-        button->setColour(juce::TextButton::buttonColourId,buttonIdle);
-        button->setColour(juce::TextButton::textColourOffId,buttonInk);
         addAndMakeVisible(*button);
     }
     presetMenuButton.setTooltip("Opens factory and saved presets, with commands to save or delete your own presets.");
@@ -510,7 +508,7 @@ QinSynthEditor::QinSynthEditor(QinSynthProcessor& synth)
     presetNameLabel.setFont(juce::FontOptions(12.f).withStyle("bold"));
     presetNameLabel.setColour(juce::Label::backgroundColourId,stageStyle::inset);
     presetNameLabel.setColour(juce::Label::textColourId,curveBlue);
-    presetNameLabel.setColour(juce::Label::outlineColourId,stageStyle::grid);
+    presetNameLabel.setColour(juce::Label::outlineColourId,juce::Colour(0xff393d45));
     presetNameLabel.setTooltip("Browse presets in "+presets.folder().getFullPathName());
     presetNameLabel.setMouseCursor(juce::MouseCursor::PointingHandCursor);
     presetNameLabel.browse=[this] { browser.show(); };
@@ -1537,18 +1535,18 @@ void QinSynthEditor::updateVisibility()
 }
 void QinSynthEditor::resized()
 {
-    titleHint.setBounds(18,29,195,38);
-    setCompactButtonBounds(presetMenuButton,226,34,50,27);
-    presetNameLabel.setBounds(281,34,204,27);
-    setCompactButtonBounds(presetPreviousButton,490,34,31,27);
-    setCompactButtonBounds(presetNextButton,527,34,31,27);
-    setCompactButtonBounds(tuneButton,574,34,74,27);
+    titleHint.setBounds(18,14, 195, 30);
+    presetMenuButton.setBounds(0,50,60,25);
+    presetNameLabel.setBounds(60,50,556,25);
+    presetPreviousButton.setBounds(616,50,36,25);
+    presetNextButton.setBounds(652,50,36,25);
+    setCompactButtonBounds(tuneButton,574,11,74,27);
     tuningPanel.setBounds(430,78,472,416);
     updateTuningLabels();
     tuningRootLabel.setBounds(50,316,86,15); tuningRoot.setBounds(50,331,86,75);
     tuningA4Label.setBounds(154,316,86,15); tuningA4.setBounds(154,331,86,75);
-    voiceCount.setBounds(660,34,94,27);
-    activeVoicesLabel.setBounds(761,35,130,25);
+    voiceCount.setBounds(660,11,94,27);
+    activeVoicesLabel.setBounds(761,12,130,25);
     setCompactButtonBounds(polyLegatoButton,351,526,79,72);
     legatoRuleLabel.setBounds(30,522,83,13); legatoRule.setBounds(30,535,83,70);
     slideTimeLabel.setBounds(119,522,83,13); slideTime.setBounds(119,535,83,70);
@@ -1634,7 +1632,7 @@ void QinSynthEditor::resized()
     }
     labels[38].setBounds(706,145,42,14);
     const auto scale=editorScaling::transform(*this,designWidth,designHeight);
-    comparison.setBounds (684, 6, 220, 21);
+    comparison.setBounds (688, 50, 232, 25);
     comparison.setTransform (scale);
     titleHint.setTransform(scale);
     presetMenuButton.setTransform(scale);
@@ -1702,10 +1700,10 @@ void QinSynthEditor::paint(juce::Graphics& g)
                                            backgroundBlack,0,designHeight,false));
     g.fillRect(0,0,designWidth,designHeight);
     g.setColour(plotRed); g.setFont(juce::FontOptions(10.f));
-    g.drawText("J-SONIC / VIRTUAL ANALOG INSTRUMENT",18,12,500,16,juce::Justification::centredLeft);
+    g.drawText("J-SONIC / VIRTUAL ANALOG INSTRUMENT",18,3, 500, 12,juce::Justification::centredLeft);
     g.setColour(stageStyle::foreground); g.setFont(juce::FontOptions(25.f));
-    g.drawText("QIN SYNTH",18,30,360,38,juce::Justification::centredLeft);
-    g.setColour(stageStyle::inset); g.fillRoundedRectangle(juce::Rectangle<float>(650,30,252,35),5);
+    g.drawText("QIN SYNTH",18,14, 360, 30,juce::Justification::centredLeft);
+    g.setColour(stageStyle::inset); g.fillRoundedRectangle(juce::Rectangle<float>(650,7,252,35),5);
     g.setColour(highlightRed); g.setFont(juce::FontOptions(12.f).withStyle("bold"));
     stageStyle::drawPanel(g,{16,90,420,392},panelRed);
     stageStyle::drawPanel(g,{16,492,420,138},panelRed);

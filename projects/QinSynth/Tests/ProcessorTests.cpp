@@ -131,7 +131,6 @@ struct QinSynthEditorTestAccess
             && editor.retrig[0].getWidth()==85
             && editor.retrig[0].getHeight()==editor.octaveDisplays[0].getHeight()
             && editor.oscillatorTabs[0].getWidth()==82
-            && editor.presetMenuButton.getWidth()==40
             && editor.transformerButton.getWidth()==72;
     }
     static void oscillator(QinSynthEditor& editor,int index) { editor.showOscillator(index); }
@@ -233,11 +232,15 @@ struct QinSynthEditorTestAccess
     }
     static bool presetHeaderLayout(const QinSynthEditor& editor)
     {
-        return editor.presetMenuButton.getX()>editor.titleHint.getRight()
-            && editor.presetMenuButton.getRight()<editor.presetNameLabel.getX()
-            && editor.presetNameLabel.getRight()<editor.presetPreviousButton.getX()
-            && editor.presetPreviousButton.getRight()<editor.presetNextButton.getX()
-            && editor.presetNextButton.getRight()<editor.tuneButton.getX()
+        const auto bar=editor.comparison.getBounds();
+        return bar.getY()>=editor.titleHint.getBottom() && bar.getY()>=editor.tuneButton.getBottom()
+            && editor.presetMenuButton.getX()==0 && bar.getRight()==editor.designWidth
+            && editor.presetMenuButton.getRight()==editor.presetNameLabel.getX()
+            && editor.presetNameLabel.getRight()==editor.presetPreviousButton.getX()
+            && editor.presetPreviousButton.getRight()==editor.presetNextButton.getX()
+            && editor.presetNextButton.getRight()==bar.getX()
+            && editor.presetNextButton.getY()==bar.getY()
+            && editor.presetNextButton.getHeight()==bar.getHeight()
             && editor.presetNameLabel.getText()=="Init";
     }
     static void stepPreset(QinSynthEditor& editor,int direction) { editor.stepPreset(direction); }

@@ -76,8 +76,8 @@ NianSaturatorEditor::NianSaturatorEditor (NianSaturatorProcessor& p) : AudioProc
 }
 void NianSaturatorEditor::resized()
 {
-    titleHint.setBounds (16, 30, 310, 36);
-    bypass.setBounds (346, 30, 82, 28);
+    titleHint.setBounds (16, 14, 310, 30);
+    bypass.setBounds (346, 10, 82, 28);
     mode.setBounds (260, 94, 150, 26);
     for (size_t i = 0; i < sliders.size(); ++i)
     {
@@ -88,7 +88,7 @@ void NianSaturatorEditor::resized()
     signalDisplay.setBounds (16, 254, 412, 162);
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
     signalDisplay.setTransform (scale);
-    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setBounds (0, 48, designWidth, 24);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);
@@ -105,9 +105,9 @@ void NianSaturatorEditor::paint (juce::Graphics& g)
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (secondary); g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC", 16, 12, 310, 16, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 16, 3, 310, 12, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
-    g.drawText ("NIAN SATURATOR", 16, 30, 310, 36, juce::Justification::centredLeft);
+    g.drawText ("NIAN SATURATOR", 16, 14, 310, 30, juce::Justification::centredLeft);
     drawPanel (g, { 16, 82, 412, 162 }, nianPanel);
     g.setColour (foreground); g.setFont (juce::FontOptions (13.0f).withStyle ("bold"));
     g.drawText ("SATURATION", 28, 94, 380, 20, juce::Justification::centredLeft);

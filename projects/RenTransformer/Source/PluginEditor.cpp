@@ -48,8 +48,8 @@ RenTransformerEditor::RenTransformerEditor (RenTransformerProcessor& p) : AudioP
 }
 void RenTransformerEditor::resized()
 {
-    titleHint.setBounds (16, 30, 310, 36);
-    bypass.setBounds (346, 30, 82, 28);
+    titleHint.setBounds (16, 14, 310, 30);
+    bypass.setBounds (346, 10, 82, 28);
     for (size_t i = 0; i < sliders.size(); ++i)
     {
         const auto x = 24 + static_cast<int> (i) * 80;
@@ -57,7 +57,7 @@ void RenTransformerEditor::resized()
         sliders[i].setBounds (x, 156, 76, 76);
     }
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
-    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setBounds (0, 48, designWidth, 24);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);
@@ -73,9 +73,9 @@ void RenTransformerEditor::paint (juce::Graphics& g)
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (secondary); g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC", 16, 12, 310, 16, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 16, 3, 310, 12, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
-    g.drawText ("REN TRANSFORMER", 16, 30, 310, 36, juce::Justification::centredLeft);
+    g.drawText ("REN TRANSFORMER", 16, 14, 310, 30, juce::Justification::centredLeft);
     drawPanel (g, { 16, 82, 412, 162 }, perceptualPanel::ren);
     g.setColour (foreground); g.setFont (juce::FontOptions (13.0f).withStyle ("bold"));
     g.drawText ("TRANSFORMER", 28, 94, 380, 20, juce::Justification::centredLeft);
