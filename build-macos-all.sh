@@ -17,7 +17,7 @@ Build all plugin projects under projects/ in Release as both VST3 and AU.
   --no-install                  Collect bundles in the repo without installing
   --help                        Show this help
 
-Finished bundles go to <repo>/dist/macos/<architecture>/{VST3,AU}/.
+Finished bundles go to <repo>/dist/macos/<version>/<architecture>/{VST3,AU}/.
 
 Requires macOS, full Xcode, and CMake 3.22 or newer. Tests are not built or run.
 All projects share one build tree and one parallel job budget.
@@ -95,6 +95,7 @@ build_dir="$build_root/suite-$generator_id"
 cmake -S "$repo_root/projects" -B "$build_dir" "${generator_options[@]}" \
     "-DCMAKE_OSX_ARCHITECTURES=$cmake_arch" \
     "-DCMAKE_OSX_DEPLOYMENT_TARGET=$deployment"
+read_macos_bundle_version "$build_dir"
 cmake --build "$build_dir" --config Release --target JSonicPlugins --parallel "$parallel"
 
 manifest="$build_dir/bundles-Release.txt"
