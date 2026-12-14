@@ -249,7 +249,7 @@ The suite builds in one CMake tree and shares one parallel job budget. Both
 macOS scripts use Ninja when available and use `ccache` automatically with
 Ninja if it is installed. The scripts install completed bundles into your
 user plugin folders and collect them in
-`dist/macos/<architecture>/VST3/` and `dist/macos/<architecture>/AU/`.
+`dist/macos/<version>/<architecture>/VST3/` and `dist/macos/<version>/<architecture>/AU/`.
 Use `--no-install` to collect bundles only, `--parallel NUMBER` to override
 the job count, `--generator xcode` to select Xcode, or `--arch universal` for
 Apple Silicon and Intel.

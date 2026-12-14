@@ -14,7 +14,7 @@ Usage: ./build-macos.sh [vst3|au|all] [options]
   --no-install                  Collect bundles in the repo without installing
   --help                        Show this help
 
-Finished bundles go to <repo>/dist/macos/<architecture>/{VST3,AU}/.
+Finished bundles go to <repo>/dist/macos/<version>/<architecture>/{VST3,AU}/.
 
 Examples:
   ./build-macos.sh vst3 --arch arm64 --install
@@ -99,6 +99,7 @@ cmake -S "$repo_root/projects/YinyangCompressor" -B "$build_dir" "${generator_op
     "-DCMAKE_OSX_ARCHITECTURES=$cmake_arch" \
     "-DCMAKE_OSX_DEPLOYMENT_TARGET=$deployment" \
     -DYINYANG_COMPRESSOR_BUILD_TESTS=OFF
+read_macos_bundle_version "$build_dir"
 cmake --build "$build_dir" --config Release --target "${targets[@]}" --parallel "$parallel"
 
 artifacts="$build_dir/YinyangCompressor_artefacts/Release"

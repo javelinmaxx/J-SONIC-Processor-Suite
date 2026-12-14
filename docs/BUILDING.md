@@ -162,8 +162,8 @@ from a fresh build directory. If you use Homebrew, install both with
 architecture and generator under `build/macos-all/`. Subsequent runs reuse
 the selected tree.
 
-Finished bundles are collected in `dist/macos/<architecture>/VST3/` and
-`dist/macos/<architecture>/AU/`. The script installs them into the user VST3
+Finished bundles are collected in `dist/macos/<version>/<architecture>/VST3/` and
+`dist/macos/<version>/<architecture>/AU/`. The script installs them into the user VST3
 and Components folders by default. Use `--no-install` to collect the bundles
 without installing them. Use `--build-root PATH` to relocate the CMake build
 trees or `--help` for all options.
