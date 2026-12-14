@@ -88,3 +88,8 @@ foreach ($bundle in $bundles) {
         Write-Host "Installed: $(Join-Path $installed $name)"
     }
 }
+
+$note = Join-Path $PSScriptRoot "dist/windows/$version/VERSION.md"
+& cmake "-DRELEASE_VERSION=$version" "-DNOTE_PATH=$note" `
+    -P (Join-Path $PSScriptRoot 'scripts/export-version-note.cmake')
+if ($LASTEXITCODE -ne 0) { throw "Version note export failed (exit $LASTEXITCODE)." }

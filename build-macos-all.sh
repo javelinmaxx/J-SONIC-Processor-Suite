@@ -112,3 +112,5 @@ done < "$manifest"
 while IFS= read -r bundle; do
     collect_macos_bundle "$bundle"
 done < "$manifest"
+
+export_macos_version_note

@@ -113,3 +113,5 @@ if [[ $format == au || $format == all ]]; then
     [[ -d "$bundle" ]] || { printf 'Missing AU bundle: %s\n' "$bundle" >&2; exit 1; }
     collect_macos_bundle "$bundle"
 fi
+
+export_macos_version_note

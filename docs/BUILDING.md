@@ -189,6 +189,11 @@ and Components folders by default. Use `--no-install` to collect the bundles
 without installing them. Use `--build-root PATH` to relocate the CMake build
 trees or `--help` for all options.
 
+Every suite export writes `VERSION.md` beside the version's builds. The Windows
+workflow also includes it inside the suite ZIP. Add release highlights to
+`release-notes/<version>.md` alongside a version bump. A version without
+authored notes still exports a note with its version and available Git revision.
+
 The following commands build **Yinyang only**.
 
 For an **Apple Silicon Mac**, run from the repository root:

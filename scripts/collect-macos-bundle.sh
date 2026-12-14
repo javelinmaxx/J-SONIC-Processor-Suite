@@ -30,3 +30,9 @@ collect_macos_bundle() {
         printf 'Installed: %s/%s\n' "$destination" "$name"
     fi
 }
+
+export_macos_version_note() {
+    cmake "-DRELEASE_VERSION=$bundle_version" \
+        "-DNOTE_PATH=$repo_root/dist/macos/$bundle_version/VERSION.md" \
+        -P "$repo_root/scripts/export-version-note.cmake"
+}
