@@ -20,6 +20,8 @@ NianSaturatorEditor::NianSaturatorEditor (NianSaturatorProcessor& p) : AudioProc
     look.dialBottomColour = juce::Colour (0xff1d3448);
     bypass.accentColour = nianAccent;
     bypass.panelColour = nianPanel;
+    comparison.attach (p.parameters, [this] { repaint(); });
+    addAndMakeVisible (comparison);
     addAndMakeVisible (titleHint);
     addAndMakeVisible (signalDisplay);
     signalDisplay.setTooltip ("Click to audition only the generated delta, or drag the gold crossover line to change the split frequency.");
@@ -86,6 +88,8 @@ void NianSaturatorEditor::resized()
     signalDisplay.setBounds (16, 254, 412, 162);
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
     signalDisplay.setTransform (scale);
+    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);
     mode.setTransform (scale);
@@ -101,7 +105,7 @@ void NianSaturatorEditor::paint (juce::Graphics& g)
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (secondary); g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC / ADAPTIVE SATURATION", 16, 12, 310, 16, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 16, 12, 310, 16, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
     g.drawText ("NIAN SATURATOR", 16, 30, 310, 36, juce::Justification::centredLeft);
     drawPanel (g, { 16, 82, 412, 162 }, nianPanel);

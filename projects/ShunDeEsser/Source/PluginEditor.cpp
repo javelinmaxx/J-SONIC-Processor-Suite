@@ -276,6 +276,8 @@ ShunDeEsserEditor::ShunDeEsserEditor (ShunDeEsserProcessor& p)
     : AudioProcessorEditor (&p), processor (p),
       theme (ebonyTheme())
 {
+    comparison.attach (p.parameters, [this] { repaint(); });
+    addAndMakeVisible (comparison);
     addAndMakeVisible (titleHint);
     setOpaque (true);
     setLookAndFeel (&look);
@@ -412,7 +414,7 @@ void ShunDeEsserEditor::paint (juce::Graphics& g)
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (theme.secondary);
     g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC / DYNAMICS", 24, 20, 240, 18, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 24, 20, 240, 18, juce::Justification::centredLeft);
     g.setColour (theme.text);
     g.setFont (juce::FontOptions (27.0f));
     g.drawText ("SHUN DE-ESSER", 24, 38, 410, 38, juce::Justification::centredLeft);
@@ -748,6 +750,8 @@ void ShunDeEsserEditor::resized()
     algorithm.setBounds (205, up (702) + 19, 112, 65);
 
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
+    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setTransform (scale);
     titleHint.setTransform (scale);
     responseHint.setBounds (24, 340, 300, 105);
     responseHint.setTransform (scale);

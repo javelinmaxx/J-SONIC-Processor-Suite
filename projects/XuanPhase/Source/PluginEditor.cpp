@@ -11,6 +11,8 @@ XuanPhaseEditor::XuanPhaseEditor (XuanPhaseProcessor& p) : AudioProcessorEditor 
     bypass.accentColour = look.accentColour;
     automatic.accentColour = look.accentColour;
     bypass.panelColour = automatic.panelColour = juce::Colour (0xff14171b);
+    comparison.attach (p.parameters, [this] { repaint(); });
+    addAndMakeVisible (comparison);
     addAndMakeVisible (titleHint);
     setOpaque (true); setLookAndFeel (&look);
     look.setColour (juce::TooltipWindow::backgroundColourId, juce::Colour (0xff14171b));
@@ -75,6 +77,8 @@ void XuanPhaseEditor::resized()
         labels[i].setBounds (x, y-20, 110, 16); sliders[i].setBounds (x, y, 110, 98);
     }
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
+    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setTransform (scale);
     titleHint.setTransform (scale);
     meter.setBounds (536, 88, 280, 386); meter.setTransform (scale);
     bypass.setTransform (scale); automatic.setTransform (scale);
@@ -85,7 +89,7 @@ void XuanPhaseEditor::paint (juce::Graphics& g)
 {
     g.fillAll (background); g.saveState(); g.addTransform (editorScaling::transform (*this, designWidth, designHeight));
     g.setColour (secondary); g.setFont (juce::FontOptions (10));
-    g.drawText ("J-SONIC / TRANSIENT PHASE", 24, 12, 370, 16, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 24, 12, 370, 16, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25));
     g.drawText ("XUAN PHASE", 24, 30, 370, 36, juce::Justification::centredLeft);
     const auto blackPanel = perceptualPanel::xuan;

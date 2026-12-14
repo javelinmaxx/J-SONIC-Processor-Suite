@@ -1,4 +1,5 @@
 #pragma once
+#include "../../PresetStrip.h"
 #include "../../EditorDimming.h"
 #include "../../PluginGpuRenderer.h"
 #include "../../EditorTooltips.h"
@@ -22,6 +23,7 @@ private:
     static constexpr int designWidth = 444, designHeight = 382;
     KuoVelvetLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };
+    suitePresets::Strip comparison;
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     StageBypassButton bypass;
     std::array<juce::Slider, 5> sliders;

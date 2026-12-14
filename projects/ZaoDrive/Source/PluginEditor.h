@@ -1,4 +1,5 @@
 #pragma once
+#include "../../PresetStrip.h"
 #include "../../EditorDimming.h"
 #include "../../PluginGpuRenderer.h"
 #include "../../EditorTooltips.h"
@@ -44,6 +45,7 @@ private:
     ZaoDriveProcessor& processor;
     ZaoLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };
+    suitePresets::Strip comparison;
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     ZaoBypassButton bypass, smart { "SMART" }, clear { "CLEAR" }, autoCompensate { "AUTO" };
     ZaoTransformerSwitch transformer;

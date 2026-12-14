@@ -1,7 +1,9 @@
 #pragma once
+#include "../../PresetStrip.h"
 #include "../../EditorDimming.h"
 #include "PluginProcessor.h"
 #include "PresetBrowser.h"
+#include "ScaleBrowser.h"
 #include "../../StagePluginStyle.h"
 #include "../../PluginGpuRenderer.h"
 #include "../../EditorTooltips.h"
@@ -186,6 +188,7 @@ private:
     QinLookAndFeel look;
     pluginGpu::Renderer gpu;
     juce::TooltipWindow tooltipWindow {this};
+    suitePresets::Strip comparison;
     editorTooltips::TitleHint titleHint {JucePlugin_VersionString};
     juce::TextButton presetMenuButton {"MENU"},presetPreviousButton {"<"},presetNextButton {">"};
     struct PresetLabel : juce::Label
@@ -211,6 +214,10 @@ private:
     std::array<QinVoiceSlider,3> fineDisplays;
     juce::TextButton tuneButton {"TUNE"}, syncButton {"SYNC"};
     QinTuningPanel tuningPanel;
+    qin::ScaleBrowser scaleBrowser {processor.parameters};
+    juce::TextButton loadScale {"Scales..."};
+    juce::Label scaleName;
+    void refreshScale();
     std::array<QinTuningKey,12> tuningSliders;
     juce::Slider tuningRoot, tuningA4, verbNoteSlider;
     juce::Label tuningRootLabel, tuningA4Label;

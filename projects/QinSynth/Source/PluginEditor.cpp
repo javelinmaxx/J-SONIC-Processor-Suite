@@ -138,7 +138,7 @@ void QinTuningPanel::paint(juce::Graphics& g)
     g.setColour(panelInk); g.setFont(juce::FontOptions(16.f).withStyle("bold"));
     g.drawText("TUNE",20,16,100,25,juce::Justification::centredLeft);
     g.setColour(secondaryRed); g.setFont(juce::FontOptions(10.f));
-    g.drawText("Drag keys to tune; changing ROOT transposes the pattern and locks it to 0 cents.",20,45,getWidth()-40,20,
+    g.drawText("Choose a scale or drag keys in 12-key mode. ROOT sets the reference key.",20,45,getWidth()-40,20,
                juce::Justification::centredLeft);
 }
 QinTuningKey::QinTuningKey()
@@ -494,6 +494,8 @@ QinSynthEditor::QinSynthEditor(QinSynthProcessor& synth)
     look.trackColour=juce::Colour(0xff6f7c89);
     look.dialTopColour=knobWhite;
     look.dialBottomColour=juce::Colour(0xff8d9aa7); setLookAndFeel(&look);
+    comparison.attach (synth.parameters, [this] { refreshPresetName(); repaint(); });
+    addAndMakeVisible (comparison);
     addAndMakeVisible(titleHint);
     for(auto* button:{&presetMenuButton,&presetPreviousButton,&presetNextButton})
     {
@@ -564,7 +566,8 @@ QinSynthEditor::QinSynthEditor(QinSynthProcessor& synth)
     tuneButton.onClick=[this]
     {
         tuningPanel.setVisible(tuneButton.getToggleState());
-        if(tuningPanel.isVisible()) tuningPanel.toFront(false);
+        if(tuningPanel.isVisible()) { refreshScale(); tuningPanel.toFront(false); }
+        else scaleBrowser.setVisible(false);
     };
     activeVoicesLabel.setText("0 ACTIVE",juce::dontSendNotification);
     activeVoicesLabel.setFont(juce::FontOptions(11.f).withStyle("bold"));
@@ -1089,6 +1092,17 @@ QinSynthEditor::QinSynthEditor(QinSynthProcessor& synth)
     modTargetAttachment=std::make_unique<State::ComboBoxAttachment>(synth.parameters,"modTarget",modTarget);
     filterType.onChange=[this]
     { repaint(editorScaling::repaintArea(*this,designWidth,designHeight,{444,90,240,278})); };
+    tuningPanel.addAndMakeVisible(loadScale);
+    loadScale.setBounds(312,15,134,28);
+    loadScale.setTooltip("Browse keyboard divisions and historical temperaments.");
+    tuningPanel.addAndMakeVisible(scaleName);
+    scaleName.setBounds(250,318,202,76);
+    scaleName.setJustificationType(juce::Justification::centred);
+    scaleName.setColour(juce::Label::textColourId,curveBlue);
+    tuningPanel.addChildComponent(scaleBrowser);
+    scaleBrowser.setBounds(3,3,466,410);
+    loadScale.onClick=[this] { scaleBrowser.setVisible(true); scaleBrowser.toFront(false); };
+    scaleBrowser.onLoad=[this] { refreshScale(); };
     tuningPanel.setOpaque(true);
     addAndMakeVisible(tuningPanel);
     for(int degree=0;degree<12;++degree)
@@ -1213,6 +1227,7 @@ void QinSynthEditor::updateDrivePreview()
 }
 void QinSynthEditor::timerCallback()
 {
+    if(tuningPanel.isVisible()) refreshScale();
     if(processor.getPresetStateEpoch()!=lastPresetStateEpoch) refreshPresetName();
     updateDriveCutRings();
     polyLegatoButton.advance(1.f/40.f);
@@ -1354,6 +1369,24 @@ void QinSynthEditor::updatePlayAvailability()
     legatoRule.setEnabled(lastPolyLegato);
     legatoRuleLabel.setEnabled(lastPolyLegato);
 }
+void QinSynthEditor::refreshScale()
+{
+    const auto division=juce::roundToInt(processor.parameters.getRawParameterValue("tuneDivision")->load());
+    juce::String text="Custom";
+    for(const auto& scale:qin::scales)
+    {
+        if(division!=scale.division) continue;
+        bool matches=true;
+        if(division==0)
+            for(size_t i=0;i<scale.offsets.size();++i)
+                if(std::abs(tuningSliders[i+1].getValue()-scale.offsets[i])>.05) { matches=false; break; }
+        if(matches) { text=scale.name; break; }
+    }
+    if(division!=0) text+="\nOne step per MIDI key";
+    if(scaleName.getText()!=text) scaleName.setText(text,juce::dontSendNotification);
+    for(size_t i=1;i<tuningSliders.size();++i)
+        if(tuningSliders[i].isEnabled()!=(division==0)) tuningSliders[i].setEnabled(division==0);
+}
 void QinSynthEditor::updateTuningLabels()
 {
     constexpr std::array<const char*,12> names {"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
@@ -1371,6 +1404,7 @@ void QinSynthEditor::updateTuningLabels()
     }
     for(int degree=0;degree<12;++degree)
         if(tuningSliders[size_t(degree)].isBlackKey()) tuningSliders[size_t(degree)].toFront(false);
+    if(scaleBrowser.isVisible()) scaleBrowser.toFront(false);
 }
 void QinSynthEditor::showOscillator(int index)
 { currentOscillator=juce::jlimit(0,3,index); for(size_t i=0;i<3;++i) oscillatorTabs[i].setToggleState(int(i)==currentOscillator,juce::dontSendNotification); updateVisibility(); repaint(); }
@@ -1600,6 +1634,8 @@ void QinSynthEditor::resized()
     }
     labels[38].setBounds(706,145,42,14);
     const auto scale=editorScaling::transform(*this,designWidth,designHeight);
+    comparison.setBounds (684, 6, 220, 21);
+    comparison.setTransform (scale);
     titleHint.setTransform(scale);
     presetMenuButton.setTransform(scale);
     presetNameLabel.setTransform(scale);

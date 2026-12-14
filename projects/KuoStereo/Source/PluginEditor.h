@@ -1,4 +1,5 @@
 #pragma once
+#include "../../PresetStrip.h"
 #include "../../EditorDimming.h"
 #include "../../PluginGpuRenderer.h"
 #include "../../EditorTooltips.h"
@@ -37,6 +38,7 @@ private:
     KuoStereoProcessor& processor;
     KuoLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };
+    suitePresets::Strip comparison;
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     KuoBypassButton bypass;
     std::array<juce::Slider, 8> sliders;

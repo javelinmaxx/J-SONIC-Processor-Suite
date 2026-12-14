@@ -28,6 +28,25 @@ fallback. See [GPU rendering and validation](projects/GPU_RENDERING.md).
 [Plugin collection](#plugin-collection) · [Measured examples](#measured-examples) ·
 [Build and install](#build-and-install) · [Detailed build guide](docs/BUILDING.md)
 
+## Presets and A/B comparison
+
+Click **Init** in an effect header to choose a sound. Each effect has six factory
+presets in three folders. **Save as** writes a new sound inside one named folder.
+**Show preset folder** opens the collection in your file manager. Qin uses its
+[searchable sound library](projects/QinSynth/README.md#preset-library) and
+[a separate tuning library](projects/QinSynth/TUNING.md).
+
+Select **B** to start with a copy of **A**, then adjust the controls and click
+**A** or **B** to compare. **A > B** replaces B with the current A settings.
+When B is active, the button reads **B > A** and copies in the opposite
+direction. Both slots and the active selection travel with the DAW project.
+
+Use **Copy** and **Paste** to transfer the active sound between instances of
+the same plugin using the system clipboard. Paste changes only the selected
+slot. Bypass stays local to the instance.
+
+[Updated editor previews](docs/ui-refresh/)
+
 ## Plugin collection
 
 | Plugin | Project / build target | Purpose | Main features |

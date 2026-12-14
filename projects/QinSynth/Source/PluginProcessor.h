@@ -16,6 +16,19 @@
 #include <cstdint>
 #include <vector>
 
+namespace qin
+{
+// Sessions and presets made before the scale library always used 12 keys.
+inline void restoreKeyboardDivision(juce::ValueTree& restored)
+{
+    if(restored.getChildWithProperty("id","tuneDivision").isValid()) return;
+    juce::ValueTree division {"PARAM"};
+    division.setProperty("id","tuneDivision",nullptr);
+    division.setProperty("value",0,nullptr);
+    restored.appendChild(division,nullptr);
+}
+}
+
 class QinSynthProcessor final : public juce::AudioProcessor
 {
 public:

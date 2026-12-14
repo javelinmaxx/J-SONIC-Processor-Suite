@@ -5,6 +5,8 @@
 using namespace stageStyle;
 RenTransformerEditor::RenTransformerEditor (RenTransformerProcessor& p) : AudioProcessorEditor (&p)
 {
+    comparison.attach (p.parameters, [this] { repaint(); });
+    addAndMakeVisible (comparison);
     addAndMakeVisible (titleHint);
     setOpaque (true); setLookAndFeel (&look);
     look.setColour (juce::TooltipWindow::backgroundColourId, panel);
@@ -55,6 +57,8 @@ void RenTransformerEditor::resized()
         sliders[i].setBounds (x, 156, 76, 76);
     }
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
+    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);
     for (auto& slider : sliders) slider.setTransform (scale);
@@ -69,7 +73,7 @@ void RenTransformerEditor::paint (juce::Graphics& g)
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (secondary); g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC / TRANSFORMER COLOR", 16, 12, 310, 16, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 16, 12, 310, 16, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
     g.drawText ("REN TRANSFORMER", 16, 30, 310, 36, juce::Justification::centredLeft);
     drawPanel (g, { 16, 82, 412, 162 }, perceptualPanel::ren);

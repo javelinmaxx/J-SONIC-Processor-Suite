@@ -95,6 +95,8 @@ void ZaoTransformerSwitch::paintButton (juce::Graphics& g, bool highlighted, boo
 
 ZaoDriveEditor::ZaoDriveEditor (ZaoDriveProcessor& p) : AudioProcessorEditor (&p), processor (p)
 {
+    comparison.attach (p.parameters, [this] { repaint(); });
+    addAndMakeVisible (comparison);
     addAndMakeVisible (titleHint);
     setOpaque (true);
     setLookAndFeel (&look);
@@ -277,7 +279,7 @@ void ZaoDriveEditor::paint (juce::Graphics& g)
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (secondary); g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC / CIRCUIT OVERDRIVE", 24, 20, 350, 16, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 24, 20, 350, 16, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
     g.drawText ("ZAO DRIVE", 24, 39, 350, 30, juce::Justification::centredLeft);
     for (const auto bounds : { juce::Rectangle<float> (24, 90, 500, 188),
@@ -315,6 +317,8 @@ void ZaoDriveEditor::resized()
     place (3, 350, 553, 80, 85);
     place (4, 438, 553, 80, 85);
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
+    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale); transformer.setTransform (scale); smart.setTransform (scale); clear.setTransform (scale); autoCompensate.setTransform (scale);
     model.setTransform (scale); modelLabel.setTransform (scale);

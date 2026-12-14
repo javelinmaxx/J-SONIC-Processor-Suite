@@ -28,6 +28,8 @@ LanReverbEditor::LanReverbEditor (LanReverbProcessor& p) : AudioProcessorEditor(
     setOpaque(true); setLookAndFeel(&look);
     look.setColour(juce::TooltipWindow::backgroundColourId,panel);
     look.setColour(juce::TooltipWindow::textColourId,foreground); look.setColour(juce::TooltipWindow::outlineColourId,grid);
+    comparison.attach (p.parameters, [this] { repaint(); });
+    addAndMakeVisible (comparison);
     addAndMakeVisible(titleHint); addAndMakeVisible(bypass); addAndMakeVisible(automatic); addAndMakeVisible(sync);
     sync.setClickingTogglesState(true);
     sync.setColour(juce::TextButton::buttonColourId,inset); sync.setColour(juce::TextButton::buttonOnColourId,amber.darker(.6f));
@@ -133,6 +135,8 @@ void LanReverbEditor::resized()
     updateShelves();
     labels[0].setBounds(36,310,46,16); sync.setBounds(88,307,47,20);
     const auto transform = editorScaling::transform(*this,designWidth,designHeight);
+    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setTransform (transform);
     titleHint.setTransform(transform); automatic.setTransform(transform); bypass.setTransform(transform); sync.setTransform(transform);
     for (auto& slider : sliders) slider.setTransform(transform);
     for (auto& label : labels) label.setTransform(transform);
@@ -159,7 +163,7 @@ void LanReverbEditor::paint (juce::Graphics& g)
 {
     g.fillAll(background); g.saveState(); g.addTransform(editorScaling::transform(*this,designWidth,designHeight));
     g.setGradientFill(juce::ColourGradient(background.brighter(.015f),0,0,background.darker(.06f),0,designHeight,false)); g.fillRect(0,0,designWidth,designHeight);
-    g.setColour(secondary); g.setFont(juce::FontOptions(10.f)); g.drawText("J-SONIC / ADAPTIVE REVERB + DELAY",24,12,470,16,juce::Justification::centredLeft);
+    g.setColour(secondary); g.setFont(juce::FontOptions(10.f)); g.drawText("J-SONIC",24,12,470,16,juce::Justification::centredLeft);
     g.setColour(foreground); g.setFont(juce::FontOptions(25.f)); g.drawText("LAN REVERB",24,30,420,36,juce::Justification::centredLeft);
     const auto magentaPanel=perceptualPanel::lan;
     drawPanel(g,{24,88,692,190},magentaPanel); drawPanel(g,{24,292,692,232},magentaPanel);

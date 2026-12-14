@@ -7,10 +7,11 @@ namespace qin
 {
 // Logic's User tuning table is twelve cent offsets relative to a root key.
 // Interpolation keeps mono/polyphonic pitch slides continuous between notes.
+inline constexpr std::array<int,4> divisions {12,19,24,31};
 struct TuningTable
 {
     std::array<float,12> cents {};
-    int root=0;
+    int root=0, steps=12;
     float referenceA4=440.f;
     double referenceSemitones=0;
     bool equalTempered=true;
@@ -23,6 +24,12 @@ struct TuningTable
 
     double tunedPitch(double midiPitch) const noexcept
     {
+        // One MIDI key per step, anchored to the selected root above middle C.
+        if(steps!=12)
+        {
+            const double anchor=60+root;
+            return anchor+(midiPitch-anchor)*12.0/steps+referenceSemitones;
+        }
         if(equalTempered) return midiPitch;
         const auto lower=int(std::floor(midiPitch));
         const auto fraction=std::clamp(midiPitch-lower,0.0,1.0);

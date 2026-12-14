@@ -25,6 +25,8 @@ KuoVelvetEditor::KuoVelvetEditor (KuoVelvetProcessor& p) : AudioProcessorEditor 
     look.dialBottomColour = kuoPalette::dialBottom;
     bypass.accentColour = kuoPalette::scope;
     bypass.panelColour = kuoPalette::button;
+    comparison.attach (p.parameters, [this] { repaint(); });
+    addAndMakeVisible (comparison);
     addAndMakeVisible (titleHint);
     setOpaque (true); setLookAndFeel (&look);
     look.setColour (juce::TooltipWindow::backgroundColourId, kuoPalette::button);
@@ -104,6 +106,8 @@ void KuoVelvetEditor::resized()
         bandSliders[i].setBounds (130, y, 278, 24);
     }
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
+    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);
     for (auto& slider : sliders) slider.setTransform (scale);
@@ -120,7 +124,7 @@ void KuoVelvetEditor::paint (juce::Graphics& g)
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (kuoPalette::header); g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC / VELVET STEREO", 16, 12, 310, 16, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 16, 12, 310, 16, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
     g.drawText ("KUO VELVET", 16, 30, 310, 36, juce::Justification::centredLeft);
     drawPanel (g, { 16, 82, 412, 153 }, kuoPalette::panel);

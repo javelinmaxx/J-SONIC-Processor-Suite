@@ -80,6 +80,13 @@ Each factory bank includes Lead, Pluck, Keys, Pad, Perc and SFX.
 | Current | FM, sync delay and bright percussion | Phase Piano, Relay, Chrome Hat |
 | Mist | Soft attacks, airy noise and longer tails | Felt, Cloud Choir, Rain Stick |
 
+Try **Warm Pad** for nearest-note polyphonic legato, **Afterimage** for farthest,
+**Wide Pulse** for upward and **Cloud Choir** for downward matching. Hold a chord
+while playing the next one to hear the slide. For drive examples, compare
+**Soft Bass** (BJT), **Neon Wire** (feedback), **Relay** (shunt) and **Radio Sweep**
+(series). The sound presets include their tuning. Use **TUNE → Scales** after
+selecting a sound to [load another tuning](TUNING.md).
+
 Hover over the preset name or browser to see the library path. **Show folder**
 opens it in the system file manager. **Open file** loads a `.qinpreset` from
 any location. To keep an external sound in the library, use **Save as**.

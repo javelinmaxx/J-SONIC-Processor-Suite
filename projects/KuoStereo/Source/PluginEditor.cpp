@@ -96,6 +96,8 @@ void KuoBypassButton::paintButton (juce::Graphics& g, bool highlighted, bool dow
 KuoStereoEditor::KuoStereoEditor (KuoStereoProcessor& p)
     : AudioProcessorEditor (&p), processor (p)
 {
+    comparison.attach (p.parameters, [this] { repaint(); });
+    addAndMakeVisible (comparison);
     addAndMakeVisible (titleHint);
     setOpaque (true);
     setLookAndFeel (&look);
@@ -209,6 +211,8 @@ void KuoStereoEditor::resized()
         bandSliders[i].setBounds (bandX[i], 482, 16, 100);
 
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
+    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);
     for (auto& slider : sliders) slider.setTransform (scale);
@@ -234,7 +238,7 @@ void KuoStereoEditor::paint (juce::Graphics& g)
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (headerSecondary);
     g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC / STEREO FIELD", 24, 20, 260, 18, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 24, 20, 260, 18, juce::Justification::centredLeft);
     g.setColour (foreground);
     g.setFont (juce::FontOptions (27.0f));
     g.drawText ("KUO STEREO", 24, 38, 410, 38, juce::Justification::centredLeft);

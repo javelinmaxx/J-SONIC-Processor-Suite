@@ -1,4 +1,5 @@
 #pragma once
+#include "../../PresetStrip.h"
 #include "../../EditorDimming.h"
 #include "../../EditorTooltips.h"
 #include "PluginProcessor.h"
@@ -105,6 +106,7 @@ private:
     bool softwareFallback = false;
     CompressorLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };
+    suitePresets::Strip comparison;
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     juce::ComboBox model;
     AnimatedSwitch transformer { "OUTPUT TRANSFORMER" }, bypass { "BYPASS", true, false, true };

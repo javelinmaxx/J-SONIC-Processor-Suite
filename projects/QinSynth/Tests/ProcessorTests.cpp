@@ -341,6 +341,12 @@ struct QinSynthEditorTestAccess
     static bool tuningMenuVisible(const QinSynthEditor& editor) { return editor.tuningPanel.isVisible(); }
     static void openTuningMenu(QinSynthEditor& editor)
     { editor.tuneButton.setToggleState(true,juce::sendNotificationSync); editor.tuneButton.onClick(); }
+    static void showScales(QinSynthEditor& editor,bool visible)
+    {
+        if(visible) editor.loadScale.onClick();
+        else editor.scaleBrowser.setVisible(false);
+        if(editor.scaleBrowser.isVisible()!=visible) throw std::runtime_error("Scale browser visibility failed");
+    }
     static void closeTuningMenu(QinSynthEditor& editor)
     { editor.tuneButton.setToggleState(false,juce::sendNotificationSync); editor.tuneButton.onClick(); }
     static void setTuning(QinSynthEditor& editor,int degree,float cents)
@@ -633,6 +639,22 @@ int main(int argc,char** argv)
             restored.setStateInformation(saved.getData(),int(saved.getSize()));
             if(std::abs(QinSynthTestAccess::tunedFrequency(restored,63)-QinSynthTestAccess::tunedFrequency(tuned,63))>.01)
                 throw std::runtime_error("Custom tuning must survive project recall");
+            qin::ScaleBrowser library(tuned.parameters);
+            const auto rootHz=juce::MidiMessage::getMidiNoteInHertz(62,432.0);
+            for(size_t i=0;i<qin::scales.size();++i)
+            {
+                library.load(i);
+                const auto steps=qin::divisions[size_t(qin::scales[i].division)];
+                if(std::abs(QinSynthTestAccess::tunedFrequency(tuned,62)-rootHz)>.01 ||
+                   std::abs(QinSynthTestAccess::tunedFrequency(tuned,62+steps)-2*rootHz)>.01 ||
+                   std::abs(QinSynthTestAccess::tunedFrequency(tuned,62-steps)-.5*rootHz)>.01 ||
+                   (i==1 && std::abs(QinSynthTestAccess::tunedFrequency(tuned,66)-1.25*rootHz)>.03))
+                    throw std::runtime_error("Scale must preserve the root, octave and just major third");
+            }
+            tuned.getStateInformation(saved);
+            restored.setStateInformation(saved.getData(),int(saved.getSize()));
+            if(std::abs(QinSynthTestAccess::tunedFrequency(restored,93)-2*rootHz)>.01)
+                throw std::runtime_error("31 EDO must survive host recall");
             auto fineOwner=std::make_unique<QinSynthProcessor>();
             auto& fine=*fineOwner;
             set(fine,"osc1Retrig",1); set(fine,"osc1Fine",700); set(fine,"osc1Octave",-1);
@@ -2129,6 +2151,12 @@ int main(int argc,char** argv)
                 juce::PNGImageFormat png;
                 if(!stream.openedOk() || !png.writeImageToStream(image,stream))
                     throw std::runtime_error("TUNE menu preview could not be saved");
+                QinSynthEditorTestAccess::showScales(editor,true);
+                juce::MemoryOutputStream libraryImage;
+                if(!png.writeImageToStream(editor.createComponentSnapshot(editor.getLocalBounds()),libraryImage)
+                    || !file.getSiblingFile("qin-scales.png").replaceWithData(libraryImage.getData(),libraryImage.getDataSize()))
+                    throw std::runtime_error("Scale library preview could not be saved");
+                QinSynthEditorTestAccess::showScales(editor,false);
             }
             if(!QinSynthEditorTestAccess::tuningLabel(editor,0,"D")
                || !QinSynthEditorTestAccess::tuningLabel(editor,1,"D#")

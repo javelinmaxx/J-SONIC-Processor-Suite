@@ -1,4 +1,5 @@
 #pragma once
+#include "../../PresetStrip.h"
 #include "../../EditorDimming.h"
 #include "../../PluginGpuRenderer.h"
 #include "PluginProcessor.h"
@@ -23,6 +24,7 @@ private:
     LanReverbProcessor& processor;
     StageLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };
+    suitePresets::Strip comparison;
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     StageBypassButton bypass;
     juce::TextButton automatic { "AUTO" }, sync { "SYNC" };

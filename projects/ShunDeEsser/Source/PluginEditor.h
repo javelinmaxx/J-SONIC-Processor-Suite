@@ -1,4 +1,5 @@
 #pragma once
+#include "../../PresetStrip.h"
 #include "../../EditorDimming.h"
 #include "../../EditorTooltips.h"
 #include "PluginProcessor.h"
@@ -106,6 +107,7 @@ private:
     ShunDeEsserProcessor& processor;
     CompressorLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };
+    suitePresets::Strip comparison;
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     AnimatedSwitch bypass { "BYPASS", true, false, true };
     DeltaHistoryButton deltaHistory;

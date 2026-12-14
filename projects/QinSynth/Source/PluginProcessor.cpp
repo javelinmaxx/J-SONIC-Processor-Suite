@@ -194,6 +194,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout QinSynthProcessor::layout()
         "Drive post low cut",lowCutRange,0.f,juce::AudioParameterFloatAttributes().withLabel("Hz")));
     result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"drivePostHighCut",1},
         "Drive post high cut",highCutRange,20000.f,juce::AudioParameterFloatAttributes().withLabel("Hz")));
+    result.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"tuneDivision",1},
+        "Keyboard division",juce::StringArray{"12 keys","19 EDO","24 EDO","31 EDO"},0));
     return result;
 }
 QinSynthProcessor::QinSynthProcessor()
@@ -318,7 +320,9 @@ void QinSynthProcessor::setStateInformation(const void* data,int size)
     if(auto xml=getXmlFromBinary(data,size))
         if(xml->hasTagName(parameters.state.getType()))
         {
-            parameters.replaceState(juce::ValueTree::fromXml(*xml));
+            auto restored=juce::ValueTree::fromXml(*xml);
+            qin::restoreKeyboardDivision(restored);
+            parameters.replaceState(restored);
             presetStateEpoch.fetch_add(1,std::memory_order_release);
         }
 }
@@ -395,6 +399,7 @@ QinSynthProcessor::Settings QinSynthProcessor::readSettings() const noexcept
     settings.noiseOscillator.highPass=std::clamp(get("noiseHpf"),20.f,12000.f);
     settings.noiseOscillator.pan=std::clamp(get("noisePan")*.01f,-1.f,1.f);
     settings.noiseOscillator.style=std::clamp(juce::roundToInt(get("noiseStyle")),0,2);
+    settings.tuning.steps=qin::divisions[size_t(std::clamp(juce::roundToInt(get("tuneDivision")),0,3))];
     settings.tuning.root=std::clamp(juce::roundToInt(get("tuneRoot")),0,11);
     settings.tuning.setReferenceA4(std::clamp(get("tuneA4"),400.f,480.f));
     settings.tuning.equalTempered=std::abs(settings.tuning.referenceA4-440.f)<1.e-6f;

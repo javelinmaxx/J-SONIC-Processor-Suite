@@ -9,6 +9,8 @@
 YinyangCompressorEditor::YinyangCompressorEditor (YinyangCompressorProcessor& p)
     : AudioProcessorEditor (&p), processor (p)
 {
+    comparison.attach (p.parameters, [this] { repaint(); });
+    addAndMakeVisible (comparison);
     addAndMakeVisible (titleHint);
     addAndMakeVisible (historyToggle);
     historyToggle.setTooltip ("Click to show or hide translucent input and output waveforms on a zero to minus forty-eight dBFS scale behind the gain history.");
@@ -386,7 +388,7 @@ void YinyangCompressorEditor::paint (juce::Graphics& g)
     g.addTransform (juce::AffineTransform::translation (0.0f, -30.0f));
     g.setColour (theme.background.getPerceivedBrightness() > 0.7f ? theme.text : theme.control);
     g.setFont (juce::FontOptions (12.0f));
-    g.drawText ("J-SONIC  /  DYNAMICS", 24, 48, 500, 20, juce::Justification::centredLeft);
+    g.drawText ("J-SONIC", 24, 48, 500, 20, juce::Justification::centredLeft);
     g.setColour (theme.text);
     g.setFont (juce::FontOptions (29.0f));
     g.drawText ("YINYANG COMPRESSOR", 24, 60, 420, 38, juce::Justification::centredLeft);
@@ -605,6 +607,8 @@ void YinyangCompressorEditor::resized()
     transformer.setBounds (241, up (663), 58, 64);
 
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
+    comparison.setBounds (designWidth - 370, 6, 354, 21);
+    comparison.setTransform (scale);
     titleHint.setTransform (scale);
     historyToggle.setTransform (scale);
     model.setTransform (scale);

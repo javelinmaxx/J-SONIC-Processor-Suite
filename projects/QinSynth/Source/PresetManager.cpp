@@ -1,3 +1,4 @@
+#include "../../PresetStrip.h"
 #include "PresetManager.h"
 #include "PluginProcessor.h"
 #include <algorithm>
@@ -45,26 +46,40 @@ void setFactoryValues(juce::ValueTree& state,int index)
             set("osc2WaveY",100); set("osc2Fine",-8);
             set("attack",1.5f); set("release",2.5f);
             set("filterType",4); set("filterCutoff",2800); set("verbMix",35);
+            set("polyLegato",1); set("legatoMode",0); set("slideTime",210);
+            set("slideShape",84); set("ampMerge",22); set("filterMerge",25);
+            set("driveMode",0); set("drive",12); set("driveMix",24);
+            set("driveLowCut",110); set("drivePostHighCut",8200);
             break;
         case 3: // Wide Pulse
             set("osc1WaveX",100); set("osc1Duty",35); set("osc1Unison",5);
             set("osc1Detune",12); set("osc1Spread",90);
             set("osc2Level",35); set("osc2WaveX",100); set("osc2Duty",65);
             set("osc2Fine",-7); set("verbMix",20);
+            set("voiceCount",6); set("polyLegato",1); set("legatoMode",2);
+            set("slideTime",88); set("slideShape",35); set("driveMode",1);
+            set("drive",25); set("driveMix",43); set("driveLowCut",145);
+            set("drivePostHighCut",10400);
             break;
         case 4: // Soft Bass
             set("osc1Octave",-1); set("osc1Duty",55);
             set("filterType",1); set("filterCutoff",500); set("filterResonance",35);
             set("ampDecay",.35f); set("ampSustain",65); set("release",.2f);
             set("verbMix",0);
+            set("driveMode",0); set("drive",31); set("driveMix",36);
+            set("driveHighCut",4800); set("transformer",1); set("output",-2);
             break;
         case 5:
             set("filterType",3); set("filterCutoff",700); set("filterEnvAmount",12);
             set("fltDecay",135); set("ampDecay",.46f); set("ampSustain",0); set("release",.32f);
+            set("driveMode",2); set("drive",17); set("driveMix",32);
+            set("driveLowCut",185); set("drivePostHighCut",7800); set("osc1Retrig",1);
             break;
         case 6:
             set("osc1WaveY",100); set("osc1Octave",1); set("osc1Retrig",1);
             set("attack",.001f); set("ampDecay",.09f); set("ampSustain",0); set("verbMix",8);
+            set("driveMode",3); set("drive",22); set("driveMix",26);
+            set("driveHighCut",6200); set("osc1PhaseStart",10);
             break;
         case 7:
             set("noise",1); set("noiseLevel",48); set("osc1Level",12); set("filterType",4);
@@ -74,18 +89,27 @@ void setFactoryValues(juce::ValueTree& state,int index)
         case 8:
             set("osc1Unison",4); set("osc1Spread",75); set("osc1Detune",16); set("voiceCount",1);
             set("drive",32); set("driveMix",40); set("time",320); set("scatter",15);
+            set("driveMode",1); set("driveLowCut",120); set("drivePostLowCut",65);
+            set("drivePostHighCut",9700); set("slideTime",95); set("slideShape",72);
             break;
         case 9:
             set("osc1WaveX",100); set("osc1Duty",24); set("ampSustain",0); set("ampDecay",.23f);
             set("verbSync",1); set("scatter",0); set("verbMix",32); set("decay",1.8f);
+            set("driveMode",2); set("drive",35); set("driveMix",44);
+            set("driveLowCut",190); set("drivePostHighCut",7100); set("verbNote",12);
             break;
         case 10:
             set("osc1WaveX",100); set("osc1WaveY",100); set("osc2Octave",1); set("osc2WaveY",100);
             set("osc1FmSource",2); set("osc1FmAmount",14); set("ampDecay",1.1f); set("ampSustain",24);
+            set("driveMode",0); set("drive",19); set("driveMix",30);
+            set("driveLowCut",95); set("transformer",1); set("keyPan",78);
             break;
         case 11:
             set("osc1Unison",6); set("osc1Spread",100); set("osc1Detune",18); set("attack",.55f);
             set("filterType",3); set("filterCutoff",1800); set("release",1.8f); set("verbMix",39);
+            set("polyLegato",1); set("legatoMode",1); set("slideTime",385);
+            set("slideShape",95); set("voiceCount",8); set("driveMode",3);
+            set("drive",26); set("driveMix",22); set("drivePostHighCut",6300);
             break;
         case 12:
             set("noise",1); set("noiseHpf",5700); set("noiseLevel",65); set("osc1Level",0);
@@ -95,10 +119,14 @@ void setFactoryValues(juce::ValueTree& state,int index)
             set("osc1FmSource",4); set("osc1FmAmount",50); set("noise",1); set("noiseLevel",20);
             set("filterType",2); set("filterCutoff",8500); set("filterEnvAmount",-21);
             set("fltAttack",1200); set("filterResonance",70); set("time",84); set("verbMix",45);
+            set("driveMode",3); set("drive",44); set("driveMix",37);
+            set("driveLowCut",450); set("drivePostHighCut",5200);
             break;
         case 14:
             set("osc1WaveX",100); set("osc1Duty",42); set("filterType",3); set("filterCutoff",2400);
             set("noise",1); set("noiseLevel",5); set("attack",.075f); set("voiceCount",1);
+            set("driveMode",1); set("drive",21); set("driveMix",33);
+            set("driveHighCut",5500); set("slideShape",18); set("slideTime",125);
             break;
         case 15:
             set("osc1WaveY",100); set("osc1Octave",1); set("osc2Level",20); set("osc2Octave",2);
@@ -107,11 +135,16 @@ void setFactoryValues(juce::ValueTree& state,int index)
         case 16:
             set("osc1WaveY",100); set("osc1WaveX",40); set("filterType",4); set("filterCutoff",1350);
             set("filterKeyFollow",65); set("ampDecay",1.6f); set("ampSustain",14); set("release",.52f);
+            set("driveMode",0); set("drive",14); set("driveMix",22);
+            set("transformer",1); set("keyPan",85);
             break;
         case 17:
             set("osc1WaveY",100); set("osc1Unison",5); set("osc1Spread",92); set("osc2Level",26);
             set("osc2Octave",1); set("osc2Fine",3); set("attack",2.3f); set("release",3.8f);
             set("verbMix",51); set("decay",7); set("scatter",100);
+            set("polyLegato",1); set("legatoMode",3); set("slideTime",520);
+            set("slideShape",66); set("fltMerge",30); set("phaseMotion",82);
+            set("tapMotion",68);
             break;
         case 18:
             set("noise",1); set("noiseStyle",2); set("noiseLevel",68); set("noiseHpf",1700);
@@ -121,6 +154,9 @@ void setFactoryValues(juce::ValueTree& state,int index)
             set("osc1Octave",-2); set("osc1Unison",3); set("osc1Detune",27); set("osc1Spread",95);
             set("filterType",4); set("filterCutoff",110); set("filterEnvAmount",13); set("fltAttack",3000);
             set("attack",.8f); set("release",3); set("verbMix",64); set("decay",10);
+            set("polyLegato",1); set("legatoMode",0); set("slideTime",870);
+            set("slideShape",12); set("voiceCount",5); set("driveMode",2);
+            set("drive",32); set("driveMix",35); set("drivePostHighCut",2600);
             break;
         default: break;
     }
@@ -213,6 +249,8 @@ bool QinPresetManager::load(const Entry& entry)
     auto state=juce::ValueTree::fromXml(*xml);
     if(!state.isValid() || !state.getChildWithProperty(idProperty,"osc1Level").isValid()) return false;
     state.setProperty(nameProperty,entry.name,nullptr);
+    qin::restoreKeyboardDivision(state);
+    suitePresets::preserveComparison(state,processor.parameters.copyState());
     const bool local=entry.file.isAChildOf(directory);
     state.setProperty(kindProperty,local ? "user" : "external",nullptr);
     state.setProperty(pathProperty,local ? entry.file.getRelativePathFrom(directory).replaceCharacter('\\','/') : juce::String(),nullptr);
@@ -253,7 +291,9 @@ bool QinPresetManager::saveAs(juce::String name,bool overwrite,juce::String cate
     state.setProperty(nameProperty,name,nullptr);
     state.setProperty(kindProperty,"user",nullptr);
     state.setProperty(pathProperty,file.getRelativePathFrom(directory).replaceCharacter('\\','/'),nullptr);
-    auto xml=state.createXml();
+    auto exported=state.createCopy();
+    suitePresets::stripComparison(exported);
+    auto xml=exported.createXml();
     if(xml==nullptr || !file.replaceWithText(xml->toString())) return false;
     processor.parameters.replaceState(state);
     return true;

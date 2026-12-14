@@ -1,4 +1,5 @@
 #pragma once
+#include "PresetStrip.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <algorithm>
@@ -181,4 +182,53 @@ template <typename Processor> void verifyParameterRetention()
     check(source,sourceAfterChange);
     check(moved,expected);
     check(movedAfterPrepare,expected);
+
+    suitePresets::Library first(source.parameters), second(copied.parameters);
+    if(!first.select(true)) throw std::runtime_error("First B must inherit A");
+    first.load({"", "Init", {}});
+    source.getStateInformation(state);
+    copied.setStateInformation(state.getData(),int(state.getSize()));
+    if(!second.isB() || !second.select(false)) throw std::runtime_error("A/B selection lost on session restore");
+    check(copied,sourceAfterChange);
+    second.copyAcross();
+    second.load({"", "Init", {}});
+    if(!second.select(true)) throw std::runtime_error("Cannot recall duplicated slot");
+    check(copied,sourceAfterChange);
+    if(!first.apply(second.snapshot()) || first.apply("<WrongPlugin/>"))
+        throw std::runtime_error("Cross-instance settings validation failed");
+    check(source,sourceAfterChange);
+    if(!first.sounds.empty())
+    {
+        source.setNonRealtime(true);
+        source.prepareToPlay(48000,256);
+        for(const auto& sound:first.sounds)
+        {
+            first.load(sound);
+            for(const auto& setting:sound.values)
+            {
+                auto* value=source.parameters.getRawParameterValue(setting.first);
+                if(!value || std::abs(value->load()-setting.second)>.02f)
+                    throw std::runtime_error((sound.name+" invalid setting "+setting.first).toStdString());
+            }
+            if(auto* bypass=source.getBypassParameter()) bypass->setValueNotifyingHost(0.f);
+            juce::AudioBuffer<float> audio(std::max(source.getTotalNumInputChannels(),source.getTotalNumOutputChannels()),256);
+            juce::MidiBuffer midi;
+            float peak=0;
+            for(int block=0;block<32;++block)
+            {
+                for(int ch=0;ch<audio.getNumChannels();++ch)
+                    for(int i=0;i<256;++i) audio.setSample(ch,i,.15f*std::sin(.064f*(i+256*block)+.2f*ch));
+                source.processBlock(audio,midi);
+                for(int ch=0;ch<source.getTotalNumOutputChannels();++ch)
+                    for(int i=0;i<256;++i)
+                    {
+                        const float x=audio.getSample(ch,i);
+                        if(!std::isfinite(x)) throw std::runtime_error("Nonfinite preset output");
+                        peak=std::max(peak,std::abs(x));
+                    }
+            }
+            if(peak<1.e-6f) throw std::runtime_error(("Silent preset "+sound.name).toStdString());
+        }
+        source.releaseResources();
+    }
 }
