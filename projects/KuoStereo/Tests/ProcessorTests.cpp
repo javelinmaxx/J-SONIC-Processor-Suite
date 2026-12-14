@@ -401,10 +401,11 @@ int main (int argc, char** argv)
 {
     try
     {
-        if (argc > 1 && juce::String (argv[1]) == "--stream-stability")
+        const bool offlineStability = argc > 1 && juce::String (argv[1]) == "--offline-stream-stability";
+        if (offlineStability || (argc > 1 && juce::String (argv[1]) == "--stream-stability"))
         {
             juce::ScopedJuceInitialiser_GUI stabilityGui;
-            return streamStability::run<KuoStereoProcessor>();
+            return streamStability::run<KuoStereoProcessor> (offlineStability);
         }
         juce::ScopedJuceInitialiser_GUI gui;
         verifyParameterRetention<KuoStereoProcessor>();
@@ -591,6 +592,9 @@ int main (int argc, char** argv)
         };
         check(bounce(64)==bounce(257),"offline Haas bounces agree across block boundaries");
         KuoStereoProcessor haas;
+        // Measure settling against the audio sample clock. The real-time
+        // worker can publish a new target just before a measurement boundary.
+        haas.setNonRealtime (true);
         set (haas, "haasCenter", 12);
         set (haas, "haasRange", 6);
         set (haas, "haasRate", 10);
@@ -645,8 +649,6 @@ int main (int argc, char** argv)
                     finite = finite && std::isfinite (left) && std::isfinite (right);
                     channelDifference += std::abs (left - right);
                 }
-            if (block % 8 == 7)
-                std::this_thread::sleep_for (std::chrono::milliseconds (5));
         }
         check (haas.getSelectedDelayMs() >= 6.0f && haas.getSelectedDelayMs() <= 18.0f,
                "mid-spectrum analyzer selects a delay within center plus or minus variability");
@@ -676,7 +678,6 @@ int main (int argc, char** argv)
                 }
                 haas.processBlock (buffer, midi);
             }
-            std::this_thread::sleep_for (std::chrono::milliseconds (5));
             check (haas.getSelectedDelayMs() >= center - 6.0f
                        && haas.getSelectedDelayMs() <= center + 6.0f,
                    "Smart Haas searches both zero-crossing and negative delay ranges");

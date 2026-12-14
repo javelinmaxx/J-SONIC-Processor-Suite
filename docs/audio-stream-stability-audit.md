@@ -18,19 +18,26 @@ between rates.
 Run the probe with the same executable as the existing processor suite.
 
 ```bash
-cmake --build <build-directory> --target KuoStereoTests
-<build-directory>/KuoStereoTests --stream-stability
+cmake -S projects/KuoStereo -B build/kuo-stereo -DCMAKE_BUILD_TYPE=Release
+cmake --build build/kuo-stereo --target KuoStereoTests
+./build/kuo-stereo/KuoStereoTests --stream-stability
+./build/kuo-stereo/KuoStereoTests --offline-stream-stability
 ```
 
 Use a desktop display or Xvfb for the Linux test executables. The probe reports
 the number of failing sample rates and returns a nonzero status on failure.
 
-## Results
+The offline probe sets the host's non-real-time flag before preparation and
+renders back to back without pacing the callbacks. It enables Auto, Smart,
+and transformer processing on plugins with those switches.
+
+## Initial results
 
 All ten processors preserved their saved configuration after malformed state
 loads and completed the finite-input stream and lifecycle checks. No processor
-threw an exception or crashed during the probe. All nine effects were checked for recovery after fault injection. Qin is a
-MIDI instrument, so it has no audio input for that test.
+threw an exception or crashed during the probe. All nine effects were checked
+for recovery after fault injection. Qin is a MIDI instrument, so it has no
+audio input for that test.
 
 | Plugin | NaN and infinity injection | Subsequent clean stream |
 | --- | --- | --- |
@@ -59,3 +66,16 @@ These checks ran on Linux against the suite's existing Release DSP libraries.
 They cover the processor callbacks, state loader, and reinitialization.
 Logic Pro, Audio Unit validation, and real-time deadline performance require
 separate host measurements.
+
+## Fix and recheck
+
+Kuo Stereo and Kuo Velvet now replace each non-finite input sample with
+silence before writing the dry delay or feeding the shared Velvet filters.
+The same input guard runs during host bypass. The Haas chord-settling test
+runs in offline mode so it measures settling on the sample clock without
+depending on when the real-time search thread is scheduled. The existing
+real-time search checks still exercise that worker.
+
+Both Kuo processors passed the real-time and offline fault probes at all three
+sample rates after the fix. Their full processor suites passed as well. All ten
+plugins passed the offline stream probe, with Qin tested through MIDI.

@@ -1033,10 +1033,11 @@ int main (int argc, char** argv)
     juce::ScopedJuceInitialiser_GUI gui;
     try
     {
-        if (argc > 1 && juce::String (argv[1]) == "--stream-stability")
+        const bool offlineStability = argc > 1 && juce::String (argv[1]) == "--offline-stream-stability";
+        if (offlineStability || (argc > 1 && juce::String (argv[1]) == "--stream-stability"))
         {
             juce::ScopedJuceInitialiser_GUI stabilityGui;
-            return streamStability::run<XuanPhaseProcessor>();
+            return streamStability::run<XuanPhaseProcessor> (offlineStability);
         }
         if (argc > 2 && juce::String (argv[1]) == "--dim-preview")
         {

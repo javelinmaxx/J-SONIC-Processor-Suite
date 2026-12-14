@@ -992,10 +992,11 @@ int main (int argc, char** argv)
 {
     try
     {
-        if (argc > 1 && juce::String (argv[1]) == "--stream-stability")
+        const bool offlineStability = argc > 1 && juce::String (argv[1]) == "--offline-stream-stability";
+        if (offlineStability || (argc > 1 && juce::String (argv[1]) == "--stream-stability"))
         {
             juce::ScopedJuceInitialiser_GUI stabilityGui;
-            return streamStability::run<YinyangCompressorProcessor>();
+            return streamStability::run<YinyangCompressorProcessor> (offlineStability);
         }
         if (argc > 1 && juce::String (argv[1]) == "--gpu-smoke")
             return runGpuSmoke();

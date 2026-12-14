@@ -253,10 +253,11 @@ int main (int argc, char** argv)
 {
     try
     {
-        if (argc > 1 && juce::String (argv[1]) == "--stream-stability")
+        const bool offlineStability = argc > 1 && juce::String (argv[1]) == "--offline-stream-stability";
+        if (offlineStability || (argc > 1 && juce::String (argv[1]) == "--stream-stability"))
         {
             juce::ScopedJuceInitialiser_GUI stabilityGui;
-            return streamStability::run<KuoVelvetProcessor>();
+            return streamStability::run<KuoVelvetProcessor> (offlineStability);
         }
         juce::ScopedJuceInitialiser_GUI gui;
         verifyParameterRetention<KuoVelvetProcessor>();

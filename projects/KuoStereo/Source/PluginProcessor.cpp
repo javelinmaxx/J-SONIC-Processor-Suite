@@ -490,7 +490,9 @@ void KuoStereoProcessor::process (juce::AudioBuffer<float>& buffer, bool hostByp
     auto* right = buffer.getWritePointer (1);
     for (int i = 0; i < buffer.getNumSamples(); ++i)
     {
-        const auto dryLeft = left[i], dryRight = right[i];
+        // Replace invalid samples before they enter the delay or Velvet filter state.
+        const auto dryLeft = std::isfinite (left[i]) ? left[i] : 0.0f;
+        const auto dryRight = std::isfinite (right[i]) ? right[i] : 0.0f;
         const auto mid = 0.5f * (dryLeft + dryRight);
         const auto velvetResult = velvet.process (mid);
         const auto onset = velvetResult.onset;

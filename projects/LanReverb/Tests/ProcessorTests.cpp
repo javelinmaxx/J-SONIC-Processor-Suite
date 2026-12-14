@@ -1386,10 +1386,11 @@ int main (int argc, char** argv)
 {
     try
     {
-        if (argc > 1 && juce::String (argv[1]) == "--stream-stability")
+        const bool offlineStability = argc > 1 && juce::String (argv[1]) == "--offline-stream-stability";
+        if (offlineStability || (argc > 1 && juce::String (argv[1]) == "--stream-stability"))
         {
             juce::ScopedJuceInitialiser_GUI stabilityGui;
-            return streamStability::run<LanReverbProcessor>();
+            return streamStability::run<LanReverbProcessor> (offlineStability);
         }
         juce::ScopedJuceInitialiser_GUI gui;
         verifyParameterRetention<LanReverbProcessor>();

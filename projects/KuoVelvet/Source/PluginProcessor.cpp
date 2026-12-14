@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <cmath>
 
 juce::AudioProcessorValueTreeState::ParameterLayout KuoVelvetProcessor::createParameterLayout()
 {
@@ -81,7 +82,9 @@ void KuoVelvetProcessor::process (juce::AudioBuffer<float>& buffer, bool hostByp
     auto* left = buffer.getWritePointer (0); auto* right = buffer.getWritePointer (1);
     for (int i = 0; i < buffer.getNumSamples(); ++i)
     {
-        const auto inputLeft = left[i], inputRight = right[i];
+        // Replace invalid samples before they enter the delay or Velvet filter state.
+        const auto inputLeft = std::isfinite (left[i]) ? left[i] : 0.0f;
+        const auto inputRight = std::isfinite (right[i]) ? right[i] : 0.0f;
         const auto result = velvet.process (0.5f * (inputLeft + inputRight));
         const auto dryLeft = dryHistory[0][writePosition], dryRight = dryHistory[1][writePosition];
         dryHistory[0][writePosition] = inputLeft; dryHistory[1][writePosition] = inputRight;

@@ -11,10 +11,11 @@
 namespace streamStability
 {
 template <typename Processor>
-int run()
+int run (bool offline = false)
 {
     auto owner = std::make_unique<Processor>();
     auto& processor = *owner;
+    processor.setNonRealtime (offline);
     const bool instrument = processor.acceptsMidi() && processor.getTotalNumInputChannels() == 0;
     if (auto* bypass = processor.getBypassParameter())
     {
@@ -27,6 +28,12 @@ int run()
             throw std::runtime_error ("Valid saved state did not restore bypass");
         bypass->setValueNotifyingHost (0.f);
     }
+    // Exercise optional analysis and transformer paths during fast renders.
+    if (offline)
+        for (const auto* id : { "automatic", "smart", "transformer" })
+            if (auto* parameter = dynamic_cast<juce::AudioParameterBool*> (processor.parameters.getParameter (id)))
+                parameter->setValueNotifyingHost (1.0f);
+
     juce::MemoryBlock original;
     processor.getStateInformation (original);
     const std::array<unsigned char, 7> corrupt { 0xde, 0xad, 0xbe, 0xef, 1, 2, 3 };
@@ -110,7 +117,7 @@ int run()
         processor.releaseResources();
     }
 
-    std::cout << processor.getName() << " | invalid state preserved | finite-input failures "
+    std::cout << processor.getName() << (offline ? " | offline" : " | realtime") << " | invalid state preserved | finite-input failures "
               << overloadFailures << "/3 | non-finite injection failures " << faultFailures
               << (instrument ? " (MIDI only)" : "/3") << " | recovery failures " << recoveryFailures
               << "/3 | max finite peak " << maximum << '\n';
