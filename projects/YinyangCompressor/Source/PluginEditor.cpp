@@ -95,7 +95,7 @@ YinyangCompressorEditor::YinyangCompressorEditor (YinyangCompressorProcessor& p)
                 const auto displayed = upward.getToggleState()
                     ? character::hostToYinRatio (std::min (20.0f, static_cast<float> (hostRatio)))
                     : character::hostToYangRatio (static_cast<float> (hostRatio));
-                return std::isinf (displayed) ? juce::String ("∞") : juce::String (displayed, 2);
+                return std::isinf (displayed) ? juce::String::fromUTF8 ("\xe2\x88\x9e") : juce::String (displayed, 2);
             };
             slider.valueFromTextFunction = [this] (const juce::String& text)
             {
