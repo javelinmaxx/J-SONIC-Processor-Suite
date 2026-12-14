@@ -13,21 +13,6 @@ inline void drawHeaderHardware (juce::Graphics& g, int width)
     g.drawHorizontalLine (9, 21.f, float (width - 21));
     g.setColour (juce::Colours::white.withAlpha (0.09f));
     g.drawHorizontalLine (10, 21.f, float (width - 21));
-
-    for (float x : { 11.f, float (width - 11) })
-    {
-        const auto head = juce::Rectangle<float> (x - 4.f, 6.f, 8.f, 8.f);
-        g.setColour (juce::Colour (0xff08090c));
-        g.fillEllipse (head.expanded (1.3f));
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffa6abb1), head.getTopLeft(),
-                                                juce::Colour (0xff30343b), head.getBottomRight(), false));
-        g.fillEllipse (head);
-        const auto slope = x < 12.f ? 1.6f : -1.1f;
-        g.setColour (juce::Colours::white.withAlpha (0.32f));
-        g.drawLine (x - 2.5f, 10.7f - slope, x + 2.5f, 10.7f + slope, 1.f);
-        g.setColour (juce::Colour (0xff17191d));
-        g.drawLine (x - 2.5f, 10.f - slope, x + 2.5f, 10.f + slope, 1.35f);
-    }
 }
 
 inline void drawBeveledPanel (juce::Graphics& g, juce::Rectangle<float> bounds,
