@@ -1,3 +1,4 @@
+#include "../../StreamStabilityTests.h"
 #include "../Source/PluginProcessor.h"
 #include "../../EditorDimmingPreview.h"
 #include "../Source/AtanLookup.h"
@@ -99,6 +100,11 @@ int main(int argc,char** argv)
 {
     try
     {
+        if (argc > 1 && juce::String (argv[1]) == "--stream-stability")
+        {
+            juce::ScopedJuceInitialiser_GUI stabilityGui;
+            return streamStability::run<NianSaturatorProcessor>();
+        }
         juce::ScopedJuceInitialiser_GUI gui;
         if (argc > 2 && juce::String (argv[1]) == "--dim-preview")
         {

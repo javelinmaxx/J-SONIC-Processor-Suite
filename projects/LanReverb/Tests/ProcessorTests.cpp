@@ -1,3 +1,4 @@
+#include "../../StreamStabilityTests.h"
 #include "../Source/PluginEditor.h"
 #include "../../ParameterRetentionTests.h"
 #include "../../MonoStereoRoutingTests.h"
@@ -1385,6 +1386,11 @@ int main (int argc, char** argv)
 {
     try
     {
+        if (argc > 1 && juce::String (argv[1]) == "--stream-stability")
+        {
+            juce::ScopedJuceInitialiser_GUI stabilityGui;
+            return streamStability::run<LanReverbProcessor>();
+        }
         juce::ScopedJuceInitialiser_GUI gui;
         verifyParameterRetention<LanReverbProcessor>();
         spectrumDisplayTests();

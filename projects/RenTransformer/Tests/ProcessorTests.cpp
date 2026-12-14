@@ -1,3 +1,4 @@
+#include "../../StreamStabilityTests.h"
 #include "../Source/PluginEditor.h"
 #include "../../ParameterRetentionTests.h"
 #include "../../StagePluginTests.h"
@@ -121,6 +122,11 @@ int main (int argc, char** argv)
 {
     try
     {
+        if (argc > 1 && juce::String (argv[1]) == "--stream-stability")
+        {
+            juce::ScopedJuceInitialiser_GUI stabilityGui;
+            return streamStability::run<RenTransformerProcessor>();
+        }
         juce::ScopedJuceInitialiser_GUI gui;
         verifyParameterRetention<RenTransformerProcessor>();
         stateTests<RenTransformerProcessor> (7); transformerTests();

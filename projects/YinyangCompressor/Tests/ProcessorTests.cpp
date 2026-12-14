@@ -1,3 +1,4 @@
+#include "../../StreamStabilityTests.h"
 #include "../Source/PluginProcessor.h"
 #include "../../ParameterRetentionTests.h"
 #include "../Source/PluginEditor.h"
@@ -991,6 +992,11 @@ int main (int argc, char** argv)
 {
     try
     {
+        if (argc > 1 && juce::String (argv[1]) == "--stream-stability")
+        {
+            juce::ScopedJuceInitialiser_GUI stabilityGui;
+            return streamStability::run<YinyangCompressorProcessor>();
+        }
         if (argc > 1 && juce::String (argv[1]) == "--gpu-smoke")
             return runGpuSmoke();
         if (argc > 2 && juce::String (argv[1]) == "--preview-modes")

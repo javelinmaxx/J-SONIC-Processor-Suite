@@ -1,3 +1,4 @@
+#include "../../StreamStabilityTests.h"
 #include "../Source/PluginEditor.h"
 #include "../../ParameterRetentionTests.h"
 #include <fstream>
@@ -1522,6 +1523,11 @@ int main (int argc, char** argv)
 {
     try
     {
+        if (argc > 1 && juce::String (argv[1]) == "--stream-stability")
+        {
+            juce::ScopedJuceInitialiser_GUI stabilityGui;
+            return streamStability::run<ZaoDriveProcessor>();
+        }
         juce::ScopedJuceInitialiser_GUI gui;
         if (argc > 2 && juce::String (argv[1]) == "--surface-preview")
         {

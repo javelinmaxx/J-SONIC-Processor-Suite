@@ -1,3 +1,4 @@
+#include "../../StreamStabilityTests.h"
 #include "../Source/PluginEditor.h"
 #include "../../EditorDimmingPreview.h"
 #include "../../ParameterRetentionTests.h"
@@ -1032,6 +1033,11 @@ int main (int argc, char** argv)
     juce::ScopedJuceInitialiser_GUI gui;
     try
     {
+        if (argc > 1 && juce::String (argv[1]) == "--stream-stability")
+        {
+            juce::ScopedJuceInitialiser_GUI stabilityGui;
+            return streamStability::run<XuanPhaseProcessor>();
+        }
         if (argc > 2 && juce::String (argv[1]) == "--dim-preview")
         {
             editorDimmingPreview::render<XuanPhaseProcessor> (juce::File (argv[2]));
