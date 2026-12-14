@@ -88,7 +88,7 @@ void NianSaturatorEditor::resized()
     signalDisplay.setBounds (16, 254, 412, 162);
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
     signalDisplay.setTransform (scale);
-    comparison.setBounds (0, 48, designWidth, 24);
+    comparison.setBounds (16, 52, designWidth - 32, suitePresets::Strip::barHeight);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);

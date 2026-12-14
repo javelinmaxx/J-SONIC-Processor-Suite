@@ -57,7 +57,7 @@ void RenTransformerEditor::resized()
         sliders[i].setBounds (x, 156, 76, 76);
     }
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
-    comparison.setBounds (0, 48, designWidth, 24);
+    comparison.setBounds (16, 52, designWidth - 32, suitePresets::Strip::barHeight);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);

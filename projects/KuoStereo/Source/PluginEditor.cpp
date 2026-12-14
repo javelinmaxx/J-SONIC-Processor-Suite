@@ -211,7 +211,7 @@ void KuoStereoEditor::resized()
         bandSliders[i].setBounds (bandX[i], 482, 16, 100);
 
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
-    comparison.setBounds (0, 48, designWidth, 24);
+    comparison.setBounds (24, 54, designWidth - 48, suitePresets::Strip::barHeight);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);

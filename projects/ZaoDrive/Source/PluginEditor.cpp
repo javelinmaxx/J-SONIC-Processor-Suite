@@ -317,7 +317,7 @@ void ZaoDriveEditor::resized()
     place (3, 350, 553, 80, 85);
     place (4, 438, 553, 80, 85);
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
-    comparison.setBounds (0, 48, designWidth, 24);
+    comparison.setBounds (24, 54, designWidth - 48, suitePresets::Strip::barHeight);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale); transformer.setTransform (scale); smart.setTransform (scale); clear.setTransform (scale); autoCompensate.setTransform (scale);

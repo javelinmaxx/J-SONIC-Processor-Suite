@@ -607,7 +607,7 @@ void YinyangCompressorEditor::resized()
     transformer.setBounds (241, up (663), 58, 64);
 
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
-    comparison.setBounds (0, 42, designWidth, 23);
+    comparison.setBounds (24, 45, designWidth - 48, suitePresets::Strip::barHeight);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     historyToggle.setTransform (scale);

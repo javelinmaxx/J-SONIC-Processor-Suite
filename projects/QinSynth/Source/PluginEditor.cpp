@@ -505,7 +505,7 @@ QinSynthEditor::QinSynthEditor(QinSynthProcessor& synth)
     presetPreviousButton.setTooltip("Loads the previous preset in the list.");
     presetNextButton.setTooltip("Loads the next preset in the list.");
     presetNameLabel.setJustificationType(juce::Justification::centred);
-    presetNameLabel.setFont(juce::FontOptions(12.f).withStyle("bold"));
+    presetNameLabel.setFont(juce::FontOptions(11.5f).withStyle("bold"));
     presetNameLabel.setColour(juce::Label::backgroundColourId,stageStyle::inset);
     presetNameLabel.setColour(juce::Label::textColourId,curveBlue);
     presetNameLabel.setColour(juce::Label::outlineColourId,juce::Colour(0xff393d45));
@@ -1536,10 +1536,12 @@ void QinSynthEditor::updateVisibility()
 void QinSynthEditor::resized()
 {
     titleHint.setBounds(18,14, 195, 30);
-    presetMenuButton.setBounds(0,50,60,25);
-    presetNameLabel.setBounds(60,50,556,25);
-    presetPreviousButton.setBounds(616,50,36,25);
-    presetNextButton.setBounds(652,50,36,25);
+    auto bar=juce::Rectangle<int>(16,55,designWidth-32,suitePresets::Strip::barHeight);
+    presetMenuButton.setBounds(bar.removeFromLeft(50));
+    comparison.setBounds(bar.removeFromRight(suitePresets::Strip::comparisonWidth));
+    presetNextButton.setBounds(bar.removeFromRight(30));
+    presetPreviousButton.setBounds(bar.removeFromRight(30));
+    presetNameLabel.setBounds(bar);
     setCompactButtonBounds(tuneButton,574,11,74,27);
     tuningPanel.setBounds(430,78,472,416);
     updateTuningLabels();
@@ -1632,7 +1634,6 @@ void QinSynthEditor::resized()
     }
     labels[38].setBounds(706,145,42,14);
     const auto scale=editorScaling::transform(*this,designWidth,designHeight);
-    comparison.setBounds (688, 50, 232, 25);
     comparison.setTransform (scale);
     titleHint.setTransform(scale);
     presetMenuButton.setTransform(scale);

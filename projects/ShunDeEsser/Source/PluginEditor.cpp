@@ -750,7 +750,7 @@ void ShunDeEsserEditor::resized()
     algorithm.setBounds (205, up (702) + 19, 112, 65);
 
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
-    comparison.setBounds (0, 48, designWidth, 24);
+    comparison.setBounds (24, 54, designWidth - 48, suitePresets::Strip::barHeight);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     responseHint.setBounds (24, 340, 300, 105);

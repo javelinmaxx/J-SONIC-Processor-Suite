@@ -106,7 +106,7 @@ void KuoVelvetEditor::resized()
         bandSliders[i].setBounds (130, y, 278, 24);
     }
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
-    comparison.setBounds (0, 48, designWidth, 24);
+    comparison.setBounds (16, 52, designWidth - 32, suitePresets::Strip::barHeight);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);

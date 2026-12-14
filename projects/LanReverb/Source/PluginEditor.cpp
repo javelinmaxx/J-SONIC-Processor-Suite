@@ -135,7 +135,7 @@ void LanReverbEditor::resized()
     updateShelves();
     labels[0].setBounds(36,310,46,16); sync.setBounds(88,307,47,20);
     const auto transform = editorScaling::transform(*this,designWidth,designHeight);
-    comparison.setBounds (0, 48, designWidth, 24);
+    comparison.setBounds (24, 54, designWidth - 48, suitePresets::Strip::barHeight);
     comparison.setTransform (transform);
     titleHint.setTransform(transform); automatic.setTransform(transform); bypass.setTransform(transform); sync.setTransform(transform);
     for (auto& slider : sliders) slider.setTransform(transform);

@@ -234,7 +234,7 @@ struct QinSynthEditorTestAccess
     {
         const auto bar=editor.comparison.getBounds();
         return bar.getY()>=editor.titleHint.getBottom() && bar.getY()>=editor.tuneButton.getBottom()
-            && editor.presetMenuButton.getX()==0 && bar.getRight()==editor.designWidth
+            && editor.presetMenuButton.getX()==16 && bar.getRight()==editor.designWidth-16
             && editor.presetMenuButton.getRight()==editor.presetNameLabel.getX()
             && editor.presetNameLabel.getRight()==editor.presetPreviousButton.getX()
             && editor.presetPreviousButton.getRight()==editor.presetNextButton.getX()

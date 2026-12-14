@@ -137,7 +137,7 @@ public:
         g.fillRect (0, getHeight()-1, getWidth(), 1);
         g.fillRect (0, 0, 1, getHeight());
         g.setColour (selected ? juce::Colour (0xff101521) : juce::Colour (0xffe3e7ed));
-        g.setFont (juce::FontOptions (12.5f));
+        g.setFont (juce::FontOptions (11.5f));
         g.drawFittedText (getButtonText(), getLocalBounds().reduced (4, 0),
                           juce::Justification::centred, 1);
     }
@@ -146,6 +146,10 @@ public:
 class Strip final : public juce::Component, private juce::Timer
 {
 public:
+    static constexpr int barHeight = 20;
+    static constexpr int slotWidth = 28, actionWidth = 48;
+    static constexpr int comparisonWidth = 2 * slotWidth + 3 * actionWidth;
+
     void attach (State& parameters, std::function<void()> callback = {})
     {
         library = std::make_unique<Library> (parameters);
@@ -178,7 +182,7 @@ public:
         auto area = getLocalBounds();
         for (auto* button : {&paste, &copy, &duplicate, &b, &a})
         {
-            button->setBounds (area.removeFromRight (button == &a || button == &b ? 32 : 56));
+            button->setBounds (area.removeFromRight (button == &a || button == &b ? slotWidth : actionWidth));
         }
         preset.setBounds (area);
     }
