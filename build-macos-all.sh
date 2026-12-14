@@ -10,10 +10,13 @@ Build all plugin projects under projects/ in Release as both VST3 and AU.
 
   --arch arm64|x86_64|universal   Default: current shell architecture
   --deployment-target VERSION   Default: 11.0 (arm64/universal), 10.15 (Intel)
-  --parallel NUMBER             Build jobs per project (default: 4)
+  --parallel NUMBER             Build jobs per project (default: detected CPU count)
   --build-root PATH             Default: <repo>/build/macos-all/<architecture>
-  --install                     Copy bundles into your user plug-in folders
+  --install                     Install into your user plug-in folders (default)
+  --no-install                  Collect bundles in the repo without installing
   --help                        Show this help
+
+Finished bundles go to <repo>/dist/macos/<architecture>/{VST3,AU}/.
 
 Requires macOS, full Xcode, and CMake 3.22 or newer. Tests are not built or run.
 Projects build sequentially; --parallel controls jobs within each project.
@@ -28,8 +31,8 @@ HELP
 architecture=""
 deployment=""
 build_root=""
-parallel=4
-install_requested=false
+parallel=""
+install_requested=true
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --arch|--deployment-target|--parallel|--build-root)
@@ -45,6 +48,7 @@ while [[ $# -gt 0 ]]; do
             esac
             shift 2 ;;
         --install) install_requested=true; shift ;;
+        --no-install) install_requested=false; shift ;;
         -h|--help) usage; exit 0 ;;
         *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
     esac
@@ -57,6 +61,10 @@ case "$architecture" in
     universal) cmake_arch='arm64;x86_64'; deployment=${deployment:-10.15} ;;
     *) printf 'Unsupported architecture: %s\n' "$architecture" >&2; exit 2 ;;
 esac
+if [[ -z $parallel ]]; then
+    parallel=$(sysctl -n hw.logicalcpu 2>/dev/null) || parallel=1
+    [[ $parallel =~ ^[1-9][0-9]*$ ]] || parallel=1
+fi
 if [[ ! $parallel =~ ^[1-9][0-9]*$ || ! $deployment =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
     printf 'Use a positive job count and a macOS version such as 11.0.\n' >&2
     exit 2
@@ -72,8 +80,10 @@ for tool in cmake xcodebuild; do
     fi
 done
 xcodebuild -version
+printf 'Build jobs: %s\n' "$parallel"
 
 repo_root=$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+source "$repo_root/scripts/collect-macos-bundle.sh"
 build_root=${build_root:-"$repo_root/build/macos-all/$architecture"}
 mkdir -p "$build_root"
 build_root=$(cd -- "$build_root" && pwd)
@@ -145,16 +155,7 @@ if [[ $project_count -eq 0 ]]; then
     printf 'No JUCE plugin projects found under %s/projects.\n' "$repo_root" >&2
     exit 1
 fi
-printf '\nBuilt %s projects (%s bundles):\n' "$project_count" "${#built_bundles[@]}"
-printf '  %s\n' "${built_bundles[@]}"
-if [[ $install_requested == true ]]; then
-    for bundle in "${built_bundles[@]}"; do
-        case "$bundle" in
-            *.vst3) destination="$HOME/Library/Audio/Plug-Ins/VST3" ;;
-            *.component) destination="$HOME/Library/Audio/Plug-Ins/Components" ;;
-        esac
-        mkdir -p "$destination"
-        ditto "$bundle" "$destination/$(basename "$bundle")"
-        printf 'Installed: %s/%s\n' "$destination" "$(basename "$bundle")"
-    done
-fi
+printf '\nBuilt %s projects (%s bundles).\n' "$project_count" "${#built_bundles[@]}"
+for bundle in "${built_bundles[@]}"; do
+    collect_macos_bundle "$bundle"
+done

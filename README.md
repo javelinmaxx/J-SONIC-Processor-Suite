@@ -245,9 +245,12 @@ then run:
 ./build-macos-all.sh
 ```
 
-Use `--arch universal` for Apple Silicon and Intel, or add `--install` to copy
-the completed bundles into your user plugin folders. The script builds without
-installing by default. See `./build-macos-all.sh --help` for all options.
+The script detects how many parallel jobs to use and installs the completed
+bundles into your user plugin folders. It also collects them in
+`dist/macos/<architecture>/VST3/` and `dist/macos/<architecture>/AU/`.
+Use `--no-install` to collect bundles only, `--parallel NUMBER` to override
+the job count, or `--arch universal` for Apple Silicon and Intel.
+See `./build-macos-all.sh --help` for all options.
 
 **Windows — build VST3:** the manual
 [All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/Multi-Compressor/actions/workflows/all-plugins-windows.yml)

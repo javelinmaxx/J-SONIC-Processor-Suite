@@ -142,18 +142,16 @@ To build **all ten plugins as both VST3 and AU**, run:
 ./build-macos-all.sh
 ```
 
-It defaults to the current shell architecture. For universal Apple Silicon and
-Intel bundles, use `./build-macos-all.sh --arch universal --parallel 4`.
-Projects build sequentially, with four jobs per project by default. The script
-discovers JUCE plugin declarations under `projects/*/CMakeLists.txt`, disables
-project test targets, and prints the finished bundles. Output is under
-`build/macos-all/<architecture>/<project>/<target>_artefacts/Release/`, in the
-`VST3` and `AU` subfolders. Bundle names come from the project, including
-`Yinyang Compressor.vst3` and `Yinyang Compressor.component`.
+It defaults to the current shell architecture. For Apple Silicon and Intel
+bundles, use `./build-macos-all.sh --arch universal`. Projects build sequentially.
+Each project uses the Mac's logical CPU count for parallel build jobs. Use
+`--parallel NUMBER` to override it.
 
-Add `--install` to copy all successful builds into your user VST3 and Components
-folders. Use `--build-root PATH` for another output location or `--help` for all
-options. No plug-ins are installed by default.
+Finished bundles are collected in `dist/macos/<architecture>/VST3/` and
+`dist/macos/<architecture>/AU/`. The script installs them into the user VST3
+and Components folders by default. Use `--no-install` to collect the bundles
+without installing them. Use `--build-root PATH` to relocate the CMake build
+trees or `--help` for all options.
 
 The following commands build **Yinyang only**.
 
@@ -163,8 +161,8 @@ For an **Apple Silicon Mac**, run from the repository root:
 ./build-macos.sh vst3 --arch arm64 --install
 ```
 
-This builds and installs the VST3 in your user plug-in folder. Omit `--install`
-to build without copying it. Use `--arch x86_64` for Intel or `--arch universal`
+This collects the VST3 in the repo and installs it in your user plug-in folder.
+Use `--no-install` to collect it only. Use `--arch x86_64` for Intel or `--arch universal`
 for both architectures. Run `./build-macos.sh --help` for all options.
 
 To build manually instead:

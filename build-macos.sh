@@ -8,9 +8,12 @@ Usage: ./build-macos.sh [vst3|au|all] [options]
 
   --arch arm64|x86_64|universal   Default: current shell architecture
   --deployment-target VERSION   Default: 11.0 (arm64/universal), 10.15 (Intel)
-  --parallel NUMBER             Build jobs (default: 4)
-  --install                     Copy bundles into your user plug-in folders
+  --parallel NUMBER             Build jobs (default: detected CPU count)
+  --install                     Install into your user plug-in folders (default)
+  --no-install                  Collect bundles in the repo without installing
   --help                        Show this help
+
+Finished bundles go to <repo>/dist/macos/<architecture>/{VST3,AU}/.
 
 Examples:
   ./build-macos.sh vst3 --arch arm64 --install
@@ -23,13 +26,14 @@ format=${1:-all}
 case "$format" in
     -h|--help) usage; exit 0 ;;
     vst3|au|all) ;;
+    --*) format=all ;;
     *) usage >&2; exit 2 ;;
 esac
-if [[ $# -gt 0 ]]; then shift; fi
+if [[ $# -gt 0 && $1 != --* ]]; then shift; fi
 architecture=""
 deployment=""
-parallel=4
-install_requested=false
+parallel=""
+install_requested=true
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --arch|--deployment-target|--parallel)
@@ -44,6 +48,7 @@ while [[ $# -gt 0 ]]; do
             esac
             shift 2 ;;
         --install) install_requested=true; shift ;;
+        --no-install) install_requested=false; shift ;;
         -h|--help) usage; exit 0 ;;
         *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
     esac
@@ -60,6 +65,10 @@ case "$architecture" in
     universal) cmake_arch='arm64;x86_64'; deployment=${deployment:-11.0} ;;
     *) printf 'Unsupported architecture: %s\n' "$architecture" >&2; exit 2 ;;
 esac
+if [[ -z $parallel ]]; then
+    parallel=$(sysctl -n hw.logicalcpu 2>/dev/null) || parallel=1
+    [[ $parallel =~ ^[1-9][0-9]*$ ]] || parallel=1
+fi
 if [[ ! $parallel =~ ^[1-9][0-9]*$ || ! $deployment =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
     printf 'Use a positive job count and a macOS version such as 11.0.\n' >&2
     exit 2
@@ -71,8 +80,10 @@ for tool in cmake xcodebuild; do
     fi
 done
 xcodebuild -version
+printf 'Build jobs: %s\n' "$parallel"
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+source "$repo_root/scripts/collect-macos-bundle.sh"
 build_dir="$repo_root/build-yinyang-mac-$architecture"
 targets=()
 if [[ $format == vst3 || $format == all ]]; then targets+=(YinyangCompressor_VST3); fi
@@ -88,22 +99,10 @@ artifacts="$build_dir/YinyangCompressor_artefacts/Release"
 if [[ $format == vst3 || $format == all ]]; then
     bundle="$artifacts/VST3/Yinyang Compressor.vst3"
     [[ -d "$bundle" ]] || { printf 'Missing VST3 bundle: %s\n' "$bundle" >&2; exit 1; }
-    printf 'Built: %s\n' "$bundle"
-    if [[ $install_requested == true ]]; then
-        destination="$HOME/Library/Audio/Plug-Ins/VST3"
-        mkdir -p "$destination"
-        ditto "$bundle" "$destination/Yinyang Compressor.vst3"
-        printf 'Installed: %s/Yinyang Compressor.vst3\n' "$destination"
-    fi
+    collect_macos_bundle "$bundle"
 fi
 if [[ $format == au || $format == all ]]; then
     bundle="$artifacts/AU/Yinyang Compressor.component"
     [[ -d "$bundle" ]] || { printf 'Missing AU bundle: %s\n' "$bundle" >&2; exit 1; }
-    printf 'Built: %s\n' "$bundle"
-    if [[ $install_requested == true ]]; then
-        destination="$HOME/Library/Audio/Plug-Ins/Components"
-        mkdir -p "$destination"
-        ditto "$bundle" "$destination/Yinyang Compressor.component"
-        printf 'Installed: %s/Yinyang Compressor.component\n' "$destination"
-    fi
+    collect_macos_bundle "$bundle"
 fi
