@@ -1,3 +1,4 @@
+#include "../../PanelSurface.h"
 #include "PluginEditor.h"
 #include "../../EditorScaling.h"
 #include "../../EditorTooltips.h"
@@ -69,6 +70,7 @@ void RenTransformerEditor::paint (juce::Graphics& g)
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (secondary); g.setFont (juce::FontOptions (10.0f));
+    panelSurface::drawHeaderHardware (g, designWidth);
     g.drawText ("J-SONIC / TRANSFORMER COLOR", 16, 12, 310, 16, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
     g.drawText ("REN TRANSFORMER", 16, 30, 310, 36, juce::Justification::centredLeft);

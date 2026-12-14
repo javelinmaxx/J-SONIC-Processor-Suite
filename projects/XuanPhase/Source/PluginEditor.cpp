@@ -1,3 +1,4 @@
+#include "../../PanelSurface.h"
 #include "PluginEditor.h"
 #include "../../EditorScaling.h"
 #include "../../EditorTooltips.h"
@@ -85,6 +86,7 @@ void XuanPhaseEditor::paint (juce::Graphics& g)
 {
     g.fillAll (background); g.saveState(); g.addTransform (editorScaling::transform (*this, designWidth, designHeight));
     g.setColour (secondary); g.setFont (juce::FontOptions (10));
+    panelSurface::drawHeaderHardware (g, designWidth);
     g.drawText ("J-SONIC / TRANSIENT PHASE", 24, 12, 370, 16, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25));
     g.drawText ("XUAN PHASE", 24, 30, 370, 36, juce::Justification::centredLeft);

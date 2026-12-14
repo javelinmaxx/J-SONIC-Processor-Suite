@@ -412,6 +412,7 @@ void ShunDeEsserEditor::paint (juce::Graphics& g)
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (theme.secondary);
     g.setFont (juce::FontOptions (10.0f));
+    panelSurface::drawHeaderHardware (g, designWidth);
     g.drawText ("J-SONIC / DYNAMICS", 24, 20, 240, 18, juce::Justification::centredLeft);
     g.setColour (theme.text);
     g.setFont (juce::FontOptions (27.0f));

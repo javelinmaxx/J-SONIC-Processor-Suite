@@ -383,6 +383,7 @@ void YinyangCompressorEditor::paint (juce::Graphics& g)
         juce::Colours::black.withAlpha (0.08f), 670, 430, true));
     g.fillAll();
     g.saveState();
+    panelSurface::drawHeaderHardware (g, designWidth);
     g.addTransform (juce::AffineTransform::translation (0.0f, -30.0f));
     g.setColour (theme.background.getPerceivedBrightness() > 0.7f ? theme.text : theme.control);
     g.setFont (juce::FontOptions (12.0f));
