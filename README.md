@@ -4,7 +4,9 @@ Ten J-SONIC audio plugins and instruments for synthesis, dynamics, de-essing, st
 transformer coloration, phase alignment, and adaptive reverb/delay. Built with JUCE and C++17, with VST3 and Standalone
 targets on Windows, macOS, and Linux, plus Audio Units on macOS.
 
-Collection version: **0.8.1**. Hover over any plugin's title to see its developer
+**[Download J-Sonic Suite 0.8.1](https://github.com/javelinmaxx/Multi-Compressor/releases/tag/0.8.1)** · macOS Universal (AU + VST3) · Windows x64 (VST3)
+
+Hover over any plugin's title to see its developer
 (**J-Sonic Team**), release year (**2026**), and version. The shared release
 version is defined in [`projects/PluginVersion.cmake`](projects/PluginVersion.cmake).
 
@@ -22,18 +24,18 @@ fallback. See [GPU rendering and validation](projects/GPU_RENDERING.md).
 
 | Plugin | Project / build target | Purpose | Main features |
 | --- | --- | --- | --- |
-| [Yinyang Compressor](projects/YinyangCompressor/README.md) | `YinyangCompressor` | Dynamics | Four compressor models, Yin/Yang operation, sidechain shaping, transformer color |
-| [Shun De-Esser](projects/ShunDeEsser/README.md) | `ShunDeEsser` | Sibilance control | Four attenuation modes, relative detection, separate detector and attenuator tuning |
+| [Yinyang Compressor](projects/YinyangCompressor/README.md) | `YinyangCompressor` | Dynamics | Four compressor models, Yin/Yang operation, external sidechain, waveform history, transformer color |
+| [Shun De-Esser](projects/ShunDeEsser/README.md) | `ShunDeEsser` | Sibilance control | Four attenuation modes, relative detection, separate detector and attenuator tuning, delta audition |
 | [Kuo Stereo](projects/KuoStereo/README.md) | `KuoStereo` | Stereo widening | Adaptive Haas delay, Velvet convolution, spectral transient protection, three-band sound-field meters |
-| [Zao Drive](projects/ZaoDrive/README.md) | `ZaoDrive` | Overdrive | Four circuit models, Smart harmonic shaping, Clear contour, waveform preview, Auto compensation |
+| [Zao Drive](projects/ZaoDrive/README.md) | `ZaoDrive` | Overdrive | Four circuit models plus Wavefolder, Smart harmonic shaping, Clear contour, RMS Auto compensation |
 | [Ren Transformer](projects/RenTransformer/README.md) | `RenTransformer` | Transformer coloration | Yinyang's transformer stage with adjustable Response in a compact five-knob interface |
-| [Kuo Velvet](projects/KuoVelvet/README.md) | `KuoVelvet` | Convolution widening | Kuo's Velvet stage with Width, Transient, Attack, and Output controls |
+| [Kuo Velvet](projects/KuoVelvet/README.md) | `KuoVelvet` | Convolution widening | Transient-aware convolution, three band width amounts, final Side control |
 | [Xuan Phase](projects/XuanPhase/README.md) | `XuanPhase` | Phase rotation | Independent low/high rotation, 25 ms lookahead, spectral transient alignment, and click-to-audition delta |
-| [Lan Reverb](projects/LanReverb/README.md) | `LanReverb` | Reverb / delay | Long stereo tails, live feedback-tap scattering, automatic resonance EQ and phase dispersion |
-| [Nian Saturator](projects/NianSaturator/README.md) | `NianSaturator` | Two-band saturation | 4× twelve-band transient enhancement with 5 ms lookahead or dynamically softened tube-style drive, Mix, and crossover spectrum display |
-| [Qin Synth](projects/QinSynth/README.md) | `QinSynth` | MIDI instrument | Adjustable 1–16-voice virtual-analog synthesis, mono legato, three eightfold-unison oscillators, key panning, four Zao circuits, Ren transformer, MIDI-steered Lan delay-reverb |
+| [Lan Reverb](projects/LanReverb/README.md) | `LanReverb` | Reverb / delay | Delay to reverb, feedback and wet EQ, slow-decay display, tap history and octave shimmer |
+| [Nian Saturator](projects/NianSaturator/README.md) | `NianSaturator` | Two-band saturation | 4× processing, twelve-band transient enhancement or tube-style drive, adjustable decay, spectrum and delta audition |
+| [Qin Synth](projects/QinSynth/README.md) | `QinSynth` | MIDI instrument | 1–16 voices, three oscillators with eight-copy unison, stackable FM, poly legato, presets and built-in effects |
 
-[Current UI gallery](docs/flattened-ui-preview.png) · [Bypass and delta views](docs/dimming-ui-preview.png)
+[0.8.1 release notes](release-notes/0.8.1.md) · [Bypass and delta views](docs/dimming-ui-preview.png)
 
 ### Yinyang Compressor
 
@@ -41,15 +43,18 @@ fallback. See [GPU rendering and validation](projects/GPU_RENDERING.md).
 
 Choose **FET**, **VCA**, **Variable-mu**, or **Optical** behavior to shape attacks,
 sustain, and recovery. **Yang** reduces levels above threshold; **Yin** raises
-quieter material toward it.
+quieter material toward it. In Yang, Ratio can pass through infinity into
+negative ratios for stronger attenuation as input rises.
 
 - Tune Threshold, Ratio, Knee, Attack, and Release, with **VariTransient** to
   adapt timing as the detector rises 3–6 dB above Threshold.
-- Shape the detector with a high-pass filter and **SC High Tilt**; use stereo
-  linking and Mid/Side operation to control the stereo response.
+- Feed the detector from the main input or an **external sidechain**. Shape it
+  with the high-pass filter and **SC High Tilt**, then adjust stereo linking
+  or Mid/Side processing.
 - Add optional oversampled transformer coloration with Core Drive and DC Bias,
-  while monitoring the gain meter and scrolling history.
-- Match the expected level at a −12 dBFS input with the Output section's Auto Gain button.
+  while monitoring the gain meter and scrolling history. Click the history to
+  overlay the input and compressed waveforms.
+- Match the expected level at a −12 dBFS input with model-aware **Auto Gain**.
 - Process the complete signal path at 4× with one shared converter and a fixed
   64-sample host latency.
 
@@ -70,6 +75,7 @@ attenuates. The response plot shows both curves over a live input spectrum besid
   **Smooth** reverses that restoration to suppress peaks further.
 - Select **Absolute** detection for a fixed threshold, **Listen** to audition
   the detector band, or **Relative** to compare its energy with the full signal.
+  Click the attenuation history to audition the removed signal.
 
 [Controls and modes](projects/ShunDeEsser/README.md) ·
 [Detector and attenuator measurements](projects/ShunDeEsser/Tests/Reports/detector-attenuator-mock-report.md)
@@ -83,7 +89,8 @@ resulting stereo field across three frequency bands.
 
 - **Smart Haas** chooses signed delay times in 0.2 ms steps within Center Delay
   ± Variability, scoring the mid spectrum and useful side energy. Max Rate
-  limits delay movement; zero Variability switches the search off to save CPU.
+  limits delay movement. Set Variability to zero to stop the search. Offline
+  bounces apply search results at fixed sample positions.
 - **Dynamic** shortens Haas delay around detected transients. **Velvet Width**
   adds sparse convolution texture, with spectral **Transient** protection and
   adjustable **Attack** to keep onsets focused.
@@ -95,11 +102,12 @@ resulting stereo field across three frequency bands.
 
 ### Zao Drive
 
-![Zao Drive showing circuit selection, Smart and Clear buttons, a triangle-wave output preview, transformer controls, and Auto output compensation](projects/ZaoDrive/Previews/zao-auto.png)
+![Zao Drive in Wavefolder mode with the Stage knob and folded triangle-wave output preview](projects/ZaoDrive/Previews/zao-wavefolder.png)
 
 Explore **BJT common-emitter**, **op-amp feedback**, **Schottky diode shunt**,
-and **series-diode crossover** overdrive. The first knob follows the circuit:
-Bias for BJT, Input for op-amp, and Knee for the two passive diode modes.
+**series-diode crossover**, and **Wavefolder**. The context knob sets Bias for
+BJT, Input for op-amp, Knee for the diode modes, or one to four folds in
+Wavefolder. Drive sets how hard the signal hits the prerendered fold curve.
 
 - **Smart** analyzes generated harmonics against the input using a 12-TET
   dissonance model, then filters selected wet components. It updates at up to
@@ -118,7 +126,7 @@ Bias for BJT, Input for op-amp, and Knee for the two passive diode modes.
 
 ### Ren Transformer
 
-![Ren Transformer's compact panel with Core Drive, DC Bias, Response, Mix, and Output knobs and a hover hint](projects/RenTransformer/Previews/ren-transformer-tooltip.png)
+![Ren Transformer with Core Drive, DC Bias, Response, Mix, and Output knobs](projects/RenTransformer/Previews/ren-transformer.png)
 
 Use Yinyang's transformer independently: **Core Drive** sets saturation,
 **DC Bias** introduces asymmetry, **Response** moves from drive-only saturation
@@ -131,12 +139,12 @@ magnetic hysteresis, and a frequency-dependent transformer response.
 
 ### Kuo Velvet
 
-![Kuo Velvet's compact panel with Width, Transient, Attack, and Output knobs and a hover hint](projects/KuoVelvet/Previews/kuo-velvet-tooltip.png)
+![Kuo Velvet with Width, Transient, Attack, Side, and Output knobs and three frequency sliders](projects/KuoVelvet/Previews/kuo-velvet.png)
 
-Add Kuo's convolution width with four controls: **Width**, **Transient**,
-**Attack**, and **Output**. Width scales the added side signal while preserving
-the input mid before output gain. The shared spectral onset detector protects
-attacks; this compact version omits Haas search, meters, and band controls.
+**Width** adds convolution side energy. **Transient** and **Attack** shape
+how the widener stays out of the way of onsets. The Lo, Mid, and Hi sliders
+set the Velvet contribution in each band from 0% to 200%. **Side** scales
+the original and generated side energy together. At 0%, the output is mono.
 
 [Controls and processing](projects/KuoVelvet/README.md) ·
 [Processor checks](projects/KuoVelvet/Tests/REPORT.md)
@@ -148,13 +156,13 @@ attacks; this compact version omits Haas search, meters, and band controls.
 Rotate the low and high frequencies independently with a combined ±150° cap and a smooth
 adjustable crossover, **25 ms correction lookahead**, and **50 ms** total latency. **Auto** detects
 clear transients and uses their spectrogram phase and phase slopes to align
-narrow frequency bands; signed **Auto Depth** scales or reverses that correction
+narrow frequency bands, with less correction for weaker spectral peaks. Signed **Auto Depth** scales or reverses that correction
 independently of the manual settings, and **Transient** sets its release time.
 **Stereo Link** blends from shared correction through independent channel
 processing to opposing transient shifts.
 The side spectrogram moves left to right, colouring early bands green and late
 bands red, with white left-channel and gold right-channel traces for applied phase.
-Click the phase field to audition only the difference between processed and delayed dry audio.
+Click the phase field to audition only the difference between processed and delayed dry audio. [Delta audition preview](projects/XuanPhase/Previews/xuan-delta.png)
 
 [Controls and signal path](projects/XuanPhase/README.md) ·
 [Phase and transient measurements](projects/XuanPhase/Tests/Reports/REPORT.md) ·
@@ -162,13 +170,16 @@ Click the phase field to audition only the difference between processed and dela
 
 ### Lan Reverb
 
-![Lan Reverb with feedback and wet-output EQ, spectrum, and thirteen controls](projects/LanReverb/Previews/lan-reverb.png)
+![Lan Reverb with feedback and wet EQ, delay and reverb controls, and a three-second tap distribution display](projects/LanReverb/Previews/lan-reverb.png)
 
 Create long, wide tails at high wet settings with an eight-line stereo feedback
 network. **Scatter** moves from regular delay repeats at zero to dense stereo reverb at full;
 **Time**, **Decay**, and **Diffusion** shape the result; **Tap Shift** crossfades feedback read positions while audio is ringing.
 **Auto** protects input-note peaks while tracking persistent ringing, applies EQ
-and phase correction only to feedback taps. **Tame** and **Phase** set their strengths.
+and phase correction to feedback taps. The spectrum marks slow-decaying
+frequencies and reports their decay in dB/s. The tap display shows the timing
+and nominal level of repeats across the first three seconds. **Tame** and
+**Phase** set the correction strengths.
 Drag the spectrum's gold **L/H** shelf handles to color the feedback, or its cyan handles to shape the wet output. **Wet Tame** compares the wet spectrum with a level-matched pink target shaped by that EQ and cuts excess peaks by up to 3 dB per band. Add a
 **Shimmer** octave layer through a 2× oversampled pitch shifter. The tamer uses
 narrow cuts within a shared 6 dB budget. The dry path has zero added latency,
@@ -183,24 +194,42 @@ feedback unchanged; Auto reduces detected ringing.
 
 ### Nian Saturator
 
-![Nian Saturator with crossover, low and high amounts, Mix, mode selector, and input, delta, and output spectra](projects/NianSaturator/Previews/nian-saturator.png)
+![Nian Saturator with its Transient knob, crossover, T mode selector, and input and delta spectra](projects/NianSaturator/Previews/nian-saturator.png)
 
-Split the signal at a shared crossover. **F** gives detected onsets short pulses
-through twelve narrow Q=24 filters with 5 ms lookahead; **T** applies gentle, slightly
-asymmetric tube-style drive with dynamic smoothing of the added harmonics.
-Both modes run at 4×. The lower display marks the crossover and overlays the
-input, generated delta, and resulting spectra.
-[Controls and processing](projects/NianSaturator/README.md).
+Split the signal at a shared crossover. **F** enhances detected peaks with
+twelve narrow Q=24 filters and 5 ms of lookahead. **T** adds gentle tube-style
+drive with compression on the generated harmonics. Both modes run at 4×.
+
+- Turn up **Transient** to extend F-mode peak decay from 6 to 120 ms, or slow
+  the T-mode compressor attack from 2 to 20 ms and release from 75 to 300 ms.
+- Drag the crossover marker in the spectrum or click the display to audition
+  the generated delta on its own.
+
+[Controls and processing](projects/NianSaturator/README.md)
 
 ### Qin Synth
 
-![Qin Synth Sound page with horizontal oscillator tabs, a waveform display, and unison controls](projects/QinSynth/Previews/qin-synth.png)
+![Qin Synth with oscillator waveform and blend pad, filter and envelopes, Play controls, and Drive effects](projects/QinSynth/Previews/qin-synth.png)
 
-Set one to sixteen voices by dragging the header readout; one voice supports overlapping legato notes and returns to the previous held pitch on release. Three OSC tabs each provide a square pad for blending Saw, Pulse, Triangle, and Sine waves, a Retrig switch, and up to eight unison copies. The compact ENV panel uses vertical ADSRC sliders. Small **FX** knobs control four Zao drive circuits or Lan Delay-Verb; Drive has an independent wet/dry Mix knob, and a dedicated **OUTPUT** section holds Ren Transformer and output gain. **Key Pan** spreads notes by pitch in either stereo direction from −100% to +100%; MIDI note-ons steer Lan's tap and phase motion without running its resonance tamer.
-The PLAY panel adds a live voice count, four Poly Legato matching rules, and adjustable slide time and shape. AMP, FLT, and MOD envelope times use logarithmic 1–5000 ms sliders, with a shared `*5` toggle beside the ENV tabs.
-The **N** oscillator has its own level, tuning, high-pass filter, pan, and White/Pink/Velvet noise styles.
+Play with 1–16 voices and three virtual analog oscillators, each with up to
+eight unison copies. Blend saw, pulse, triangle, and sine on each square pad,
+shape the waves with Duty, or drag the start phase used by Retrig. The **N**
+oscillator offers tuned white, pink, or velvet noise. Oscillators and noise
+can feed FM chains, including feedback routing.
 
-[Controls and signal path](projects/QinSynth/README.md).
+- **Play** offers mono legato with held-note recall and four polyphonic legato
+  matching rules. Set the slide time and curve or pan notes by pitch.
+- **AMP**, **FLT**, and **MOD** have independent ADSRC envelopes, time scaling,
+  and Merge controls. MOD can target continuous controls. The filter offers
+  ladder, Sallen-Key, and digital modes with a response display that follows
+  modulation.
+- **Drive** offers four Zao circuits with independent filters before and after
+  the drive. **Delay-Verb** can sync to tempo and respond to note onsets. The
+  output section has a switchable Ren transformer.
+- Browse factory and user presets from the header. Open **TUNE** to change
+  the reference pitch and set per-note tuning offsets.
+
+[Controls and signal path](projects/QinSynth/README.md) · [Tuning preview](projects/QinSynth/Previews/qin-synth-tune.png)
 
 ## Measured examples
 
