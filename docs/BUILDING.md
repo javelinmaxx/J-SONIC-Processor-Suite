@@ -143,9 +143,17 @@ To build **all ten plugins as both VST3 and AU**, run:
 ```
 
 It defaults to the current shell architecture. For Apple Silicon and Intel
-bundles, use `./build-macos-all.sh --arch universal`. Projects build sequentially.
-Each project uses the Mac's logical CPU count for parallel build jobs. Use
-`--parallel NUMBER` to override it.
+bundles, use `./build-macos-all.sh --arch universal`. The suite configures JUCE
+once, then schedules work across plugins in one build. The Mac's logical CPU
+count sets the total job budget. Use `--parallel NUMBER` to override it.
+
+Both scripts prefer Ninja when it is installed, with Xcode as the fallback.
+Use `--generator ninja` or `--generator xcode` to choose explicitly. Ninja
+builds use `ccache` automatically when it is on PATH, which helps when rebuilding
+from a fresh build directory. If you use Homebrew, install both with
+`brew install ninja ccache`. The suite keeps separate build trees per
+architecture and generator under `build/macos-all/`. Subsequent runs reuse
+the selected tree.
 
 Finished bundles are collected in `dist/macos/<architecture>/VST3/` and
 `dist/macos/<architecture>/AU/`. The script installs them into the user VST3

@@ -9,6 +9,7 @@ Usage: ./build-macos.sh [vst3|au|all] [options]
   --arch arm64|x86_64|universal   Default: current shell architecture
   --deployment-target VERSION   Default: 11.0 (arm64/universal), 10.15 (Intel)
   --parallel NUMBER             Build jobs (default: detected CPU count)
+  --generator ninja|xcode       Default: Ninja if available, otherwise Xcode
   --install                     Install into your user plug-in folders (default)
   --no-install                  Collect bundles in the repo without installing
   --help                        Show this help
@@ -33,11 +34,12 @@ if [[ $# -gt 0 && $1 != --* ]]; then shift; fi
 architecture=""
 deployment=""
 parallel=""
+generator=auto
 install_requested=true
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --arch|--deployment-target|--parallel)
-            if [[ $# -lt 2 ]]; then
+        --arch|--deployment-target|--parallel|--generator)
+            if [[ $# -lt 2 || -z $2 || $2 == --* ]]; then
                 printf 'Missing value for %s\n' "$1" >&2
                 exit 2
             fi
@@ -45,6 +47,7 @@ while [[ $# -gt 0 ]]; do
                 --arch) architecture=$2 ;;
                 --deployment-target) deployment=$2 ;;
                 --parallel) parallel=$2 ;;
+                --generator) generator=$2 ;;
             esac
             shift 2 ;;
         --install) install_requested=true; shift ;;
@@ -84,12 +87,15 @@ printf 'Build jobs: %s\n' "$parallel"
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$repo_root/scripts/collect-macos-bundle.sh"
+source "$repo_root/scripts/macos-build-generator.sh"
+configure_macos_generator "$generator"
 build_dir="$repo_root/build-yinyang-mac-$architecture"
+if [[ $generator_id == ninja ]]; then build_dir="$build_dir-ninja"; fi
 targets=()
 if [[ $format == vst3 || $format == all ]]; then targets+=(YinyangCompressor_VST3); fi
 if [[ $format == au || $format == all ]]; then targets+=(YinyangCompressor_AU); fi
 
-cmake -S "$repo_root/projects/YinyangCompressor" -B "$build_dir" -G Xcode \
+cmake -S "$repo_root/projects/YinyangCompressor" -B "$build_dir" "${generator_options[@]}" \
     "-DCMAKE_OSX_ARCHITECTURES=$cmake_arch" \
     "-DCMAKE_OSX_DEPLOYMENT_TARGET=$deployment" \
     -DYINYANG_COMPRESSOR_BUILD_TESTS=OFF

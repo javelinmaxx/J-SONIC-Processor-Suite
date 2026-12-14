@@ -9,7 +9,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/../PluginVersion.cmake")
 project(YinyangCompressor VERSION ${J_SONIC_PLUGIN_VERSION} LANGUAGES C CXX)
 
 set(JUCE_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../.." CACHE PATH "JUCE checkout")
-add_subdirectory("${JUCE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/JUCE")
+if(NOT TARGET juce::juce_core)
+    add_subdirectory("${JUCE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/JUCE")
+endif()
 
 set(plugin_formats VST3 Standalone)
 if(APPLE)

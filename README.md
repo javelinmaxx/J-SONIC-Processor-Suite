@@ -245,11 +245,14 @@ then run:
 ./build-macos-all.sh
 ```
 
-The script detects how many parallel jobs to use and installs the completed
-bundles into your user plugin folders. It also collects them in
+The suite builds in one CMake tree and shares one parallel job budget. Both
+macOS scripts use Ninja when available and use `ccache` automatically with
+Ninja if it is installed. The scripts install completed bundles into your
+user plugin folders and collect them in
 `dist/macos/<architecture>/VST3/` and `dist/macos/<architecture>/AU/`.
 Use `--no-install` to collect bundles only, `--parallel NUMBER` to override
-the job count, or `--arch universal` for Apple Silicon and Intel.
+the job count, `--generator xcode` to select Xcode, or `--arch universal` for
+Apple Silicon and Intel.
 See `./build-macos-all.sh --help` for all options.
 
 **Windows — build VST3:** the manual
