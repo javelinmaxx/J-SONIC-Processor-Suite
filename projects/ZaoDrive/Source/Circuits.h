@@ -188,7 +188,8 @@ public:
     {
         nodes = { 1.45, 0.80, 5.4, 0.63 };
         solve (0.0, true, 80);
-        operatingPoint = nodes;
+        operatingPoint = previousNodes = nodes;
+        previousVoltage = previousStep = 0;
         inputVoltage = -nodes[0]; inputCurrent = 0;
         bypassVoltage = nodes[3]; bypassCurrent = 0;
         beCharge = charge (nodes[0] - nodes[1], 25.0e-12, 0.4e-9).value;
@@ -199,7 +200,17 @@ public:
     double process (double input) noexcept
     {
         const auto voltage = std::clamp (input, -12.0, 12.0);
+        const auto delta = voltage - previousVoltage;
+        const auto last = nodes;
+        // Extrapolate only on locally smooth input. At an edge or reversal
+        // the previous operating point is the safer starting estimate.
+        if (std::abs(delta-previousStep) < .25*std::abs(previousStep) && residual < 1.e-10)
+            for (size_t k=0; k<nodes.size(); ++k)
+                nodes[k] += std::clamp(last[k]-previousNodes[k], -.05, .05);
         solve (voltage, false, 24);
+        previousNodes = last;
+        previousVoltage = voltage;
+        previousStep = delta;
         const auto inputHistory = inputVoltage + inputCurrent / (2.0 * rate * inputCapacitance);
         inputCurrent = inputConductance * (voltage - nodes[0] - inputHistory);
         inputVoltage = voltage - nodes[0] - sourceResistance * inputCurrent;
@@ -340,7 +351,8 @@ private:
     }
 
     double rate = 192000, inputConductance = 0, bypassConductance = 0, biasOffset = 0;
-    std::array<double, 4> nodes {}, operatingPoint {};
+    std::array<double, 4> nodes {}, operatingPoint {}, previousNodes {};
+    double previousVoltage = 0, previousStep = 0;
     double inputVoltage = 0, inputCurrent = 0, bypassVoltage = 0, bypassCurrent = 0;
     double beCharge = 0, bcCharge = 0, beCurrent = 0, bcCurrent = 0;
     double evaluatedBeCharge = 0, evaluatedBcCharge = 0;

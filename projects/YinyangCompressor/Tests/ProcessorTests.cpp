@@ -187,6 +187,18 @@ void autoGainTests()
     const auto with = render (1.0f, 100.0f, 0.0f, 0.0f);
     check (without < reference * 0.7 && std::abs (with / reference - 1.0) < 0.04,
            "Auto Gain matches the minus twelve dBFS anchor after compression");
+    for (int model=0; model<4; ++model)
+    {
+        set(processor,"model",float(model));
+        for (float ratio : {4.f,24.f,40.f})
+        {
+            set(processor,"ratio",ratio);
+            const auto matched=render(1,100,0,0);
+            check(std::abs(20*std::log10(matched/reference))<.4,
+                  "All models match the -12 dB reference across positive and negative ratios");
+        }
+    }
+    set(processor,"model",0); set(processor,"ratio",4);
     const auto trimmed = render (1.0f, 100.0f, 6.0f, 0.0f);
     check (std::abs (trimmed / with - std::pow (10.0, 6.0 / 20.0)) < 0.08,
            "Output knob remains a manual trim above Auto Gain");

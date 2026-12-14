@@ -60,7 +60,7 @@ private:
         void setAdaptiveMode() noexcept;
         void invalidateSearch (float centerDelayMs) noexcept;
         SearchJob* acquireJob() noexcept;
-        void publishJob (SearchJob& job) noexcept;
+        void publishJob (SearchJob& job, bool offline) noexcept;
         float getSelectedDelayMs() const noexcept
         { return selectedDelayMs.load (std::memory_order_relaxed); }
         float getTargetDelayMs() const noexcept

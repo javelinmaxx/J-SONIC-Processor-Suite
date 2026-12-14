@@ -118,6 +118,7 @@ Analysis ResonanceAnalyser::analyse (const Frame& frame)
         return denominator > .01 ? numerator/denominator : 0.;
     };
     const auto maximumBandPower = *std::max_element(bandPower.begin(),bandPower.end());
+    double strongestEvidence = 0;
     const auto decayEvidence = [&] (int bin)
     {
         if (decayCount < 6) return 0.; // at least about half a second of evidence
@@ -196,6 +197,14 @@ Analysis ResonanceAnalyser::analyse (const Frame& frame)
         const auto excess = prominence-protection;
         if (overlaps(protectedBins,hz,bandwidth) || excess < (slowDecay > 0 ? 6 : 8)
             || (overlaps(rememberedBins,hz,bandwidth) && slowDecay <= 0)) continue;
+        if (slowDecay > strongestEvidence)
+        {
+            strongestEvidence = slowDecay;
+            result.slowestPeakRate = float(slope(decayHistory,k));
+        }
+        const int row = std::clamp (int(std::lround((spectrumBins-1)*std::log(hz/shelfMinHz)
+            /std::log(shelfFrequencyCeiling(frame.rate)/shelfMinHz))),0,spectrumBins-1);
+        result.slowDecay[size_t(row)] = std::max(result.slowDecay[size_t(row)],float(slowDecay));
         ages[index] = std::min(2.f,std::min(elapsed,.15f)+std::max({previousAges[index-1],previousAges[index],previousAges[index+1]}));
         if (ages[index] < (slowDecay > 0 ? .18f : .25f)) continue;
         // Up to sixteen separated, attenuation-only bands; FFT resolution limits their
@@ -360,6 +369,8 @@ void AnalysisService::publish (const Analysis& a) noexcept
     int at = 0;
     for (float v : a.input) values[size_t(at++)].store(v);
     for (float v : a.feedback) values[size_t(at++)].store(v);
+    values[size_t(at++)].store(a.slowestPeakRate);
+    for (float v : a.slowDecay) values[size_t(at++)].store(v);
     for (float v : a.wet) values[size_t(at++)].store(v);
     for (auto b : a.bands) { values[size_t(at++)].store(b.frequency); values[size_t(at++)].store(b.width); values[size_t(at++)].store(b.gainDb); }
     for (auto b : a.wetBands) { values[size_t(at++)].store(b.frequency); values[size_t(at++)].store(b.width); values[size_t(at++)].store(b.gainDb); }
@@ -373,6 +384,8 @@ bool AnalysisService::read (Analysis& a) const noexcept
     Analysis copy; int at = 0;
     for (auto& v : copy.input) v = values[size_t(at++)].load();
     for (auto& v : copy.feedback) v = values[size_t(at++)].load();
+    copy.slowestPeakRate = values[size_t(at++)].load();
+    for (auto& v : copy.slowDecay) v = values[size_t(at++)].load();
     for (auto& v : copy.wet) v = values[size_t(at++)].load();
     for (auto& b : copy.bands) { b.frequency = values[size_t(at++)].load(); b.width = values[size_t(at++)].load(); b.gainDb = values[size_t(at++)].load(); }
     for (auto& b : copy.wetBands) { b.frequency = values[size_t(at++)].load(); b.width = values[size_t(at++)].load(); b.gainDb = values[size_t(at++)].load(); }

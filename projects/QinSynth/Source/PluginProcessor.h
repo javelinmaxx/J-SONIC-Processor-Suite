@@ -128,6 +128,7 @@ private:
         NoiseSettings noiseOscillator;
         qin::TuningTable tuning;
         std::array<EnvelopeSettings,3> env;
+        std::array<float,3> envTimeScale {};
         std::array<float,3> envelopeMerge {};
         float pan=0, drive=0, driveMix=1, driveLowCut=0, driveHighCut=20000,
               drivePostLowCut=0, drivePostHighCut=20000, output=0, cutoff=18000,
@@ -140,7 +141,7 @@ private:
         int verbNote=lan::defaultNote;
         float tapMotion=.5f, phaseMotion=.5f;
     };
-    Settings readSettings(const char* overrideId=nullptr,float overrideValue=0) const noexcept;
+    Settings readSettings() const noexcept;
     void retargetVoice(Voice&,int,int,const Settings&) noexcept;
     double advancePitch(Voice&,const Settings&) const noexcept;
     void handleMidi(const juce::MidiMessage&,const Settings&);

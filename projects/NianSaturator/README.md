@@ -35,7 +35,7 @@ The detector refines peaks between FFT bins;
 the FFT and candidate search run on a separate worker thread using preallocated
 snapshots and a nonblocking audio-thread handoff. A busy worker may skip a
 snapshot, and results from an earlier mode or crossover setting are discarded.
-Each new peak gets a 2 ms hold with a 1 ms attack and a 6 ms exponential decay,
+Each new peak gets a 2 ms hold with a 1 ms attack and a 6–120 ms exponential decay set by Transient,
 then returns toward dry even if the tone sustains. A 35 ms cooldown prevents
 brief detector dropouts from repeatedly lifting the same tone. A pitch jump
 exceeding 3% within an active cell fades that band's gain down over 8 ms,
@@ -53,7 +53,7 @@ detector reads the live input while the audio path is delayed by 5 ms, so its
 peak decisions lead the sound reaching the filters. T mode uses a lightly
 biased arctangent curve with a DC-blocked residual; a feed-forward band-level
 detector gently reduces only the added harmonic signal on loud notes, with a
-5 ms detector, 2 ms attack, and 75 ms release. The split and both saturation
+5 ms detector. Transient increases compressor attack from 2 to 20 ms and release from 75 to 300 ms. The knob defaults to 0%. The split and both saturation
 modes run at 4× the host sample rate through a linear-phase FIR converter.
 T mode interpolates a precomputed arctangent curve during oversampled processing, retaining the analytic function for overload values.
 This original residual-control design takes conceptual inspiration from

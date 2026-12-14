@@ -29,20 +29,21 @@ NianSaturatorEditor::NianSaturatorEditor (NianSaturatorProcessor& p) : AudioProc
     addAndMakeVisible (bypass);
     bypass.setTooltip ("Bypasses processing while preserving the plugin's latency.");
     bypassAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "bypass", bypass);
-    constexpr std::array<const char*, 5> ids { "crossover", "lowDrive", "highDrive", "mix", "output" };
-    constexpr std::array<const char*, 5> names { "CROSSOVER", "LOW", "HIGH", "MIX", "OUTPUT" };
-    constexpr std::array<const char*, 5> units { " Hz", " %", " %", " %", " dB" };
-    constexpr std::array<const char*, 5> hints {
+    constexpr std::array<const char*, 6> ids { "crossover", "lowDrive", "highDrive", "transient", "mix", "output" };
+    constexpr std::array<const char*, 6> names { "CROSSOVER", "LOW", "HIGH", "TRANSIENT", "MIX", "OUTPUT" };
+    constexpr std::array<const char*, 6> units { " Hz", " %", " %", " %", " %", " dB" };
+    constexpr std::array<const char*, 6> hints {
         "Sets the low/high split on a logarithmic frequency scale.",
         "Sets the low-band peak enhancement or drive.",
         "Sets the high-band peak enhancement or drive.",
+        "Lengthens peak decay in F mode and slows the compressor in T mode.",
         "Blends the processed sound with the latency-aligned original.",
         "Adjusts the final stereo output level." };
     for (size_t i = 0; i < sliders.size(); ++i)
     {
         auto& slider = sliders[i];
         slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-        slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 76, 18);
+        slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 18);
         slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
         slider.setColour (juce::Slider::textBoxTextColourId, foreground);
         slider.setTextValueSuffix (units[i]); slider.setName (names[i]); slider.setTitle (names[i]);
@@ -77,9 +78,9 @@ void NianSaturatorEditor::resized()
     mode.setBounds (260, 94, 150, 26);
     for (size_t i = 0; i < sliders.size(); ++i)
     {
-        const auto x = 24 + static_cast<int> (i) * 80;
-        labels[i].setBounds (x, 140, 76, 16);
-        sliders[i].setBounds (x, 156, 76, 76);
+        const auto x = 20 + static_cast<int> (i) * 68;
+        labels[i].setBounds (x, 140, 64, 16);
+        sliders[i].setBounds (x, 156, 64, 76);
     }
     signalDisplay.setBounds (16, 254, 412, 162);
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);

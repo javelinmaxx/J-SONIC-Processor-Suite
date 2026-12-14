@@ -90,7 +90,7 @@ private:
     float onsetFast = 0, onsetSlow = 0;
     int onsetRefractory = 0;
     bool onsetArmed = true;
-    struct AnalysisJob { std::array<float,4096> samples {}; float crossover = 1000, rate = 48000; unsigned generation = 0; };
+    struct AnalysisJob { std::array<float,4096> samples {}; std::array<float,fBandCount> previousPeak {}; float crossover = 1000, rate = 48000; unsigned generation = 0; };
     struct AnalysisResult { std::array<float,fBandCount> frequency {}, target {}; float crossover = 1000; unsigned generation = 0; };
     std::mutex jobMutex, resultMutex;
     std::condition_variable jobReady;

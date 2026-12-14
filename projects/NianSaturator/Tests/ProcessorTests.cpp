@@ -26,6 +26,18 @@ struct NianSaturatorTestAccess
         p.z1[0][0]=std::numeric_limits<float>::quiet_NaN();
         p.coefficientState[0][1]=std::numeric_limits<float>::quiet_NaN();
     }
+    static float releaseAfter20ms(NianSaturatorProcessor& p, bool tube)
+    {
+        p.prepareToPlay(48000,960);
+        p.stopAnalysisWorker();
+        p.peakEnvelope[0]=1;
+        p.tubeGainState[0][0]=.5f;
+        juce::AudioBuffer<float> silence(2,960);
+        silence.clear();
+        juce::MidiBuffer midi;
+        p.processBlock(silence,midi);
+        return tube ? p.tubeGainState[0][0] : p.peakEnvelope[0];
+    }
     static float recovery(const NianSaturatorProcessor& p) { return p.recoveryMix; }
     static float tubeGain(const NianSaturatorProcessor& p,int channel,int band) { return p.tubeGainState[size_t(channel)][size_t(band)]; }
     static float crossoverTarget(const NianSaturatorProcessor& p) { return p.crossoverAlpha.getTargetValue(); }
@@ -100,6 +112,16 @@ int main(int argc,char** argv)
                 throw std::runtime_error("Tube lookup must match the analytic saturation curve, including overload");
         }
         verifyParameterRetention<NianSaturatorProcessor>();
+        for (bool tube : {false,true})
+        {
+            NianSaturatorProcessor timing;
+            set(timing,"mode",tube ? 1.f : 0.f);
+            const float fast=NianSaturatorTestAccess::releaseAfter20ms(timing,tube);
+            set(timing,"transient",100);
+            const float slow=NianSaturatorTestAccess::releaseAfter20ms(timing,tube);
+            if (tube ? slow >= fast-.04f : slow <= fast+.5f)
+                throw std::runtime_error("Transient must extend the F envelope and T compressor release");
+        }
         const auto midpoint=NianSaturatorProcessor().parameters.getParameter("crossover")->convertFrom0to1(.5f);
         if(std::abs(midpoint-800.f)>1.f)
             throw std::runtime_error("Crossover knob must place the geometric midpoint at 800 Hz");

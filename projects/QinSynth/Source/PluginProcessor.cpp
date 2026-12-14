@@ -336,13 +336,12 @@ QinSynthProcessor::DriveScope QinSynthProcessor::getDriveScope() const noexcept
     return result;
 }
 juce::AudioProcessorEditor* QinSynthProcessor::createEditor() { return new QinSynthEditor(*this); }
-QinSynthProcessor::Settings QinSynthProcessor::readSettings(const char* overrideId,float overrideValue) const noexcept
+QinSynthProcessor::Settings QinSynthProcessor::readSettings() const noexcept
 {
     Settings settings;
-    const auto get=[this,overrideId,overrideValue](const juce::String& id)
+    const auto get=[this](const juce::String& id)
     {
-        return overrideId!=nullptr && id==overrideId ? overrideValue
-            : parameters.getRawParameterValue(id)->load(std::memory_order_relaxed);
+        return parameters.getRawParameterValue(id)->load(std::memory_order_relaxed);
     };
     for(int osc=0;osc<oscillatorCount;++osc)
     {
@@ -365,6 +364,7 @@ QinSynthProcessor::Settings QinSynthProcessor::readSettings(const char* override
         target.fmSource=selection-1;
     }
     const auto ampTimeMultiplier=get("ampTimesFive")>=.5f ? 5.f : 1.f;
+    settings.envTimeScale[0]=ampTimeMultiplier;
     settings.env[0]={std::clamp(get("attack")*ampTimeMultiplier,.001f,25.f),std::clamp(get("ampDecay")*ampTimeMultiplier,.001f,25.f),
         std::clamp(get("ampSustain")*.01f,0.f,1.f),std::clamp(get("release")*ampTimeMultiplier,.001f,25.f),
         std::clamp(get("ampCurve")*.01f,-1.f,1.f)};
@@ -373,6 +373,7 @@ QinSynthProcessor::Settings QinSynthProcessor::readSettings(const char* override
         const juce::String prefix(index==1 ? "flt" : "mod");
         const auto scale=(index==1 ? .001f : 1.f)
             *(get(index==1 ? "fltTimesFive" : "modTimesFive")>=.5f ? 5.f : 1.f);
+        settings.envTimeScale[size_t(index)]=scale;
         settings.env[size_t(index)]={std::clamp(get(prefix+"Attack")*scale,.001f,25.f),
             std::clamp(get(prefix+"Decay")*scale,.001f,25.f),std::clamp(get(prefix+"Sustain")*.01f,0.f,1.f),
             std::clamp(get(prefix+"Release")*scale,.001f,25.f),std::clamp(get(prefix+"Curve")*.01f,-1.f,1.f)};
@@ -1308,7 +1309,104 @@ void QinSynthProcessor::process(juce::AudioBuffer<float>& buffer,juce::MidiBuffe
                     hostTempo.store(*bpm,std::memory_order_relaxed);
     const auto settings=readSettings();
     liveModTarget.store(-1,std::memory_order_release);
-    const auto render=[this,&buffer,&settings,bypass](int start,int count)
+    // Parameter ranges snap the routed value before it reaches this function.
+    const auto& envTimeScale = settings.envTimeScale;
+    auto modulatedSettings = settings;
+    const auto applyModulation = [&](float value) -> const Settings&
+    {
+        switch (settings.modTarget)
+        {
+            case qin::modTargetIndex("osc1WaveX"): modulatedSettings.oscillator[0].wave.x = value * .01f; break;
+            case qin::modTargetIndex("osc1WaveY"): modulatedSettings.oscillator[0].wave.y = value * .01f; break;
+            case qin::modTargetIndex("osc1Level"): modulatedSettings.oscillator[0].level = value * .01f; break;
+            case qin::modTargetIndex("osc1Fine"): modulatedSettings.oscillator[0].fineCents = value; break;
+            case qin::modTargetIndex("osc1Detune"): modulatedSettings.oscillator[0].detune = value; break;
+            case qin::modTargetIndex("osc1DetuneShape"): modulatedSettings.oscillator[0].detuneShape = value * .01f; break;
+            case qin::modTargetIndex("osc1Spread"): modulatedSettings.oscillator[0].spread = value * .01f; break;
+            case qin::modTargetIndex("osc1Pan"): modulatedSettings.oscillator[0].pan = value * .01f; break;
+            case qin::modTargetIndex("osc1FmAmount"): modulatedSettings.oscillator[0].fmAmount = value * .01f; break;
+            case qin::modTargetIndex("osc1Duty"): modulatedSettings.oscillator[0].duty = value * .01f; break;
+            case qin::modTargetIndex("osc2WaveX"): modulatedSettings.oscillator[1].wave.x = value * .01f; break;
+            case qin::modTargetIndex("osc2WaveY"): modulatedSettings.oscillator[1].wave.y = value * .01f; break;
+            case qin::modTargetIndex("osc2Level"): modulatedSettings.oscillator[1].level = value * .01f; break;
+            case qin::modTargetIndex("osc2Fine"): modulatedSettings.oscillator[1].fineCents = value; break;
+            case qin::modTargetIndex("osc2Detune"): modulatedSettings.oscillator[1].detune = value; break;
+            case qin::modTargetIndex("osc2DetuneShape"): modulatedSettings.oscillator[1].detuneShape = value * .01f; break;
+            case qin::modTargetIndex("osc2Spread"): modulatedSettings.oscillator[1].spread = value * .01f; break;
+            case qin::modTargetIndex("osc2Pan"): modulatedSettings.oscillator[1].pan = value * .01f; break;
+            case qin::modTargetIndex("osc2FmAmount"): modulatedSettings.oscillator[1].fmAmount = value * .01f; break;
+            case qin::modTargetIndex("osc2Duty"): modulatedSettings.oscillator[1].duty = value * .01f; break;
+            case qin::modTargetIndex("osc3WaveX"): modulatedSettings.oscillator[2].wave.x = value * .01f; break;
+            case qin::modTargetIndex("osc3WaveY"): modulatedSettings.oscillator[2].wave.y = value * .01f; break;
+            case qin::modTargetIndex("osc3Level"): modulatedSettings.oscillator[2].level = value * .01f; break;
+            case qin::modTargetIndex("osc3Fine"): modulatedSettings.oscillator[2].fineCents = value; break;
+            case qin::modTargetIndex("osc3Detune"): modulatedSettings.oscillator[2].detune = value; break;
+            case qin::modTargetIndex("osc3DetuneShape"): modulatedSettings.oscillator[2].detuneShape = value * .01f; break;
+            case qin::modTargetIndex("osc3Spread"): modulatedSettings.oscillator[2].spread = value * .01f; break;
+            case qin::modTargetIndex("osc3Pan"): modulatedSettings.oscillator[2].pan = value * .01f; break;
+            case qin::modTargetIndex("osc3FmAmount"): modulatedSettings.oscillator[2].fmAmount = value * .01f; break;
+            case qin::modTargetIndex("osc3Duty"): modulatedSettings.oscillator[2].duty = value * .01f; break;
+            case qin::modTargetIndex("attack"): modulatedSettings.env[0].attack = value * envTimeScale[0]; break;
+            case qin::modTargetIndex("ampDecay"): modulatedSettings.env[0].decay = value * envTimeScale[0]; break;
+            case qin::modTargetIndex("ampSustain"): modulatedSettings.env[0].sustain = value * .01f; break;
+            case qin::modTargetIndex("release"): modulatedSettings.env[0].release = value * envTimeScale[0]; break;
+            case qin::modTargetIndex("ampCurve"): modulatedSettings.env[0].curve = value * .01f; break;
+            case qin::modTargetIndex("ampMerge"): modulatedSettings.envelopeMerge[0] = value * .01f; break;
+            case qin::modTargetIndex("fltAttack"): modulatedSettings.env[1].attack = value * envTimeScale[1]; break;
+            case qin::modTargetIndex("fltDecay"): modulatedSettings.env[1].decay = value * envTimeScale[1]; break;
+            case qin::modTargetIndex("fltSustain"): modulatedSettings.env[1].sustain = value * .01f; break;
+            case qin::modTargetIndex("fltRelease"): modulatedSettings.env[1].release = value * envTimeScale[1]; break;
+            case qin::modTargetIndex("fltCurve"): modulatedSettings.env[1].curve = value * .01f; break;
+            case qin::modTargetIndex("fltMerge"): modulatedSettings.envelopeMerge[1] = value * .01f; break;
+            case qin::modTargetIndex("modAttack"): modulatedSettings.env[2].attack = value * envTimeScale[2]; break;
+            case qin::modTargetIndex("modDecay"): modulatedSettings.env[2].decay = value * envTimeScale[2]; break;
+            case qin::modTargetIndex("modSustain"): modulatedSettings.env[2].sustain = value * .01f; break;
+            case qin::modTargetIndex("modRelease"): modulatedSettings.env[2].release = value * envTimeScale[2]; break;
+            case qin::modTargetIndex("modCurve"): modulatedSettings.env[2].curve = value * .01f; break;
+            case qin::modTargetIndex("modMerge"): modulatedSettings.envelopeMerge[2] = value * .01f; break;
+            case qin::modTargetIndex("modDepth"): modulatedSettings.modDepth = value * .01f; break;
+            case qin::modTargetIndex("filterCutoff"): modulatedSettings.cutoff = value; break;
+            case qin::modTargetIndex("filterResonance"): modulatedSettings.resonance = value * .01f; break;
+            case qin::modTargetIndex("filterKeyFollow"): modulatedSettings.keyFollow = value * .01f; break;
+            case qin::modTargetIndex("filterEnvAmount"): modulatedSettings.filterEnv = value * .01f; break;
+            case qin::modTargetIndex("filterMerge"): modulatedSettings.filterMerge = value * .01f; break;
+            case qin::modTargetIndex("noiseLevel"): modulatedSettings.noiseOscillator.level = value * .01f; break;
+            case qin::modTargetIndex("noiseTune"): modulatedSettings.noiseOscillator.tune = value; break;
+            case qin::modTargetIndex("noiseHpf"): modulatedSettings.noiseOscillator.highPass = value; break;
+            case qin::modTargetIndex("noisePan"): modulatedSettings.noiseOscillator.pan = value * .01f; break;
+            case qin::modTargetIndex("keyPan"): modulatedSettings.pan = value * .01f; break;
+            case qin::modTargetIndex("drive"): modulatedSettings.drive = value * .01f; break;
+            case qin::modTargetIndex("driveMix"): modulatedSettings.driveMix = value * .01f; break;
+            case qin::modTargetIndex("driveLowCut"): modulatedSettings.driveLowCut = value; break;
+            case qin::modTargetIndex("driveHighCut"): modulatedSettings.driveHighCut = value; break;
+            case qin::modTargetIndex("drivePostLowCut"): modulatedSettings.drivePostLowCut = value; break;
+            case qin::modTargetIndex("drivePostHighCut"): modulatedSettings.drivePostHighCut = value; break;
+            case qin::modTargetIndex("slideTime"): modulatedSettings.slideMs = value; break;
+            case qin::modTargetIndex("slideShape"): modulatedSettings.slideShape = value * .01f; break;
+            case qin::modTargetIndex("decay"): modulatedSettings.verbDecay = value; break;
+            case qin::modTargetIndex("scatter"): modulatedSettings.verbScatter = value * .01f; break;
+            case qin::modTargetIndex("verbMix"): modulatedSettings.verbMix = value * .01f; break;
+            case qin::modTargetIndex("tapMotion"): modulatedSettings.tapMotion = value * .01f; break;
+            case qin::modTargetIndex("phaseMotion"): modulatedSettings.phaseMotion = value * .01f; break;
+            case qin::modTargetIndex("time"): if (!settings.verbSync) modulatedSettings.verbTime = value; break;
+            case qin::modTargetIndex("output"): modulatedSettings.output = juce::Decibels::decibelsToGain(value); break;
+            default:
+                // Tuning has derived semitone and equal-temperament fields.
+                if (settings.modTarget == qin::modTargetIndex("tuneA4"))
+                    modulatedSettings.tuning.setReferenceA4(value);
+                else
+                {
+                    const int degree = settings.modTarget - qin::modTargetIndex("tune1") + 1;
+                    if (degree < 1 || degree > 11) break;
+                    modulatedSettings.tuning.cents[size_t(degree)] = value;
+                }
+                modulatedSettings.tuning.equalTempered = std::abs(modulatedSettings.tuning.referenceA4-440.f)<1.e-6f
+                    && std::all_of(modulatedSettings.tuning.cents.begin(),modulatedSettings.tuning.cents.end(),
+                                   [](float cents) { return std::abs(cents)<1.e-6f; });
+        }
+        return modulatedSettings;
+    };
+    const auto render=[this,&buffer,&settings,&applyModulation,bypass](int start,int count)
     {
         if(count<=0) return;
         if(settings.modTarget<qin::legacyModTargetCount
@@ -1343,7 +1441,7 @@ void QinSynthProcessor::process(juce::AudioBuffer<float>& buffer,juce::MidiBuffe
             {
                 const auto value=parameter->convertFrom0to1(std::clamp(baseline+shift,0.f,1.f));
                 publish(parameter->convertTo0to1(value));
-                renderSegment(buffer,start,count,readSettings(route.id,value),bypass);
+                renderSegment(buffer,start,count,applyModulation(value),bypass);
             }
             return;
         }
@@ -1364,7 +1462,7 @@ void QinSynthProcessor::process(juce::AudioBuffer<float>& buffer,juce::MidiBuffe
             {
                 const auto value=parameter->convertFrom0to1(std::clamp(baseline+shift,0.f,1.f));
                 publish(parameter->convertTo0to1(value));
-                auto modulated=readSettings(route.id,value);
+                const auto& modulated=applyModulation(value);
                 renderSegment(buffer,start+offset,size,modulated,bypass);
             }
         }
@@ -1387,7 +1485,7 @@ void QinSynthProcessor::process(juce::AudioBuffer<float>& buffer,juce::MidiBuffe
             {
                 const auto baseline=parameter->convertTo0to1(raw->load(std::memory_order_relaxed));
                 const auto value=parameter->convertFrom0to1(std::clamp(baseline+smoothedModDepth*envelope,0.f,1.f));
-                handleMidi(metadata.getMessage(),readSettings(route.id,value));
+                handleMidi(metadata.getMessage(),applyModulation(value));
             }
             else handleMidi(metadata.getMessage(),settings);
         }

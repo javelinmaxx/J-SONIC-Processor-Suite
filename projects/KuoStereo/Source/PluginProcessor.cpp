@@ -142,8 +142,14 @@ KuoStereoProcessor::HaasSearchWorker::acquireJob() noexcept
     return &job;
 }
 
-void KuoStereoProcessor::HaasSearchWorker::publishJob (SearchJob& newJob) noexcept
+void KuoStereoProcessor::HaasSearchWorker::publishJob (SearchJob& newJob, bool offline) noexcept
 {
+    if (offline)
+    {
+        process (newJob);
+        newJob.state.store (0, std::memory_order_release);
+        return;
+    }
     newJob.state.store (2, std::memory_order_release);
 }
 
@@ -391,7 +397,7 @@ void KuoStereoProcessor::enqueueMidSpectrum (float centerDelayMs, float variabil
         job->leftAgo[ago] = readAgo (leftHistory, static_cast<int> (ago));
         job->rightAgo[ago] = readAgo (rightHistory, static_cast<int> (ago));
     }
-    searchWorker.publishJob (*job);
+    searchWorker.publishJob (*job, isNonRealtime());
 }
 
 void KuoStereoProcessor::pushScope (float left, float right) noexcept
@@ -510,6 +516,7 @@ void KuoStereoProcessor::process (juce::AudioBuffer<float>& buffer, bool hostByp
         {
             analysisCounter = 0;
             enqueueMidSpectrum (centerDelay, variability);
+            if (isNonRealtime()) targetDelaySamples = searchWorker.getTargetDelayMs() * .001f * sampleRate;
         }
 
         // Crossfade tonal onsets over 1 ms so the delayed and transient taps

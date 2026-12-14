@@ -46,8 +46,8 @@ struct Analysis
 {
     std::array<Band, maxBands> bands {};
     std::array<Band, maxWetBands> wetBands {};
-    std::array<float, spectrumBins> input {}, feedback {}, wet {};
-    float strength = 0, frequency = 0;
+    std::array<float, spectrumBins> input {}, feedback {}, wet {}, slowDecay {};
+    float strength = 0, frequency = 0, slowestPeakRate = 0;
     int count = 0, wetCount = 0;
     uint32_t revision = 0, generation = 0;
 };
@@ -119,7 +119,7 @@ private:
     Frame ring, job;
     std::atomic<int> jobState { 0 }; // free, writing, ready, processing
     std::atomic<uint32_t> generation { 1 }, submitted { 0 }, version { 0 }, resultGeneration { 0 };
-    static constexpr int valuesSize = 3*spectrumBins+3*maxBands+3*maxWetBands+4;
+    static constexpr int valuesSize = 4*spectrumBins+3*maxBands+3*maxWetBands+5;
     std::array<std::atomic<float>, valuesSize> values {};
     int position = 0, filled = 0, sinceJob = 0, interval = 4800;
     bool enabled = false, correctionEnabled = false, wetEnabled = false, offline = false;

@@ -564,6 +564,26 @@ int main (int argc, char** argv)
                    && mediumGuardStep < slowGuardStep * 1.25f,
                "short Attack avoids abrupt side-signal steps at onset threshold");
 
+        const auto bounce = [&](int blockSize)
+        {
+            KuoStereoProcessor effect;
+            effect.setNonRealtime(true);
+            set(effect,"width",0);
+            effect.prepareToPlay(48000,blockSize);
+            std::vector<float> output;
+            juce::AudioBuffer<float> audio(2,blockSize);
+            for (int offset=0; offset<kuoTestSignal::padSamples; offset+=blockSize)
+            {
+                audio.setSize(2,std::min(blockSize,kuoTestSignal::padSamples-offset),false,false,true);
+                for (int i=0; i<audio.getNumSamples(); ++i)
+                    for (int ch=0; ch<2; ++ch)
+                        audio.setSample(ch,i,kuoTestSignal::padSample(offset+i));
+                effect.processBlock(audio,midi);
+                output.insert(output.end(),audio.getReadPointer(1),audio.getReadPointer(1)+audio.getNumSamples());
+            }
+            return output;
+        };
+        check(bounce(64)==bounce(257),"offline Haas bounces agree across block boundaries");
         KuoStereoProcessor haas;
         set (haas, "haasCenter", 12);
         set (haas, "haasRange", 6);

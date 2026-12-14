@@ -67,7 +67,7 @@ four models through this branch; it does not EQ the audio output.
   time while release can fall to ¼; 0% leaves both times unchanged. It is
   inactive in Upward mode and defaults to 0%.
 - **Auto Gain:** estimates the static gain change at a −12 dBFS input from
-  Threshold, Ratio, and Knee, then applies the opposite makeup to the processed
+  the model, Threshold, Ratio, and Knee, then applies the opposite makeup to the processed
   branch. Yin uses negative makeup for its predicted boost. This calculation
   changes only with the controls, not the incoming audio; Mix at 0% remains
   unaltered, and Output remains a manual trim. The gain transition is smoothed.

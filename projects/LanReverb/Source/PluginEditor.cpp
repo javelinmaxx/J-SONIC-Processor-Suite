@@ -183,6 +183,21 @@ void LanReverbEditor::paint (juce::Graphics& g)
     for (int line = 1; line < 4; ++line) { g.setColour(grid); g.drawHorizontalLine(int(plot.getY()+line*plot.getHeight()/4),plot.getX(),plot.getRight()); }
     if (analysis.revision > 0 && spectrumDisplay.hasFrame())
     {
+        if (active)
+        {
+            const auto spacing = plot.getWidth()/float(lan::spectrumBins-1);
+            for (int bin=0; bin<lan::spectrumBins; ++bin)
+            {
+                const auto strength=analysis.slowDecay[size_t(bin)];
+                if (strength<=0) continue;
+                g.setColour(juce::Colours::orange.withAlpha(.65f*strength));
+                g.fillRect(plot.getX()+bin*spacing,plot.getBottom()-10.f*strength,2.f,10.f*strength);
+            }
+            g.setColour(juce::Colours::orange);
+            if (*std::max_element(analysis.slowDecay.begin(),analysis.slowDecay.end()) > 0)
+                g.drawText("Slow decay  "+juce::String(analysis.slowestPeakRate,1)+" dB/s",
+                           255,102,200,16,juce::Justification::centred);
+        }
         const auto wetColour=juce::Colour(0xff86c8de);
         for (int band = 0; active && band < analysis.count; ++band)
         {

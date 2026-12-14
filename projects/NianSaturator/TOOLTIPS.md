@@ -7,6 +7,7 @@
 | Crossover | Sets the low/high split on a logarithmic frequency scale. |
 | Low | Sets the low-band peak enhancement or drive. |
 | High | Sets the high-band peak enhancement or drive. |
+| Transient | Lengthens peak decay in F mode and slows the compressor in T mode. |
 | Mix | Blends the processed sound with the latency-aligned original. |
 | Output | Adjusts the final stereo output level. |
 | Bypass | Bypasses processing while preserving the plugin's latency. |

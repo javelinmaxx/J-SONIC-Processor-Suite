@@ -32,7 +32,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout NianSaturatorProcessor::crea
     add("output","Output",-12,12,0,"dB");
     result.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"mode",1},"Mode",juce::StringArray{"F / Peak","T / Drive"},0));
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"bypass",1},"Bypass",false));
-    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"deltaSolo",1},"Delta solo",false)); return result;
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"deltaSolo",1},"Delta solo",false));
+    add("transient","Transient",0,100,0,"%");
+    return result;
 }
 NianSaturatorProcessor::NianSaturatorProcessor() : AudioProcessor(BusesProperties().withInput("Input",juce::AudioChannelSet::stereo(),true).withOutput("Output",juce::AudioChannelSet::stereo(),true)), parameters(*this,nullptr,"NianSaturatorState",createParameterLayout()) {}
 NianSaturatorProcessor::~NianSaturatorProcessor() { stopAnalysisWorker(); }
@@ -40,7 +42,20 @@ void NianSaturatorProcessor::releaseResources() { stopAnalysisWorker(); }
 juce::AudioProcessorParameter* NianSaturatorProcessor::getBypassParameter() const { return parameters.getParameter("bypass"); }
 juce::AudioProcessorEditor* NianSaturatorProcessor::createEditor() { return new NianSaturatorEditor(*this); }
 void NianSaturatorProcessor::getStateInformation(juce::MemoryBlock& data) { if(auto xml=parameters.copyState().createXml()) copyXmlToBinary(*xml,data); }
-void NianSaturatorProcessor::setStateInformation(const void* data,int size) { if(auto xml=getXmlFromBinary(data,size)) if(xml->hasTagName(parameters.state.getType())) parameters.replaceState(juce::ValueTree::fromXml(*xml)); }
+void NianSaturatorProcessor::setStateInformation(const void* data,int size)
+{
+    auto xml=getXmlFromBinary(data,size);
+    if (!xml || !xml->hasTagName(parameters.state.getType())) return;
+    auto state=juce::ValueTree::fromXml(*xml);
+    if (!state.getChildWithProperty("id","transient").isValid())
+    {
+        juce::ValueTree timing("PARAM");
+        timing.setProperty("id","transient",nullptr);
+        timing.setProperty("value",0.f,nullptr);
+        state.appendChild(timing,nullptr);
+    }
+    parameters.replaceState(state);
+}
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new NianSaturatorProcessor(); }
 void NianSaturatorProcessor::prepareToPlay(double rate,int) { stopAnalysisWorker(); sampleRate=4.f*float(std::isfinite(rate)&&rate>=8000?rate:48000); ring.fill(0); spectrum.fill(0); lowState={}; z1={}; z2={}; coefficientState={}; tubeDcState={}; tubeRmsState={}; tubeGainState={{{1,1},{1,1}}}; peakTarget={}; peakEnvelope={}; peakHoldSamples={}; peakCooldownSamples={}; recentPeakSamples={}; pendingPeakFrequency={}; retuning={}; ringPosition=analysisCounter=0; fSuspended=tubeSuspended=false; recentInputPeak=0; recoveryMix=1; onsetFast=onsetSlow=0; onsetRefractory=0; onsetArmed=true; analysisGeneration=0; lastPeakMode=parameters.getRawParameterValue("mode")->load()<.5f;
     displaySampleRate.store(sampleRate/4.f,std::memory_order_relaxed);
@@ -112,6 +127,8 @@ void NianSaturatorProcessor::submitAnalysis(float crossover) noexcept
     {
         for(size_t i=0;i<ring.size();++i)
             pendingJob.samples[i]=ring[(size_t(ringPosition)+i)%ring.size()];
+        for (size_t band=0; band<peakTarget.size(); ++band)
+            pendingJob.previousPeak[band]=peakTarget[band]>.5f ? peakFrequency[band] : 0.f;
         pendingJob.crossover=crossover;
         pendingJob.rate=sampleRate*.25f;
         pendingJob.generation=analysisGeneration;
@@ -173,9 +190,13 @@ NianSaturatorProcessor::AnalysisResult NianSaturatorProcessor::analyse(const Ana
             // Low FFT bins have only a few neighbors; adjacent bass notes can
             // otherwise be mistaken for the local floor of each other.
             const auto score=spectrum[size_t(bin)]-(bin*analysisRate/size<120.f ? 1.25f : 4.f)*floor;
-            if(score>best)
+            // Prefer the same partial across frames when two peaks compete
+            // inside a cell. A stronger new note can still take the slot.
+            const float previous=job.previousPeak[size_t(slot)];
+            const float ranked=previous>0 && std::abs(candidate-previous)<previous/48.f ? score*1.15f : score;
+            if(ranked>best)
             {
-                best=score;
+                best=ranked;
                 selected=candidate;
             }
         }
@@ -255,7 +276,8 @@ void NianSaturatorProcessor::process(juce::AudioBuffer<float>& b,bool hostBypass
     displayFifo.prepareToWrite(b.getNumSamples(),writeStart1,writeSize1,writeStart2,writeSize2);
     const auto coefficientStep=1-std::exp(-1.0/(.005*double(sampleRate)));
     const auto peakAttackStep=1-std::exp(-1.f/(.001f*sampleRate));
-    const auto peakReleaseStep=1-std::exp(-1.f/(.006f*sampleRate));
+    const auto transient = get("transient") * .01f;
+    const auto peakReleaseStep=1-std::exp(-1.f/((.006f + .114f*transient)*sampleRate));
     const auto peakHold=std::max(1,juce::roundToInt(.002f*sampleRate));
     const auto peakCooldown=std::max(1,juce::roundToInt(.035f*sampleRate));
     const auto onsetFastStep=1-std::exp(-1.f/(.002f*sampleRate*.25f));
@@ -263,8 +285,8 @@ void NianSaturatorProcessor::process(juce::AudioBuffer<float>& b,bool hostBypass
     const auto retuneFadeStep=1.f/(.008f*sampleRate);
     const auto dcStep=1-std::exp(-juce::MathConstants<float>::twoPi*8.f/sampleRate);
     const auto tubeDetectorStep=1-std::exp(-1.f/(.005f*sampleRate));
-    const auto tubeAttackStep=1-std::exp(-1.f/(.002f*sampleRate));
-    const auto tubeReleaseStep=1-std::exp(-1.f/(.075f*sampleRate));
+    const auto tubeAttackStep=1-std::exp(-1.f/((.002f + .018f*transient)*sampleRate));
+    const auto tubeReleaseStep=1-std::exp(-1.f/((.075f + .225f*transient)*sampleRate));
     const auto inputPeakDecay=std::exp(-1.f/(.1f*sampleRate*.25f));
     const auto recoveryStep=1.f/(.01f*sampleRate*.25f);
     struct Coefficients { double b0, a1, a2; };
@@ -335,6 +357,8 @@ void NianSaturatorProcessor::process(juce::AudioBuffer<float>& b,bool hostBypass
                            && std::abs(std::log(selected/peakFrequency[index]))>.03f)
                         { pendingPeakFrequency[index]=selected; retuning[index]=true; }
                         else if(retuning[index]) pendingPeakFrequency[index]=selected;
+                        else if (peakTarget[index]>.5f && peakEnvelope[index]>.01f)
+                            peakFrequency[index]=std::sqrt(peakFrequency[index]*selected);
                         else peakFrequency[index]=selected;
                     }
                     else retuning[index]=false;

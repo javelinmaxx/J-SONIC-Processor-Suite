@@ -658,6 +658,13 @@ void relativeDecayTests (const juce::File& directory)
                     if (scenario == 0 || scenario == 5)
                         check(std::abs(b.frequency-target) < 2*rate/lan::analysisSize,"decay comparison selects the slow tail rather than louder normally decaying notes");
                 }
+                if (step==18 && (scenario==0 || scenario==5))
+                {
+                    const auto row=size_t(std::lround((lan::spectrumBins-1)*std::log(target/lan::shelfMinHz)
+                        /std::log(lan::shelfFrequencyCeiling(rate)/lan::shelfMinHz)));
+                    check(a.slowDecay[row]>0 && std::abs(a.slowestPeakRate-targetSlope)<.25,
+                          "Slow-decay overlay locates the persistent tone and reports its slope in dB/s");
+                }
                 deepest = std::max(deepest,cut);
                 if (t < .5) check(cut < 1e-7,"short input guard prevents immediate tail cuts");
                 report << rate << ',' << scenario << ',' << t << ',' << targetSlope << ',' << referenceSlope << ',' << cut << ',' << target << '\n';

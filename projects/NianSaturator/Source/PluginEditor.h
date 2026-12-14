@@ -45,10 +45,10 @@ private:
     StageBypassButton bypass;
     juce::ComboBox mode;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> modeAttachment;
-    std::array<juce::Slider, 5> sliders;
-    std::array<juce::Label, 5> labels;
+    std::array<juce::Slider, 6> sliders;
+    std::array<juce::Label, 6> labels;
     using State = juce::AudioProcessorValueTreeState;
-    std::array<std::unique_ptr<State::SliderAttachment>, 5> attachments;
+    std::array<std::unique_ptr<State::SliderAttachment>, 6> attachments;
     std::unique_ptr<State::ButtonAttachment> bypassAttachment;
     editorDimming::Overlay dimmer;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NianSaturatorEditor)

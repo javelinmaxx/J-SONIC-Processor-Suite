@@ -76,7 +76,7 @@ public:
     }
 
     // The fixed -12 dBFS reference is passed through the static transfer
-    // curve. Feedback and program-dependent models use the same nominal ratio.
+    // curve, including detector feedback and the variable-mu ratio law.
     static float autoMakeupDb (const Parameters& p) noexcept
     {
         if (! p.autoGain) return 0.0f;
@@ -84,6 +84,30 @@ public:
         const auto slope = p.upward ? 1.0f - 1.0f / ratio : 1.0f - hostToYangReciprocal (ratio);
         const auto over = -12.0f - p.thresholdDb;
         const auto knee = std::clamp (p.kneeDb, 0.0f, 24.0f);
+        if (p.model == Model::variMu || (p.model == Model::vca && !p.upward && (knee > 0 || (ratio > 20 && ratio < 21))))
+        {
+            // Solve the steady detector loop at the reference level. Feedback
+            // mixes amplitudes before the knee and variable-mu ratio law.
+            const float feedback = p.upward ? 0.f : std::clamp(21.f-ratio,0.f,1.f);
+            float low = p.upward ? -12.f : 0.f, high = p.upward ? 0.f : 80.f;
+            for (int i=0; i<20; ++i)
+            {
+                const float reduction=(low+high)*.5f;
+                const float sensed=over+db(1.f-feedback+feedback*gain(-reduction));
+                float reciprocal=1.f-slope;
+                if (p.model == Model::variMu)
+                {
+                    const float rise=1.f-std::exp(-std::max(0.f,p.upward ? -sensed : sensed)/12.f);
+                    reciprocal=ratio<=20.f ? 1.f/(1.f+(ratio-1.f)*rise)
+                        : 1.f/(1.f+19.f*rise)+(reciprocal-.05f)*rise;
+                }
+                const float s=1.f-reciprocal;
+                const float target=p.upward ? -std::min(12.f,s*softKnee(-sensed,knee))
+                    : s*softKnee(sensed,knee)/std::max(.001f,1.f-feedback*s);
+                if (reduction<target) low=reduction; else high=reduction;
+            }
+            return (low+high)*.5f;
+        }
         return p.upward ? -std::min (12.0f, slope * softKnee (-over, knee))
                         : slope * softKnee (over, knee);
     }
@@ -163,6 +187,13 @@ public:
                 channel[static_cast<size_t> (nextModel)].memory = channel[dominant].reduction;
             }
         }
+        if (firstSet || nextModel != selected || p.autoGain != makeupSettings.autoGain
+            || p.upward != makeupSettings.upward || p.thresholdDb != makeupSettings.thresholdDb
+            || p.ratio != makeupSettings.ratio || p.kneeDb != makeupSettings.kneeDb)
+        {
+            makeupSettings = p;
+            makeupGain = gain(autoMakeupDb(p));
+        }
         selected = nextModel;
         targets = { gain (p.inputDb), p.thresholdDb, p.ratio, p.kneeDb,
                     gain (p.outputDb), p.mix, gain (p.driveDb),
@@ -170,7 +201,7 @@ public:
                     p.highTiltDb, p.upward ? 1.0f : 0.0f,
                     p.stereoLink * 0.01f, p.midSide ? 1.0f : 0.0f,
                     p.evenHarmonics * 0.01f, p.variTransient * 0.0025f,
-                    gain (autoMakeupDb (p)) };
+                    makeupGain };
         // This one-pole HPF affects only the detector. High Tilt is a separate
         // shelf applied to the signed sidechain after this HPF.
         hpEnabled = p.sidechainHz > 0;
@@ -500,6 +531,8 @@ private:
     }
 
     double sampleRate = 44100;
+    Parameters makeupSettings;
+    float makeupGain = 1;
     bool firstSet = true, hpEnabled = true;
     int selected = 0;
     float smoothing = 0, hpCoefficient = 0, slowRelease = 0, rmsCoefficient = 0;

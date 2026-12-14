@@ -347,9 +347,11 @@ Analysis PhaseEngine::analyse (const std::vector<float>& input, double rate, std
         // otherwise a late transient aliases its group delay by half a frame.
         const auto slope = std::remainder (std::arg (spectrum[static_cast<size_t> (k+1)])-std::arg (spectrum[static_cast<size_t> (k-1)])+4*pi*anchor/n, 2*pi);
         const auto relativeTime = -slope/(4*pi*rate/n);
+        // Peaks near the detection floor have less reliable phase.
+        const auto confidence = std::clamp (m / std::max (rankingPeak * .25f, 1.e-12f), 0.f, 1.f);
         candidates.push_back ({ {
             static_cast<float> (frequency), static_cast<float> (std::max (rate/n, frequency*.025)),
-            static_cast<float> (angle), static_cast<float> (std::clamp (relativeTime, -.025, .025)) }, m });
+            static_cast<float> (angle * confidence), static_cast<float> (confidence * std::clamp (relativeTime, -.025, .025)) }, m });
         ++k;
     }
     std::array<int, 24> regions; regions.fill (-1);
