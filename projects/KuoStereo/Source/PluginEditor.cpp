@@ -234,7 +234,6 @@ void KuoStereoEditor::paint (juce::Graphics& g)
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (headerSecondary);
     g.setFont (juce::FontOptions (10.0f));
-    panelSurface::drawHeaderHardware (g, designWidth);
     g.drawText ("J-SONIC / STEREO FIELD", 24, 20, 260, 18, juce::Justification::centredLeft);
     g.setColour (foreground);
     g.setFont (juce::FontOptions (27.0f));

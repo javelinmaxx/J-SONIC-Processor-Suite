@@ -277,7 +277,6 @@ void ZaoDriveEditor::paint (juce::Graphics& g)
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (secondary); g.setFont (juce::FontOptions (10.0f));
-    panelSurface::drawHeaderHardware (g, designWidth);
     g.drawText ("J-SONIC / CIRCUIT OVERDRIVE", 24, 20, 350, 16, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
     g.drawText ("ZAO DRIVE", 24, 39, 350, 30, juce::Justification::centredLeft);

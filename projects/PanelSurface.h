@@ -5,16 +5,6 @@
 
 namespace panelSurface
 {
-inline void drawHeaderHardware (juce::Graphics& g, int width)
-{
-    if (! g.clipRegionIntersects ({ 0, 4, width, 13 })) return;
-    juce::Graphics::ScopedSaveState saved (g);
-    g.setColour (juce::Colours::black.withAlpha (0.48f));
-    g.drawHorizontalLine (9, 21.f, float (width - 21));
-    g.setColour (juce::Colours::white.withAlpha (0.09f));
-    g.drawHorizontalLine (10, 21.f, float (width - 21));
-}
-
 inline void drawBeveledPanel (juce::Graphics& g, juce::Rectangle<float> bounds,
                              float radius, juce::Colour material, juce::Colour edge)
 {

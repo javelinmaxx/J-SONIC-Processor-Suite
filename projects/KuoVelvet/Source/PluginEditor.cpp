@@ -1,4 +1,3 @@
-#include "../../PanelSurface.h"
 #include "PluginEditor.h"
 #include "../../EditorScaling.h"
 #include "../../EditorTooltips.h"
@@ -121,7 +120,6 @@ void KuoVelvetEditor::paint (juce::Graphics& g)
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
     g.setColour (kuoPalette::header); g.setFont (juce::FontOptions (10.0f));
-    panelSurface::drawHeaderHardware (g, designWidth);
     g.drawText ("J-SONIC / VELVET STEREO", 16, 12, 310, 16, juce::Justification::centredLeft);
     g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
     g.drawText ("KUO VELVET", 16, 30, 310, 36, juce::Justification::centredLeft);

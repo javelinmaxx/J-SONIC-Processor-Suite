@@ -1666,7 +1666,6 @@ void QinSynthEditor::paint(juce::Graphics& g)
                                            backgroundBlack,0,designHeight,false));
     g.fillRect(0,0,designWidth,designHeight);
     g.setColour(plotRed); g.setFont(juce::FontOptions(10.f));
-    panelSurface::drawHeaderHardware (g, designWidth);
     g.drawText("J-SONIC / VIRTUAL ANALOG INSTRUMENT",18,12,500,16,juce::Justification::centredLeft);
     g.setColour(stageStyle::foreground); g.setFont(juce::FontOptions(25.f));
     g.drawText("QIN SYNTH",18,30,360,38,juce::Justification::centredLeft);
