@@ -185,8 +185,10 @@ the selected tree.
 
 Finished bundles are collected in `dist/macos/<version>/<architecture>/VST3/` and
 `dist/macos/<version>/<architecture>/AU/`. The script installs them into the user VST3
-and Components folders by default. Use `--no-install` to collect the bundles
-without installing them. Use `--build-root PATH` to relocate the CMake build
+and Components folders by default. Each suite build also creates
+`J-Sonic-Suite-<version>-macOS-<architecture>-AU-VST3.zip` beside the format
+folders. It contains the bundles from that build and `VERSION.md` at the ZIP root.
+Use `--no-install` to export the bundles and ZIP without installing them. Use `--build-root PATH` to relocate the CMake build
 trees or `--help` for all options.
 
 Every suite export writes `VERSION.md` beside the version's builds. The Windows
@@ -202,7 +204,8 @@ For an **Apple Silicon Mac**, run from the repository root:
 ./build-macos.sh vst3 --arch arm64 --install
 ```
 
-This collects the VST3 in the repo and installs it in your user plug-in folder.
+This collects the VST3 in the repo, creates a Yinyang ZIP for the requested
+format, and installs the bundle in your user plug-in folder.
 Use `--no-install` to collect it only. Use `--arch x86_64` for Intel or `--arch universal`
 for both architectures. Run `./build-macos.sh --help` for all options.
 

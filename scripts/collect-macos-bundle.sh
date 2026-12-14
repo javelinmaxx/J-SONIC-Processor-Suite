@@ -9,6 +9,9 @@ read_macos_bundle_version() {
     fi
 }
 
+# Record this invocation's bundles so archives cannot include older exports.
+macos_bundles=()
+
 # Used by both macOS build scripts after a successful build.
 collect_macos_bundle() {
     local bundle=$1 name format install_format output destination
@@ -21,6 +24,7 @@ collect_macos_bundle() {
     output="$repo_root/dist/macos/$bundle_version/$architecture/$format"
     mkdir -p "$output"
     ditto "$bundle" "$output/$name"
+    macos_bundles+=("$bundle")
     printf 'Product: %s/%s\n' "$output" "$name"
 
     if [[ $install_requested == true ]]; then
@@ -36,3 +40,26 @@ export_macos_version_note() {
         "-DNOTE_PATH=$repo_root/dist/macos/$bundle_version/VERSION.md" \
         -P "$repo_root/scripts/export-version-note.cmake"
 }
+
+# Package a fresh staging directory. Publish the ZIP only after ditto succeeds.
+archive_macos_bundles() (
+    local product=$1 formats=$2 output scratch bundle format zip_name
+    output="$repo_root/dist/macos/$bundle_version/$architecture"
+    zip_name="$product-$bundle_version-macOS-$architecture-$formats.zip"
+    scratch=$(mktemp -d "$output/.archive.XXXXXXXX")
+    trap 'rm -rf -- "$scratch"' EXIT
+
+    mkdir -p "$scratch/payload"
+    cp "$repo_root/dist/macos/$bundle_version/VERSION.md" "$scratch/payload/VERSION.md"
+    for bundle in "${macos_bundles[@]}"; do
+        case "$bundle" in
+            *.vst3) format=VST3 ;;
+            *.component) format=AU ;;
+        esac
+        mkdir -p "$scratch/payload/$format"
+        ditto "$bundle" "$scratch/payload/$format/$(basename "$bundle")"
+    done
+    ditto -c -k --sequesterRsrc "$scratch/payload" "$scratch/release.zip"
+    mv -f "$scratch/release.zip" "$output/$zip_name"
+    printf 'Release ZIP: %s/%s\n' "$output" "$zip_name"
+)

@@ -15,6 +15,7 @@ Usage: ./build-macos.sh [vst3|au|all] [options]
   --help                        Show this help
 
 Finished bundles go to <repo>/dist/macos/<version>/<architecture>/{VST3,AU}/.
+A release ZIP is written beside the format folders.
 
 Examples:
   ./build-macos.sh vst3 --arch arm64 --install
@@ -76,7 +77,7 @@ if [[ ! $parallel =~ ^[1-9][0-9]*$ || ! $deployment =~ ^[0-9]+\.[0-9]+(\.[0-9]+)
     printf 'Use a positive job count and a macOS version such as 11.0.\n' >&2
     exit 2
 fi
-for tool in cmake xcodebuild; do
+for tool in cmake xcodebuild ditto; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         printf 'Required tool missing: %s. See README.md for setup.\n' "$tool" >&2
         exit 1
@@ -115,3 +116,8 @@ if [[ $format == au || $format == all ]]; then
 fi
 
 export_macos_version_note
+case "$format" in
+    vst3) archive_macos_bundles Yinyang-Compressor VST3 ;;
+    au) archive_macos_bundles Yinyang-Compressor AU ;;
+    all) archive_macos_bundles Yinyang-Compressor AU-VST3 ;;
+esac

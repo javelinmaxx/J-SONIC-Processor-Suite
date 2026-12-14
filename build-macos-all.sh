@@ -18,6 +18,7 @@ Build all plugin projects under projects/ in Release as both VST3 and AU.
   --help                        Show this help
 
 Finished bundles go to <repo>/dist/macos/<version>/<architecture>/{VST3,AU}/.
+A release ZIP is written beside the format folders.
 
 Requires macOS, full Xcode, and CMake 3.22 or newer. Tests are not built or run.
 All projects share one build tree and one parallel job budget.
@@ -76,7 +77,7 @@ if [[ $(uname -s) != Darwin ]]; then
     printf 'Run this script on macOS with Xcode and CMake 3.22 or newer.\n' >&2
     exit 1
 fi
-for tool in cmake xcodebuild; do
+for tool in cmake xcodebuild ditto; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         printf 'Required tool missing: %s. See README.md for setup.\n' "$tool" >&2
         exit 1
@@ -114,3 +115,4 @@ while IFS= read -r bundle; do
 done < "$manifest"
 
 export_macos_version_note
+archive_macos_bundles J-Sonic-Suite AU-VST3

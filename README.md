@@ -250,7 +250,9 @@ macOS scripts use Ninja when available and use `ccache` automatically with
 Ninja if it is installed. The scripts install completed bundles into your
 user plugin folders and collect them in
 `dist/macos/<version>/<architecture>/VST3/` and `dist/macos/<version>/<architecture>/AU/`.
-Use `--no-install` to collect bundles only, `--parallel NUMBER` to override
+The suite script also creates `J-Sonic-Suite-<version>-macOS-<architecture>-AU-VST3.zip`
+beside the format folders with the bundles and `VERSION.md`.
+Use `--no-install` to export without installing, `--parallel NUMBER` to override
 the job count, `--generator xcode` to select Xcode, or `--arch universal` for
 Apple Silicon and Intel.
 See `./build-macos-all.sh --help` for all options.
