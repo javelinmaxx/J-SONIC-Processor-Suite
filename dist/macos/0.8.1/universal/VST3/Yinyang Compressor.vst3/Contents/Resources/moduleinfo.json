@@ -1,0 +1,48 @@
+{
+  "Name": "Yinyang Compressor",
+  "Version": "0.8.1",
+  "Factory Info": {
+    "Vendor": "J-SONIC",
+    "URL": "",
+    "E-Mail": "",
+    "Flags": {
+      "Unicode": true,
+      "Classes Discardable": false,
+      "Component Non Discardable": false,
+    },
+  },
+  "Classes": [
+    {
+      "CID": "ABCDEF019182FAEB4368726143686331",
+      "Category": "Audio Module Class",
+      "Name": "Yinyang Compressor",
+      "Vendor": "J-SONIC",
+      "Version": "0.8.1",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Fx",
+        "Dynamics",
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+    {
+      "CID": "ABCDEF011234ABCD4368726143686331",
+      "Category": "Component Controller Class",
+      "Name": "Yinyang Compressor",
+      "Vendor": "J-SONIC",
+      "Version": "0.8.1",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Fx",
+        "Dynamics",
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+  ],
+}

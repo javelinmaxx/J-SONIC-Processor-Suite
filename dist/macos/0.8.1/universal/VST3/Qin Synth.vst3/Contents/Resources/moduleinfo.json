@@ -1,0 +1,48 @@
+{
+  "Name": "Qin Synth",
+  "Version": "0.8.1",
+  "Factory Info": {
+    "Vendor": "J-SONIC",
+    "URL": "",
+    "E-Mail": "",
+    "Flags": {
+      "Unicode": true,
+      "Classes Discardable": false,
+      "Component Non Discardable": false,
+    },
+  },
+  "Classes": [
+    {
+      "CID": "ABCDEF019182FAEB43687261516E5331",
+      "Category": "Audio Module Class",
+      "Name": "Qin Synth",
+      "Vendor": "J-SONIC",
+      "Version": "0.8.1",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Instrument",
+        "Synth",
+      ],
+      "Class Flags": 2,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+    {
+      "CID": "ABCDEF011234ABCD43687261516E5331",
+      "Category": "Component Controller Class",
+      "Name": "Qin Synth",
+      "Vendor": "J-SONIC",
+      "Version": "0.8.1",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Instrument",
+        "Synth",
+      ],
+      "Class Flags": 2,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+  ],
+}

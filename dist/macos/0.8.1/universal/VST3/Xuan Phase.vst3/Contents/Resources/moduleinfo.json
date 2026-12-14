@@ -1,0 +1,48 @@
+{
+  "Name": "Xuan Phase",
+  "Version": "0.8.1",
+  "Factory Info": {
+    "Vendor": "J-SONIC",
+    "URL": "",
+    "E-Mail": "",
+    "Flags": {
+      "Unicode": true,
+      "Classes Discardable": false,
+      "Component Non Discardable": false,
+    },
+  },
+  "Classes": [
+    {
+      "CID": "ABCDEF019182FAEB43687261586E5031",
+      "Category": "Audio Module Class",
+      "Name": "Xuan Phase",
+      "Vendor": "J-SONIC",
+      "Version": "0.8.1",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Fx",
+        "Tools",
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+    {
+      "CID": "ABCDEF011234ABCD43687261586E5031",
+      "Category": "Component Controller Class",
+      "Name": "Xuan Phase",
+      "Vendor": "J-SONIC",
+      "Version": "0.8.1",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Fx",
+        "Tools",
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+  ],
+}

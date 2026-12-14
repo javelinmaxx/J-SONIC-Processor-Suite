@@ -1,0 +1,50 @@
+{
+  "Name": "Lan Reverb",
+  "Version": "0.8.1",
+  "Factory Info": {
+    "Vendor": "J-SONIC",
+    "URL": "",
+    "E-Mail": "",
+    "Flags": {
+      "Unicode": true,
+      "Classes Discardable": false,
+      "Component Non Discardable": false,
+    },
+  },
+  "Classes": [
+    {
+      "CID": "ABCDEF019182FAEB436872614C6E5231",
+      "Category": "Audio Module Class",
+      "Name": "Lan Reverb",
+      "Vendor": "J-SONIC",
+      "Version": "0.8.1",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Fx",
+        "Reverb",
+        "Delay",
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+    {
+      "CID": "ABCDEF011234ABCD436872614C6E5231",
+      "Category": "Component Controller Class",
+      "Name": "Lan Reverb",
+      "Vendor": "J-SONIC",
+      "Version": "0.8.1",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Fx",
+        "Reverb",
+        "Delay",
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+  ],
+}
