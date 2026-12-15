@@ -30,11 +30,24 @@ fallback. See [GPU rendering and validation](projects/GPU_RENDERING.md).
 
 ## Presets and A/B comparison
 
-Click **Init** in an effect header to choose a sound. Each effect has six factory
-presets in three folders. **Save as** writes a new sound inside one named folder.
+Click **Init** in an effect header to choose a sound. Each effect has 12 factory
+presets. **Showcase** contains four unusual combinations and **Utility** contains
+two starting points. Use the arrows to step through the library. **Save as** writes a new sound inside one named folder.
 **Show preset folder** opens the collection in your file manager. Qin uses its
 [searchable sound library](projects/QinSynth/README.md#preset-library) and
 [a separate tuning library](projects/QinSynth/TUNING.md).
+
+| Plugin | Try this in Showcase | Utility patches |
+| --- | --- | --- |
+| Yinyang Compressor | Inside Out Snare blends negative-ratio compression with the dry hit. | Level Starter, Peak Catcher |
+| Shun De-Esser | Pick Tamer detects pick noise at 2.6 kHz and reduces the bite at 4.2 kHz. | Vocal Starter, Gentle Wideband |
+| Kuo Stereo | Floating Center searches either side of zero delay while keeping attacks centered. | Haas Only, Velvet Only |
+| Kuo Velvet | Velvet Telephone adds width only in the 200 Hz to 1 kHz band. | Mono Check, Half Side |
+| Ren Transformer | Bare Copper isolates the asymmetric drive with Response at zero. | Iron Starter, Trim Down 6 dB |
+| Nian Saturator | Cello Bloom sustains narrow peak emphasis below 480 Hz. | Low Band Starter, High Band Starter |
+| Xuan Phase | Opposite Shores separates stereo attacks and rotates lows and highs in opposite directions. | Linked Starter, Quarter Turn |
+| Zao Drive | Folded Brass blends three folds with transformer coloration. | Drive Starter, Single Fold |
+| Lan Reverb | Frosted Repeats adds octave shimmer to tempo-synced repeats with darkening feedback. | Room Send, Dry Slap Starter |
 
 Select **B** to start with a copy of **A**, then adjust the controls and click
 **A** or **B** to compare. **A > B** replaces B with the current A settings.
@@ -253,7 +266,7 @@ can feed FM chains, including feedback routing.
 - **Drive** offers four Zao circuits with independent filters before and after
   the drive. **Delay-Verb** can sync to tempo and respond to note onsets. The
   output section has a switchable Ren transformer.
-- Click the preset name to [browse 20 factory sounds](projects/QinSynth/Previews/qin-presets.png) and saved presets by category, series and bank. Open **TUNE** to change
+- Click the preset name to [browse 28 factory sounds](projects/QinSynth/Previews/qin-presets.png) and saved presets by category, series and bank. Open **TUNE** to change
   the reference pitch and set per-note tuning offsets.
 
 [Controls and signal path](projects/QinSynth/README.md) · [Tuning preview](projects/QinSynth/Previews/qin-synth-tune.png)

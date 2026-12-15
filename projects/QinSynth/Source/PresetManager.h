@@ -7,7 +7,7 @@ class QinSynthProcessor;
 class QinPresetManager
 {
 public:
-    static constexpr int factoryPresetCount=20;
+    static constexpr int factoryPresetCount=28;
     struct Entry
     {
         juce::String name;

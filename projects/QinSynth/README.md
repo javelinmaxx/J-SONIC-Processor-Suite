@@ -70,15 +70,24 @@ The tests cover MIDI sample offsets, adjustable voice limits and mono legato ret
 Click the preset name or choose **MENU → Browse Presets**. Pick a category,
 series or bank, then click a sound to load it. Search filters the sound names.
 **Done** returns to the synth. The header arrows step through the full library.
-**Init** restores the default settings.
+**Init** opens with a saw/triangle blend. A short filter sweep softens into a
+sustained tone with pitch-based stereo panning and a little reverb. Choose
+**Utility → Origins → Dry Saw** or **Pure Sine** for a single retriggered
+oscillator with drive and delay-verb mixed out.
 
-Each factory bank includes Lead, Pluck, Keys, Pad, Perc and SFX.
+The 28 factory sounds span four banks. Each bank includes Lead, Pluck, Keys, Pad, Perc and SFX.
 
 | Bank | Character | Examples |
 | --- | --- | --- |
 | Origins | Classic pulse, triangle and filtered sounds | Wide Pulse, Warm Pad, Copper String, Soft Bass |
 | Current | FM, sync delay and bright percussion | Phase Piano, Relay, Chrome Hat |
 | Mist | Soft attacks, airy noise and longer tails | Felt, Cloud Choir, Rain Stick |
+| Prism | Stacked FM, envelope modulation and shared filters | Chime Stack, Wire Harp, Tidal Choir |
+
+In **Prism**, play **Chime Stack** to hear OSC 3 modulate OSC 2 while OSC 2
+modulates OSC 1. Compare the noise-driven attack of **Wire Harp** with the
+pitch drop in **Paper Drum**. Overlap chords in **Cross Current** to hear the
+farthest-note glide, or play short notes in **Orbital Echo** to scatter the repeats.
 
 Try **Warm Pad** for nearest-note polyphonic legato, **Afterimage** for farthest,
 **Wide Pulse** for upward and **Cloud Choir** for downward matching. Hold a chord

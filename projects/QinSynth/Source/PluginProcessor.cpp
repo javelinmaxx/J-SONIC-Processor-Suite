@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "PresetManager.h"
 #include "UnisonDetune.h"
 #include "PluginEditor.h"
 #include "LegatoCurve.h"
@@ -202,8 +203,8 @@ QinSynthProcessor::QinSynthProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output",juce::AudioChannelSet::stereo(),true)),
       parameters(*this,nullptr,"QinSynthState",layout())
 {
-    parameters.state.setProperty("qinPresetName","Init",nullptr);
-    parameters.state.setProperty("qinPresetKind","factory",nullptr);
+    // Start with the same patch as recalling Init, without scanning the user library.
+    QinPresetManager(*this,{}).load({"Init",0,{},{},{},{}});
     for(auto& point:driveScopeInput) point.store(0,std::memory_order_relaxed);
     for(auto& point:driveScopeOutput) point.store(0,std::memory_order_relaxed);
 }

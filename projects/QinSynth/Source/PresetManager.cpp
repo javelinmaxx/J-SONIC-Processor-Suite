@@ -1,5 +1,6 @@
 #include "../../PresetStrip.h"
 #include "PresetManager.h"
+#include "ModulationTargets.h"
 #include "PluginProcessor.h"
 #include <algorithm>
 #include <array>
@@ -14,7 +15,11 @@ constexpr std::array<Factory,QinPresetManager::factoryPresetCount> factory {{
     {"Neon Wire","Lead","Current"}, {"Relay","Pluck","Current"}, {"Phase Piano","Keys","Current"},
     {"Afterimage","Pad","Current"}, {"Chrome Hat","Perc","Current"}, {"Radio Sweep","SFX","Current"},
     {"Reed","Lead","Mist"}, {"Dewdrop","Pluck","Mist"}, {"Felt","Keys","Mist"},
-    {"Cloud Choir","Pad","Mist"}, {"Rain Stick","Perc","Mist"}, {"Deep Space","SFX","Mist"}
+    {"Cloud Choir","Pad","Mist"}, {"Rain Stick","Perc","Mist"}, {"Deep Space","SFX","Mist"},
+    {"Cross Current","Lead","Prism"}, {"Wire Harp","Pluck","Prism"},
+    {"Chime Stack","Keys","Prism"}, {"Tidal Choir","Pad","Prism"},
+    {"Paper Drum","Perc","Prism"}, {"Orbital Echo","SFX","Prism"},
+    {"Dry Saw","Utility","Origins"}, {"Pure Sine","Utility","Origins"}
 }};
 const juce::Identifier pathProperty {"qinPresetPath"};
 const juce::Identifier nameProperty {"qinPresetName"};
@@ -33,6 +38,12 @@ void setFactoryValues(juce::ValueTree& state,int index)
     const auto set=[&state](const char* id,float value) { setParameter(state,id,value); };
     switch(index)
     {
+        case 0: // A bright attack opens into a softer saw/triangle sustain.
+            set("osc1WaveY",38); set("filterType",3); set("filterCutoff",2400);
+            set("filterEnvAmount",8); set("fltDecay",470);
+            set("filterResonance",16); set("keyPan",32);
+            set("time",145); set("scatter",87); set("verbMix",17); set("decay",2.3f);
+            break;
         case 1: // Glass Keys
             set("osc1WaveX",100); set("osc1WaveY",100);
             set("osc2Level",35); set("osc2WaveY",100); set("osc2Fine",7);
@@ -157,6 +168,61 @@ void setFactoryValues(juce::ValueTree& state,int index)
             set("polyLegato",1); set("legatoMode",0); set("slideTime",870);
             set("slideShape",12); set("voiceCount",5); set("driveMode",2);
             set("drive",32); set("driveMix",35); set("drivePostHighCut",2600);
+            break;
+        case 20: // Cross Current: crossing glides and a moving pulse shape.
+            set("voiceCount",3); set("polyLegato",1); set("legatoMode",1);
+            set("slideTime",155); set("slideShape",94); set("osc1WaveX",95); set("osc1Duty",28);
+            set("modTarget",qin::modTargetIndex("osc1WaveX")); set("modDepth",-65);
+            set("modDecay",.38f); set("filterType",1); set("filterCutoff",3500);
+            set("filterResonance",33); set("driveMode",3); set("drive",22); set("driveMix",24);
+            set("driveLowCut",330); set("drivePostHighCut",6900); set("output",-3);
+            break;
+        case 21: // Wire Harp: a brief noise FM strike above a pitched string.
+            set("noise",1); set("noiseStyle",1); set("noiseHpf",2100); set("noiseLevel",9);
+            set("osc1WaveY",100); set("osc1FmSource",4); set("osc1FmAmount",1);
+            set("modTarget",qin::modTargetIndex("osc1FmAmount")); set("modDepth",18);
+            set("modAttack",.001f); set("modDecay",.046f); set("attack",.002f);
+            set("ampDecay",.86f); set("ampSustain",0); set("release",.42f);
+            set("keyPan",-70); set("verbMix",23); set("scatter",88);
+            break;
+        case 22: // Chime Stack: 3 -> 2 -> 1 FM with a fading upper partial.
+            set("osc1WaveX",100); set("osc1WaveY",100); set("osc1FmSource",2);
+            set("osc2WaveX",100); set("osc2WaveY",100); set("osc2Octave",1); set("osc2Level",19);
+            set("osc3WaveX",100); set("osc3WaveY",100); set("osc3Octave",2); set("osc3Level",9);
+            set("osc3Fine",9); set("osc2FmSource",3); set("osc2FmAmount",13); set("osc1FmAmount",4);
+            set("modTarget",qin::modTargetIndex("osc1FmAmount")); set("modDepth",27);
+            set("modDecay",.68f); set("ampDecay",2); set("ampSustain",16); set("release",.8f);
+            set("keyPan",72); set("transformer",1); set("output",-4);
+            break;
+        case 23: // Tidal Choir: shared filter breathing over wide, edge-weighted unison.
+            set("osc1Unison",5); set("osc1Detune",13); set("osc1DetuneShape",82);
+            set("osc1Spread",97); set("osc2WaveY",100); set("osc2Level",24); set("osc2Octave",-1);
+            set("attack",.74f); set("release",2.4f); set("filterType",2); set("filterCutoff",860);
+            set("filterMerge",85); set("fltMerge",100); set("fltAttack",1550); set("fltDecay",2900);
+            set("filterEnvAmount",8); set("polyLegato",1); set("legatoMode",0); set("slideTime",310);
+            set("phaseMotion",90); set("verbMix",39); set("decay",6); set("output",-4);
+            break;
+        case 24: // Paper Drum: velvet noise over a short retriggered sine.
+            set("osc1WaveX",100); set("osc1WaveY",100); set("osc1Octave",-2); set("osc1Retrig",1);
+            set("noise",1); set("noiseStyle",2); set("noiseLevel",55); set("noiseHpf",720);
+            set("attack",.001f); set("ampDecay",.21f); set("ampSustain",0); set("release",.12f);
+            set("modTarget",qin::modTargetIndex("osc1Fine")); set("modDepth",44);
+            set("modAttack",.001f); set("modDecay",.055f); set("driveMode",2); set("drive",28);
+            set("driveMix",35); set("verbMix",9); set("output",-4);
+            break;
+        case 25: // Orbital Echo: sparse repeats scatter on each new note.
+            set("osc1WaveY",86); set("osc1FmSource",1); set("osc1FmAmount",12);
+            set("ampDecay",.45f); set("ampSustain",0); set("release",.6f);
+            set("verbSync",1); set("verbNote",12); set("verbMix",58); set("decay",5);
+            set("scatter",9); set("modTarget",qin::modTargetIndex("scatter")); set("modDepth",74);
+            set("modAttack",.11f); set("modDecay",1.4f); set("tapMotion",96); set("phaseMotion",92);
+            set("output",-4);
+            break;
+        case 27: // Pure Sine
+            set("osc1WaveX",100); set("osc1WaveY",100);
+            [[fallthrough]];
+        case 26: // Dry Saw
+            set("driveMix",0); set("verbMix",0); set("keyPan",0); set("osc1Retrig",1);
             break;
         default: break;
     }

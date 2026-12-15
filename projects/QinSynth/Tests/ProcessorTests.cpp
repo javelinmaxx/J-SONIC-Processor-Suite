@@ -552,16 +552,23 @@ int main(int argc,char** argv)
             auto instrument=std::make_unique<QinSynthProcessor>();
             QinPresetManager manager(*instrument,folder);
             const auto factory=manager.entries();
-            if(factory.size()!=20 || manager.currentName()!="Init"
+            if(factory.size()!=QinPresetManager::factoryPresetCount || manager.currentName()!="Init"
                || manager.currentIndex(factory)!=0)
                 throw std::runtime_error("Preset browser must start on Init with factory sounds");
+            const auto startup=instrument->parameters.copyState();
+            if(!manager.load(factory.back()) || manager.currentName()!="Pure Sine"
+               || instrument->parameters.getRawParameterValue("verbMix")->load()>.01f
+               || !manager.load(factory.front())
+               || !startup.isEquivalentTo(instrument->parameters.copyState())
+               || instrument->parameters.getRawParameterValue("filterEnvAmount")->load()<=0)
+                throw std::runtime_error("Init must restore the startup patch after a dry utility sound");
             if(manager.categories().size()!=6) throw std::runtime_error("Missing default categories");
             const auto published=juce::JSON::parse(R"([{"tag_name":"v1.0.0","draft":true},
                 {"tag_name":"v0.10.0","prerelease":true},{"tag_name":"0.9.8"}])");
             if(suiteRelease::latestTag(published)!="v0.10.0" || !suiteRelease::newer("v0.10.0","0.9.9")
                || suiteRelease::newer("0.8.1","0.8.1") || suiteRelease::newer("../1.2.3","0.8.1"))
                 throw std::runtime_error("Release comparison failed");
-            for(auto bank:{"Origins","Current","Mist"})
+            for(auto bank:{"Origins","Current","Mist","Prism"})
                 for(auto category:{"Lead","Pluck","Keys","Pad","Perc","SFX"})
                     if(std::none_of(factory.begin(),factory.end(),[&](const auto& entry)
                         { return entry.category==category && entry.bank==bank; }))
@@ -582,7 +589,7 @@ int main(int argc,char** argv)
                     energy+=power(tone,0)+power(tone,1);
                 }
                 instrument->releaseResources();
-                if(energy<1.e-9) throw std::runtime_error("Silent preset "+entry.name.toStdString());
+                if(!std::isfinite(energy) || energy<1.e-9) throw std::runtime_error("Invalid preset audio "+entry.name.toStdString());
             }
             set(*instrument,"osc1Duty",88);
             if(!manager.load(factory[2]) || manager.currentName()!="Warm Pad"
@@ -594,8 +601,8 @@ int main(int argc,char** argv)
                || !manager.currentIsUser() || manager.currentName()!="Test Sound")
                 throw std::runtime_error("User presets must save and reject accidental overwrites");
             const auto all=manager.entries();
-            if(all.size()!=21 || manager.currentIndex(all)!=20
-               || !manager.load(factory[0]) || !manager.load(all[20])
+            if(all.size()!=factory.size()+1 || manager.currentIndex(all)!=int(factory.size())
+               || !manager.load(factory[0]) || !manager.load(all.back())
                || std::abs(instrument->parameters.getRawParameterValue("osc1Duty")->load()-73.f)>.01f)
                 throw std::runtime_error("Preset browser must reload user sounds and their parameters");
             juce::MemoryBlock session;
@@ -603,16 +610,16 @@ int main(int argc,char** argv)
             auto restored=std::make_unique<QinSynthProcessor>();
             restored->setStateInformation(session.getData(),int(session.getSize()));
             QinPresetManager restoredManager(*restored,folder);
-            if(restoredManager.currentName()!="Test Sound" || restoredManager.currentIndex(all)!=20
+            if(restoredManager.currentName()!="Test Sound" || restoredManager.currentIndex(all)!=int(factory.size())
                || std::abs(restored->parameters.getRawParameterValue("osc1Duty")->load()-73.f)>.01f)
                 throw std::runtime_error("Preset names and sounds must survive host session restoration");
             if(!manager.deleteCurrentUser() || manager.currentName()!="Custom"
-               || manager.entries().size()!=20)
+               || manager.entries().size()!=factory.size())
                 throw std::runtime_error("Deleting a user preset must retain the current sound");
             if(!manager.saveAs("Echo",false,"Bass","Night","One")
                || !manager.saveAs("Echo",false,"Bass","Night","Two")
                || manager.saveAs("Escape",false,"..","Night","One")
-               || manager.currentIndex(manager.entries())!=21 || !manager.saveAs("Echo",true)
+               || manager.currentIndex(manager.entries())!=int(factory.size())+1 || !manager.saveAs("Echo",true)
                || !manager.deleteCurrentUser() || !folder.getChildFile("Bass/Night/One/Echo.qinpreset").existsAsFile())
                 throw std::runtime_error("Preset operations must respect category, series and bank");
         }
