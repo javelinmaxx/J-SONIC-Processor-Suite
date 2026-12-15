@@ -265,7 +265,12 @@ void QinVoiceSlider::paint(juce::Graphics& g)
 {
     const auto area=getLocalBounds().toFloat().reduced(1);
     g.setColour(stageStyle::grid);
-    g.drawRoundedRectangle(area,4,1);
+    if(suffix=="VOICES")
+    {
+        g.fillAll(stageStyle::inset);
+        g.drawRect(getLocalBounds());
+    }
+    else g.drawRoundedRectangle(area,4,1);
     g.setColour(prefix=="RETRIG" ? (getValue()>=.5 ? buttonActive : buttonIdle)
                               : suffix=="VOICES" ? plotRed : secondaryRed);
     g.setFont(juce::FontOptions(prefix.isEmpty() ? 12.f : prefix=="LEVEL" ? 11.f : 10.f).withStyle("bold"));
@@ -555,10 +560,6 @@ QinSynthEditor::QinSynthEditor(QinSynthProcessor& synth)
             "osc"+juce::String(int(i)+1)+"Fine",fine);
     }
     tuneButton.setClickingTogglesState(true);
-    tuneButton.setColour(juce::TextButton::buttonColourId,buttonIdle);
-    tuneButton.setColour(juce::TextButton::buttonOnColourId,buttonActive);
-    tuneButton.setColour(juce::TextButton::textColourOffId,buttonInk);
-    tuneButton.setColour(juce::TextButton::textColourOnId,buttonInk);
     tuneButton.setTooltip("Opens the custom tuning table and A4 reference controls.");
     addAndMakeVisible(tuneButton);
     tuneButton.onClick=[this]
@@ -567,6 +568,7 @@ QinSynthEditor::QinSynthEditor(QinSynthProcessor& synth)
         if(tuningPanel.isVisible()) { refreshScale(); tuningPanel.toFront(false); }
         else scaleBrowser.setVisible(false);
     };
+    activeVoicesLabel.setColour(juce::Label::backgroundColourId,stageStyle::inset);
     activeVoicesLabel.setText("0 ACTIVE",juce::dontSendNotification);
     activeVoicesLabel.setFont(juce::FontOptions(11.f).withStyle("bold"));
     activeVoicesLabel.setJustificationType(juce::Justification::centred);
@@ -1538,17 +1540,18 @@ void QinSynthEditor::resized()
     titleHint.setBounds(18,14, 195, 30);
     auto bar=juce::Rectangle<int>(16,55,designWidth-32,suitePresets::Strip::barHeight);
     presetMenuButton.setBounds(bar.removeFromLeft(50));
+    presetNameLabel.setBounds(bar.removeFromLeft(suitePresets::Strip::presetWidth));
+    presetPreviousButton.setBounds(bar.removeFromLeft(30));
+    presetNextButton.setBounds(bar.removeFromLeft(30));
     comparison.setBounds(bar.removeFromRight(suitePresets::Strip::comparisonWidth));
-    presetNextButton.setBounds(bar.removeFromRight(30));
-    presetPreviousButton.setBounds(bar.removeFromRight(30));
-    presetNameLabel.setBounds(bar);
-    setCompactButtonBounds(tuneButton,574,11,74,27);
+    auto voices=bar.withSizeKeepingCentre(256,bar.getHeight());
+    tuneButton.setBounds(voices.removeFromLeft(62));
+    voiceCount.setBounds(voices.removeFromLeft(94));
+    activeVoicesLabel.setBounds(voices);
     tuningPanel.setBounds(430,78,472,416);
     updateTuningLabels();
     tuningRootLabel.setBounds(50,316,86,15); tuningRoot.setBounds(50,331,86,75);
     tuningA4Label.setBounds(154,316,86,15); tuningA4.setBounds(154,331,86,75);
-    voiceCount.setBounds(660,11,94,27);
-    activeVoicesLabel.setBounds(761,12,130,25);
     setCompactButtonBounds(polyLegatoButton,351,526,79,72);
     legatoRuleLabel.setBounds(30,522,83,13); legatoRule.setBounds(30,535,83,70);
     slideTimeLabel.setBounds(119,522,83,13); slideTime.setBounds(119,535,83,70);
@@ -1704,7 +1707,7 @@ void QinSynthEditor::paint(juce::Graphics& g)
     g.drawText("J-SONIC / VIRTUAL ANALOG INSTRUMENT",18,3, 500, 12,juce::Justification::centredLeft);
     g.setColour(stageStyle::foreground); g.setFont(juce::FontOptions(25.f));
     g.drawText("QIN SYNTH",18,14, 360, 30,juce::Justification::centredLeft);
-    g.setColour(stageStyle::inset); g.fillRoundedRectangle(juce::Rectangle<float>(650,7,252,35),5);
+
     g.setColour(highlightRed); g.setFont(juce::FontOptions(12.f).withStyle("bold"));
     stageStyle::drawPanel(g,{16,90,420,392},panelRed);
     stageStyle::drawPanel(g,{16,492,420,138},panelRed);

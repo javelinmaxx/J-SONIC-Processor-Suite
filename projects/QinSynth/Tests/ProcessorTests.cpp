@@ -122,7 +122,7 @@ struct QinSynthEditorTestAccess
     {
         for(const juce::TextButton* button:{&editor.oscillatorTabs[0],&editor.envelopeTabs[0],
                                              &editor.fxTabs[0],&editor.noiseButton,
-                                             &editor.tuneButton,&editor.syncButton})
+                                             &editor.syncButton})
             if(button->findColour(juce::TextButton::buttonColourId)!=juce::Colour(0xffe8edf0)
                || button->findColour(juce::TextButton::buttonOnColourId)!=juce::Colour(0xffe8a4af))
                 return false;
@@ -233,12 +233,16 @@ struct QinSynthEditorTestAccess
     static bool presetHeaderLayout(const QinSynthEditor& editor)
     {
         const auto bar=editor.comparison.getBounds();
-        return bar.getY()>=editor.titleHint.getBottom() && bar.getY()>=editor.tuneButton.getBottom()
+        return bar.getY()>=editor.titleHint.getBottom() && bar.getY()==editor.tuneButton.getY()
             && editor.presetMenuButton.getX()==16 && bar.getRight()==editor.designWidth-16
             && editor.presetMenuButton.getRight()==editor.presetNameLabel.getX()
             && editor.presetNameLabel.getRight()==editor.presetPreviousButton.getX()
             && editor.presetPreviousButton.getRight()==editor.presetNextButton.getX()
-            && editor.presetNextButton.getRight()==bar.getX()
+            && editor.presetNextButton.getRight()<editor.tuneButton.getX()
+            && editor.tuneButton.getRight()==editor.voiceCount.getX()
+            && editor.voiceCount.getRight()==editor.activeVoicesLabel.getX()
+            && editor.activeVoicesLabel.getRight()<bar.getX()
+            && editor.voiceCount.getY()==bar.getY() && editor.activeVoicesLabel.getY()==bar.getY()
             && editor.presetNextButton.getY()==bar.getY()
             && editor.presetNextButton.getHeight()==bar.getHeight()
             && editor.presetNameLabel.getText()=="Init";

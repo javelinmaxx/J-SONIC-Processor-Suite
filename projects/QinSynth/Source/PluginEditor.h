@@ -212,7 +212,8 @@ private:
     std::array<QinVoiceSlider,3> levelDisplays;
     std::array<QinVoiceSlider,3> octaveDisplays;
     std::array<QinVoiceSlider,3> fineDisplays;
-    juce::TextButton tuneButton {"TUNE"}, syncButton {"SYNC"};
+    suitePresets::ToolbarButton tuneButton {"TUNE"};
+    juce::TextButton syncButton {"SYNC"};
     QinTuningPanel tuningPanel;
     qin::ScaleBrowser scaleBrowser {processor.parameters};
     juce::TextButton loadScale {"Scales..."};

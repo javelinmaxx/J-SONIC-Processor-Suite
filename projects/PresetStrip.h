@@ -146,7 +146,7 @@ public:
 class Strip final : public juce::Component, private juce::Timer
 {
 public:
-    static constexpr int barHeight = 20;
+    static constexpr int barHeight = 20, presetWidth = 192;
     static constexpr int slotWidth = 28, actionWidth = 48;
     static constexpr int comparisonWidth = 2 * slotWidth + 3 * actionWidth;
 
@@ -184,7 +184,7 @@ public:
         {
             button->setBounds (area.removeFromRight (button == &a || button == &b ? slotWidth : actionWidth));
         }
-        preset.setBounds (area);
+        preset.setBounds (area.removeFromLeft (presetWidth));
     }
 
 private:
