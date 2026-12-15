@@ -187,14 +187,29 @@ public:
     const std::vector<Sound> sounds;
 };
 
+enum class BarEdge { middle, left, right };
+
+// Clip only the exposed corners, using the same 10 px radius as the panels.
+inline void clipBarEdge (juce::Graphics& g, juce::Rectangle<int> bounds, BarEdge edge)
+{
+    if (edge == BarEdge::middle) return;
+    const bool left = edge == BarEdge::left;
+    juce::Path shape;
+    shape.addRoundedRectangle (0, 0, float (bounds.getWidth()), float (bounds.getHeight()),
+                               10.0f, 10.0f, left, ! left, left, ! left);
+    g.reduceClipRegion (shape);
+}
+
 // Adjacent cells share one separator, even when a plugin replaces the default JUCE look.
 class ToolbarButton final : public juce::TextButton
 {
 public:
-    using juce::TextButton::TextButton;
+    ToolbarButton (const juce::String& caption = {}, BarEdge position = BarEdge::middle)
+        : juce::TextButton (caption), edge (position) {}
 
     void paintButton (juce::Graphics& g, bool hover, bool pressed) override
     {
+        clipBarEdge (g, getLocalBounds(), edge);
         const auto selected = getToggleState();
         const auto face = selected ? juce::Colour (0xffabd9ee)
                                    : juce::Colour (getComponentID() == "preset" ? 0xff15171c : 0xff262930);
@@ -206,9 +221,12 @@ public:
         g.fillRect (0, 0, 1, getHeight());
         g.setColour (selected ? juce::Colour (0xff101521) : juce::Colour (0xffe3e7ed));
         g.setFont (juce::FontOptions (11.5f));
-        g.drawFittedText (getButtonText(), getLocalBounds().reduced (4, 0),
+        g.drawFittedText (getButtonText(), getLocalBounds().reduced (edge == BarEdge::middle ? 4 : 6, 0),
                           juce::Justification::centred, 1);
     }
+
+private:
+    const BarEdge edge;
 };
 
 class Strip final : public juce::Component, private juce::Timer
@@ -357,6 +375,7 @@ private:
 
     std::unique_ptr<Library> library;
     std::function<void()> changed;
-    ToolbarButton preset, previous {"<"}, next {">"}, a {"A"}, b {"B"}, duplicate, copy {"Copy"}, paste {"Paste"};
+    ToolbarButton preset {"", BarEdge::left}, previous {"<"}, next {">", BarEdge::right};
+    ToolbarButton a {"A", BarEdge::left}, b {"B"}, duplicate, copy {"Copy"}, paste {"Paste", BarEdge::right};
 };
 }

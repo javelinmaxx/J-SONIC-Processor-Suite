@@ -190,7 +190,8 @@ private:
     juce::TooltipWindow tooltipWindow {this};
     suitePresets::Strip comparison { 0, 212 };
     editorTooltips::TitleHint titleHint {JucePlugin_VersionString};
-    suitePresets::ToolbarButton presetMenuButton {"MENU"},presetPreviousButton {"<"},presetNextButton {">"};
+    suitePresets::ToolbarButton presetMenuButton {"MENU", suitePresets::BarEdge::left},
+        presetPreviousButton {"<"}, presetNextButton {">", suitePresets::BarEdge::right};
     struct PresetLabel : juce::Label
     {
         std::function<void()> browse;
@@ -212,7 +213,7 @@ private:
     std::array<QinVoiceSlider,3> levelDisplays;
     std::array<QinVoiceSlider,3> octaveDisplays;
     std::array<QinVoiceSlider,3> fineDisplays;
-    suitePresets::ToolbarButton tuneButton {"TUNE"};
+    suitePresets::ToolbarButton tuneButton {"TUNE", suitePresets::BarEdge::left};
     juce::TextButton syncButton {"SYNC"};
     QinTuningPanel tuningPanel;
     qin::ScaleBrowser scaleBrowser {processor.parameters};
@@ -222,7 +223,14 @@ private:
     std::array<QinTuningKey,12> tuningSliders;
     juce::Slider tuningRoot, tuningA4, verbNoteSlider;
     juce::Label tuningRootLabel, tuningA4Label;
-    juce::Label activeVoicesLabel;
+    struct ActiveVoicesLabel final : juce::Label
+    {
+        void paint (juce::Graphics& g) override
+        {
+            suitePresets::clipBarEdge (g, getLocalBounds(), suitePresets::BarEdge::right);
+            juce::Label::paint (g);
+        }
+    } activeVoicesLabel;
     QinAnalogSwitch polyLegatoButton {"POLY LEGATO"};
     juce::Slider legatoRule;
     juce::Label legatoRuleLabel, slideTimeLabel, slideShapeLabel;
