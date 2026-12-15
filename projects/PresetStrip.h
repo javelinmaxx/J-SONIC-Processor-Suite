@@ -189,14 +189,14 @@ public:
 
 enum class BarEdge { middle, left, right };
 
-// Clip only the exposed corners, using the same 10 px radius as the panels.
+// Clip only the exposed corners, using half the panel radius for the compact bars.
 inline void clipBarEdge (juce::Graphics& g, juce::Rectangle<int> bounds, BarEdge edge)
 {
     if (edge == BarEdge::middle) return;
     const bool left = edge == BarEdge::left;
     juce::Path shape;
     shape.addRoundedRectangle (0, 0, float (bounds.getWidth()), float (bounds.getHeight()),
-                               10.0f, 10.0f, left, ! left, left, ! left);
+                               5.0f, 5.0f, left, ! left, left, ! left);
     g.reduceClipRegion (shape);
 }
 
