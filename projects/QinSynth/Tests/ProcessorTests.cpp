@@ -238,10 +238,10 @@ struct QinSynthEditorTestAccess
             && editor.presetMenuButton.getRight()==editor.presetNameLabel.getX()
             && editor.presetNameLabel.getRight()==editor.presetPreviousButton.getX()
             && editor.presetPreviousButton.getRight()==editor.presetNextButton.getX()
-            && editor.presetNextButton.getRight()<editor.tuneButton.getX()
+            && editor.presetNextButton.getRight()==436 && editor.tuneButton.getX()==444
             && editor.tuneButton.getRight()==editor.voiceCount.getX()
             && editor.voiceCount.getRight()==editor.activeVoicesLabel.getX()
-            && editor.activeVoicesLabel.getRight()<bar.getX()
+            && editor.activeVoicesLabel.getRight()==684 && bar.getX()==692
             && editor.voiceCount.getY()==bar.getY() && editor.activeVoicesLabel.getY()==bar.getY()
             && editor.presetNextButton.getY()==bar.getY()
             && editor.presetNextButton.getHeight()==bar.getHeight()
@@ -2046,7 +2046,7 @@ int main(int argc,char** argv)
                         const juce::File file(argv[7]);
                         file.deleteFile();
                         juce::FileOutputStream stream{file};
-                        const auto image=editor.createComponentSnapshot({16,90,420,392});
+                        const auto image=editor.createComponentSnapshot({16,90,420,398});
                         if(!stream.openedOk() || !juce::PNGImageFormat().writeImageToStream(image,stream))
                             throw std::runtime_error("OSC modulation preview could not be saved");
                     }

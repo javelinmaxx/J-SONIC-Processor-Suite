@@ -1537,14 +1537,15 @@ void QinSynthEditor::updateVisibility()
 }
 void QinSynthEditor::resized()
 {
-    titleHint.setBounds(18,14, 195, 30);
-    auto bar=juce::Rectangle<int>(16,55,designWidth-32,suitePresets::Strip::barHeight);
-    presetMenuButton.setBounds(bar.removeFromLeft(50));
-    presetNameLabel.setBounds(bar.removeFromLeft(suitePresets::Strip::presetWidth));
-    presetPreviousButton.setBounds(bar.removeFromLeft(30));
-    presetNextButton.setBounds(bar.removeFromLeft(30));
-    comparison.setBounds(bar.removeFromRight(suitePresets::Strip::comparisonWidth));
-    auto voices=bar.withSizeKeepingCentre(256,bar.getHeight());
+    titleHint.setBounds(16,14, 195, 30);
+    constexpr int barHeight=suitePresets::Strip::barHeight;
+    auto presetsBar=juce::Rectangle<int>(16,55,420,barHeight);
+    presetMenuButton.setBounds(presetsBar.removeFromLeft(50));
+    presetNextButton.setBounds(presetsBar.removeFromRight(30));
+    presetPreviousButton.setBounds(presetsBar.removeFromRight(30));
+    presetNameLabel.setBounds(presetsBar);
+    comparison.setBounds(692,55,212,barHeight);
+    auto voices=juce::Rectangle<int>(444,55,240,barHeight);
     tuneButton.setBounds(voices.removeFromLeft(62));
     voiceCount.setBounds(voices.removeFromLeft(94));
     activeVoicesLabel.setBounds(voices);
@@ -1704,19 +1705,19 @@ void QinSynthEditor::paint(juce::Graphics& g)
                                            backgroundBlack,0,designHeight,false));
     g.fillRect(0,0,designWidth,designHeight);
     g.setColour(plotRed); g.setFont(juce::FontOptions(10.f));
-    g.drawText("J-SONIC / VIRTUAL ANALOG INSTRUMENT",18,3, 500, 12,juce::Justification::centredLeft);
+    g.drawText("J-SONIC / VIRTUAL ANALOG INSTRUMENT",16,3, 500, 12,juce::Justification::centredLeft);
     g.setColour(stageStyle::foreground); g.setFont(juce::FontOptions(25.f));
-    g.drawText("QIN SYNTH",18,14, 360, 30,juce::Justification::centredLeft);
+    g.drawText("QIN SYNTH",16,14, 360, 30,juce::Justification::centredLeft);
 
     g.setColour(highlightRed); g.setFont(juce::FontOptions(12.f).withStyle("bold"));
-    stageStyle::drawPanel(g,{16,90,420,392},panelRed);
-    stageStyle::drawPanel(g,{16,492,420,138},panelRed);
+    stageStyle::drawPanel(g,{16,90,420,398},panelRed);
+    stageStyle::drawPanel(g,{16,496,420,134},panelRed);
     stageStyle::drawPanel(g,{444,90,240,278},panelRed);
     stageStyle::drawPanel(g,{444,376,240,254},panelRed);
-    stageStyle::drawPanel(g,{692,90,212,400},panelRed);
-    stageStyle::drawPanel(g,{692,500,212,130},panelRed);
+    stageStyle::drawPanel(g,{692,90,212,398},panelRed);
+    stageStyle::drawPanel(g,{692,496,212,134},panelRed);
     g.setColour(accent); g.setFont(juce::FontOptions(12.f).withStyle("bold"));
-    g.drawText("PLAY",30,492,120,20,juce::Justification::centredLeft);
+    g.drawText("PLAY",30,499,120,20,juce::Justification::centredLeft);
     const juce::Rectangle<float> glidePlot(glidePlotX,glidePlotY,glidePlotSize,glidePlotSize);
     g.setColour(secondaryRed); g.setFont(juce::FontOptions(9.f));
     g.setColour(stageStyle::inset); g.fillRoundedRectangle(glidePlot,5);
@@ -1738,7 +1739,8 @@ void QinSynthEditor::paint(juce::Graphics& g)
     g.setColour(curveBlue.withAlpha(.2f)); g.strokePath(glidePath,juce::PathStrokeType(4.f));
     g.setColour(curveBlue); g.strokePath(glidePath,juce::PathStrokeType(1.8f));
     g.setColour(accent);
-    g.drawText("OUTPUT",703,503,120,20,juce::Justification::centredLeft);
+    g.setFont(juce::FontOptions(12.f).withStyle("bold"));
+    g.drawText("OUTPUT",706,499,120,20,juce::Justification::centredLeft);
     const juce::Rectangle<float> filterPlot(455,138,218,54), envelopePlot(455,409,218,45);
     for(const auto plot:{filterPlot,envelopePlot})
     {

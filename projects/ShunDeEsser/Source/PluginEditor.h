@@ -107,7 +107,7 @@ private:
     ShunDeEsserProcessor& processor;
     CompressorLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };
-    suitePresets::Strip comparison;
+    suitePresets::Strip comparison { 300, 180 };
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     AnimatedSwitch bypass { "BYPASS", true, false, true };
     DeltaHistoryButton deltaHistory;

@@ -199,6 +199,12 @@ template <typename Processor> void verifyParameterRetention()
     check(source,sourceAfterChange);
     if(!first.sounds.empty())
     {
+        first.load({"", "Init", {}});
+        if(!first.step(-1,{}) || first.name()!=first.sounds.back().name
+            || !first.step(1,{}) || first.name()!="Init"
+            || !first.step(1,{}) || first.name()!=first.sounds.front().name
+            || !first.step(-1,{}) || first.name()!="Init")
+            throw std::runtime_error("Preset arrows must wrap and return to Init");
         source.setNonRealtime(true);
         source.prepareToPlay(48000,256);
         for(const auto& sound:first.sounds)

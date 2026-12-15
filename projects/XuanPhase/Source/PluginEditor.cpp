@@ -69,7 +69,7 @@ void XuanPhaseEditor::updateVisibility()
 void XuanPhaseEditor::resized()
 {
     titleHint.setBounds (24, 14, 370, 30);
-    bypass.setBounds (450, 10, 74, 28); automatic.setBounds (440, 299, 72, 26);
+    bypass.setBounds (designWidth - 24 - 74, 10, 74, 28); automatic.setBounds (440, 299, 72, 26);
     for (size_t i = 0; i < sliders.size(); ++i)
     {
         const auto x = 63+static_cast<int> (i%3)*156;

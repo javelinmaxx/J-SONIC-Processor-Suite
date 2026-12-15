@@ -188,7 +188,7 @@ private:
     QinLookAndFeel look;
     pluginGpu::Renderer gpu;
     juce::TooltipWindow tooltipWindow {this};
-    suitePresets::Strip comparison;
+    suitePresets::Strip comparison { 0, 212 };
     editorTooltips::TitleHint titleHint {JucePlugin_VersionString};
     suitePresets::ToolbarButton presetMenuButton {"MENU"},presetPreviousButton {"<"},presetNextButton {">"};
     struct PresetLabel : juce::Label

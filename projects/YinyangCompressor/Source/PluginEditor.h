@@ -106,7 +106,7 @@ private:
     bool softwareFallback = false;
     CompressorLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };
-    suitePresets::Strip comparison;
+    suitePresets::Strip comparison { 300, 180 };
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     juce::ComboBox model;
     AnimatedSwitch transformer { "OUTPUT TRANSFORMER" }, bypass { "BYPASS", true, false, true };

@@ -27,7 +27,7 @@ private:
     static constexpr int designWidth = 840, designHeight = 490;
     StageLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };
-    suitePresets::Strip comparison;
+    suitePresets::Strip comparison { 500, 280 };
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     StageBypassButton bypass, automatic;
     std::array<juce::Slider, 6> sliders;

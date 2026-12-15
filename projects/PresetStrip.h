@@ -55,7 +55,7 @@ public:
                 || ! std::isfinite (number) || number < range.start || number > range.end) return false;
             child.setProperty ("value", number, nullptr);
         }
-        for (auto key : {"effectName", "qinPresetName", "qinPresetKind", "qinPresetPath"})
+        for (auto key : {"effectName", "effectPath", "qinPresetName", "qinPresetKind", "qinPresetPath"})
         {
             next.removeProperty (key, nullptr);
             if (incoming.hasProperty (key)) next.setProperty (key, incoming[key], nullptr);
@@ -88,6 +88,7 @@ public:
         }
         for (const auto& setting : sound.values)
             next.getChildWithProperty ("id", setting.first).setProperty ("value", setting.second, nullptr);
+        next.removeProperty ("effectPath", nullptr);
         next.setProperty ("effectName", sound.name, nullptr);
         state.replaceState (next);
     }
@@ -108,10 +109,77 @@ public:
         auto file = dir.getChildFile (title + ".jsonic");
         auto next = state.copyState();
         stripComparison (next);
+        next.setProperty ("effectPath", file.getRelativePathFrom (root()), nullptr);
         next.setProperty ("effectName", title, nullptr);
         if (file.exists() || file.isSymbolicLink() || ! file.replaceWithText (next.toXmlString())) return false;
+        state.state.setProperty ("effectPath", file.getRelativePathFrom (root()), nullptr);
         state.state.setProperty ("effectName", title, nullptr);
         return true;
+    }
+
+    juce::Array<juce::File> userFiles (juce::PopupMenu* menu = nullptr) const
+    {
+        const int base = int (sounds.size()) + 2;
+        juce::Array<juce::File> files;
+        auto dirs = root().findChildFiles (juce::File::findDirectories, false);
+        dirs.sort();
+        for (const auto& dir : dirs)
+        {
+            if (dir.isSymbolicLink()) continue;
+            juce::PopupMenu sub;
+            auto items = dir.findChildFiles (juce::File::findFiles, false, "*.jsonic");
+            items.sort();
+            for (const auto& file : items)
+            {
+                if (file.isSymbolicLink()) continue;
+                if (menu) sub.addItem (base + files.size(), file.getFileNameWithoutExtension());
+                files.add (file);
+            }
+            if (menu && sub.getNumItems() > 0) menu->addSubMenu (dir.getFileName(), sub);
+        }
+        return files;
+    }
+
+    // Index zero is Init, followed by factory sounds and sorted user folders.
+    bool loadIndex (int index, const juce::Array<juce::File>& files)
+    {
+        const int offset = index - 1 - int (sounds.size());
+        if (index < 0 || offset >= files.size()) return false;
+        if (offset < 0)
+        {
+            load (index == 0 ? Sound {"", "Init", {}} : sounds[size_t (index - 1)]);
+            return true;
+        }
+        const auto& file = files.getReference (offset);
+        if (file.isSymbolicLink() || file.getSize() > 262144 || ! apply (file.loadFileAsString())) return false;
+        state.state.setProperty ("effectPath", file.getRelativePathFrom (root()), nullptr);
+        return true;
+    }
+
+    bool step (int direction, const juce::Array<juce::File>& files)
+    {
+        const auto path = state.state["effectPath"].toString();
+        const auto current = name();
+        const int base = 1 + int (sounds.size());
+        int index = 0;
+        if (path.isEmpty())
+        {
+            for (int i = 1; i < base; ++i)
+                if (sounds[size_t (i - 1)].name == current) { index = i; break; }
+        }
+        if (index == 0 && (path.isNotEmpty() || current != "Init"))
+        {
+            const auto folder = root();
+            for (int i = 0; i < files.size(); ++i)
+            {
+                const auto& file = files.getReference (i);
+                if (path.isEmpty() ? file.getFileNameWithoutExtension() == current
+                                   : file.getRelativePathFrom (folder) == path)
+                { index = base + i; break; }
+            }
+        }
+        const int count = base + files.size();
+        return loadIndex ((index + direction + count) % count, files);
     }
 
     State& state;
@@ -146,21 +214,30 @@ public:
 class Strip final : public juce::Component, private juce::Timer
 {
 public:
-    static constexpr int barHeight = 20, presetWidth = 192;
+    static constexpr int barHeight = 20;
     static constexpr int slotWidth = 28, actionWidth = 48;
-    static constexpr int comparisonWidth = 2 * slotWidth + 3 * actionWidth;
+    explicit Strip (int presetSpan = 200, int comparisonSpan = 200)
+        : presetWidth (presetSpan), comparisonWidth (comparisonSpan)
+    {
+        setInterceptsMouseClicks (false, true);
+    }
 
     void attach (State& parameters, std::function<void()> callback = {})
     {
         library = std::make_unique<Library> (parameters);
         changed = std::move (callback);
-        for (auto* button : {&preset, &a, &b, &duplicate, &copy, &paste})
+        for (auto* button : {&preset, &previous, &next, &a, &b, &duplicate, &copy, &paste})
         {
             button->setWantsKeyboardFocus (false);
             addAndMakeVisible (*button);
         }
         preset.setComponentID ("preset");
-        preset.setVisible (! library->sounds.empty());
+        for (auto* button : {&preset, &previous, &next})
+            button->setVisible (! library->sounds.empty());
+        previous.setTooltip ("Load the previous preset.");
+        next.setTooltip ("Load the next preset.");
+        previous.onClick = [this] { finish (library->step (-1, library->userFiles())); };
+        next.onClick = [this] { finish (library->step (1, library->userFiles())); };
         preset.setTooltip ("Browse sounds or save to " + library->root().getFullPathName());
         a.setTooltip ("Recall comparison A.");
         b.setTooltip ("Recall comparison B.");
@@ -180,14 +257,27 @@ public:
     void resized() override
     {
         auto area = getLocalBounds();
-        for (auto* button : {&paste, &copy, &duplicate, &b, &a})
+        auto actions = area.removeFromRight (comparisonWidth);
+        auto selector = area.removeFromLeft (presetWidth);
+        next.setBounds (selector.removeFromRight (30));
+        previous.setBounds (selector.removeFromRight (30));
+        preset.setBounds (selector);
+
+        // Round cumulative edges so adjacent buttons share the same pixel boundary.
+        constexpr int total = 2 * slotWidth + 3 * actionWidth;
+        int weight = 0;
+        const int start = actions.getX();
+        for (auto* button : {&a, &b, &duplicate, &copy, &paste})
         {
-            button->setBounds (area.removeFromRight (button == &a || button == &b ? slotWidth : actionWidth));
+            weight += button == &a || button == &b ? slotWidth : actionWidth;
+            const int edge = start + (comparisonWidth * weight + total / 2) / total;
+            button->setBounds (actions.removeFromLeft (edge - actions.getX()));
         }
-        preset.setBounds (area.removeFromLeft (presetWidth));
     }
 
 private:
+    const int presetWidth, comparisonWidth;
+
     void timerCallback() override
     {
         const auto onB = library->isB();
@@ -249,47 +339,24 @@ private:
         }
         main.addSectionHeader ("User");
         const auto base = int (library->sounds.size()) + 2;
-        juce::Array<juce::File> files;
-        auto dirs = library->root().findChildFiles (juce::File::findDirectories, false);
-        dirs.sort();
-        for (const auto& dir : dirs)
-        {
-            if (dir.isSymbolicLink()) continue;
-            juce::PopupMenu sub;
-            auto items = dir.findChildFiles (juce::File::findFiles, false, "*.jsonic");
-            items.sort();
-            for (const auto& file : items)
-            {
-                if (file.isSymbolicLink()) continue;
-                sub.addItem (base + files.size(), file.getFileNameWithoutExtension());
-                files.add (file);
-            }
-            if (sub.getNumItems() > 0) main.addSubMenu (dir.getFileName(), sub);
-        }
+        const auto files = library->userFiles (&main);
         const int saveId = base + files.size();
         main.addItem (saveId, "Save as...");
         main.addItem (saveId + 1, "Show preset folder");
         const juce::Component::SafePointer<Strip> safe (this);
         main.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&preset),
-            [safe, files, base, saveId] (int id)
+            [safe, files, saveId] (int id)
             {
                 if (safe == nullptr || id <= 0) return;
                 auto& bank = *safe->library;
                 if (id == saveId) { safe->prompt(); return; }
                 if (id == saveId + 1) { bank.root().createDirectory(); bank.root().revealToUser(); return; }
-                if (id >= base)
-                {
-                    const auto& file = files.getReference (id - base);
-                    safe->finish (file.getSize() <= 262144 && bank.apply (file.loadFileAsString()));
-                    return;
-                }
-                bank.load (id == 1 ? Sound {"", "Init", {}} : bank.sounds[size_t (id - 2)]);
-                safe->finish (true);
+                safe->finish (bank.loadIndex (id - 1, files));
             });
     }
 
     std::unique_ptr<Library> library;
     std::function<void()> changed;
-    ToolbarButton preset, a {"A"}, b {"B"}, duplicate, copy {"Copy"}, paste {"Paste"};
+    ToolbarButton preset, previous {"<"}, next {">"}, a {"A"}, b {"B"}, duplicate, copy {"Copy"}, paste {"Paste"};
 };
 }
