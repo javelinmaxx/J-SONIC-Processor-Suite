@@ -813,6 +813,16 @@ int main (int argc, char** argv)
             editor->setVisible (true);
             check (editor && editor->getWidth() == 548 && editor->getHeight() == 658,
                    "editor fits the square sound-field meters");
+            suitePresets::Strip strip;
+            strip.attach (preview.parameters);
+            for (int stripWidth : { 500, 430, 412 })
+            {
+                strip.setSize (stripWidth, suitePresets::Strip::barHeight);
+                const auto* next = strip.getChildComponent (2);
+                const auto* a = strip.getChildComponent (3);
+                check (a->getX() - next->getRight() == std::min (30, stripWidth - 400),
+                       "preset gap stays within 30 px while preserving narrower layouts");
+            }
             int tooltipWindows = 0, hintedControls = 0;
             for (auto* child : editor->getChildren())
             {

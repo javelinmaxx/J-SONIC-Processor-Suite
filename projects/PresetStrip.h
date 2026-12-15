@@ -232,7 +232,7 @@ private:
 class Strip final : public juce::Component, private juce::Timer
 {
 public:
-    static constexpr int barHeight = 20;
+    static constexpr int barHeight = 20, maxSectionGap = 30;
     static constexpr int slotWidth = 28, actionWidth = 48;
     explicit Strip (int presetSpan = 200, int comparisonSpan = 200)
         : presetWidth (presetSpan), comparisonWidth (comparisonSpan)
@@ -276,7 +276,7 @@ public:
     {
         auto area = getLocalBounds();
         auto actions = area.removeFromRight (comparisonWidth);
-        auto selector = area.removeFromLeft (presetWidth);
+        auto selector = area.removeFromLeft (juce::jmax (presetWidth, area.getWidth() - maxSectionGap));
         next.setBounds (selector.removeFromRight (30));
         previous.setBounds (selector.removeFromRight (30));
         preset.setBounds (selector);
