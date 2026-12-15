@@ -24,7 +24,7 @@ private:
     LanReverbProcessor& processor;
     StageLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };
-    suitePresets::Strip comparison;
+    suitePresets::Strip comparison { 436, 244 }; // Xuan’s 25:14 split with a 12 px gap.
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     StageBypassButton bypass;
     juce::TextButton automatic { "AUTO" }, sync { "SYNC" };

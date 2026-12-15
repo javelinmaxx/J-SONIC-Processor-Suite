@@ -38,7 +38,7 @@ private:
     KuoStereoProcessor& processor;
     KuoLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };
-    suitePresets::Strip comparison;
+    suitePresets::Strip comparison { 313, 175 }; // Xuan’s 25:14 split with a 12 px gap.
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     KuoBypassButton bypass;
     std::array<juce::Slider, 8> sliders;
