@@ -97,6 +97,16 @@ void tuning (ANGProcessor& p)
 
 void verifyOnsetsAndWorkers()
 {
+    for (float damping : {0.f,50.f,100.f})
+    {
+        ang::PitchController pid;
+        float peak = 0;
+        for (int i = 0; i < 400; ++i)
+            peak = std::max (peak,pid.advance (1,.1f,damping));
+        require (std::abs (pid.position-1)<.001f,"Inertia must converge");
+        if (damping < 1) require (peak > 1.15f,"Underdamped overshoot");
+        if (damping > 99) require (peak < 1.001f,"Overdamped response");
+    }
     const float fast = ang::Engine::onsetStep (0,.1f,-100);
     const float original = ang::Engine::onsetStep (0,.1f,0);
     const float slow = ang::Engine::onsetStep (0,.1f,100);
@@ -195,6 +205,11 @@ void checkVowels()
     s.amount = s.phase = 0;
     s.low = s.high = 60;
     const auto low = vowel (132,s), high = vowel (330,s);
+    s.pitchShift = 12;
+    const auto octave = vowel (132,s);
+    require (level (octave,132) < .3*level (low,132) && level (octave,264)>.001,
+             "Global pitch shift transposes with Tune disabled");
+    s.pitchShift = 0;
     s.lowMorph = 4;
     s.highMorph = -4;
     const auto lowUp = vowel (132,s), highDown = vowel (330,s);
@@ -416,6 +431,8 @@ int main (int argc, char** argv)
             require (p.bankScale (1).rule (61)==ang::Rule::down && p.bankScale (1).rule (62)==ang::Rule::up,
                      "Hit black and white keys at full zoom");
             editor->setSize (672,height);
+            juce::Thread::sleep (40);
+            juce::Timer::callPendingTimersSynchronously();
             auto image = editor->createComponentSnapshot (editor->getLocalBounds());
             juce::FileOutputStream stream {juce::File (argv[1])};
             stream.setPosition (0);
@@ -434,7 +451,16 @@ int main (int argc, char** argv)
                 }
                 return editor->createComponentSnapshot (editor->getLocalBounds());
             };
+            mouse (204,350,138);
+            mouse (475,366,549);
+            require (edge ("lowFade")==12 && edge ("highFade")==12 && edge ("low")==48 && edge ("high")==72,
+                     "Drag fade endpoints without moving boundaries");
+            set (p,"lowFade",4);
+            set (p,"highFade",4);
             const auto bass = image.getPixelAt (152,327), treble = image.getPixelAt (548,327);
+            refresh();
+            const auto idle = refresh();
+            require (idle.getPixelAt (321,300)!=target,"Stopped input clears target");
             set (p,"lowFade",24);
             image = refresh();
             require (bass != image.getPixelAt (152,327) && treble == image.getPixelAt (548,327),

@@ -20,8 +20,15 @@ struct Settings : Scale
     float amount = 100, speed = 35, curve = 0, separation = 55, transient = 70, phase = 20;
     float preserve = 100, formantShift = 0, low = 48, high = 72, lowMorph = 0, highMorph = 0;
     float lowFade = 4, highFade = 4;
+    float inertia = 50, pitchShift = 0;
     float mix = 100, output = 0;
     bool bypass = false;
+};
+
+struct PitchController
+{
+    float position = 0, velocity = 0, integral = 0;
+    float advance (float goal, float duration, float inertia);
 };
 
 class Engine
@@ -34,9 +41,10 @@ public:
     void process (juce::AudioBuffer<float>&, const Settings&);
     static float morph (float midi, const Settings&);
     std::atomic<float> detected {0}, correction {0}, guard {0};
+    std::atomic<unsigned> frames {0};
     std::atomic<int> target {-1}, traceHead {0};
     std::array<std::atomic<float>,120> trace {};
-    Engine() { for (auto& point : trace) point = -999; }
+    Engine() { for (auto& point : trace) point = -9999; }
 private:
     using Complex = std::complex<float>;
     static constexpr int chunk = 512;
@@ -54,6 +62,7 @@ private:
     Tracker tracker;
     kuo::VelvetStage detector;
     juce::SmoothedValue<float> wet, gain;
+    PitchController controller;
     float targetAge = 0;
     float rate = 48000, delta = 0, rotation = 0, protection = 0;
     int n = 0, hop = 0, pos = 0, remaining = 0, onsetAge = 0, locked = -1;

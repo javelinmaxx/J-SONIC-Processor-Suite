@@ -37,10 +37,9 @@ int nearestNote (float x)
 
 juce::Rectangle<int> knobCell (int index, int y)
 {
-    constexpr int columns = 7;
-    const int col = index % columns;
-    const int start = 624*col/columns;
-    return {24+start,y+(index < 7 ? 0 : 130),624*(col+1)/columns-start,78};
+    const int cols = index >= 12 ? 3 : 4;
+    const int col = index%4;
+    return {24+322*((index/4)%2)+302*col/cols,y+(index < 8 ? 0 : 130),302/cols,78};
 }
 
 struct Control { const char* id; const char* label; const char* suffix; const char* hint; };
@@ -48,6 +47,7 @@ constexpr Control controls[] {
     {"amount","TUNE"," %","Sets how far voiced notes move toward the active scale."},
     {"speed","RETUNE"," ms","Sets how quickly pitch correction follows a new target."},
     {"curve","CURVE"," %","Turn left for immediate correction or right for a gentle onset at each new target."},
+    {"inertia","INERTIA"," %","Lower damping allows pitch overshoot while higher damping eases into the note."},
     {"separation","HARMONICS"," %","Raise selectivity to tune only narrower, more persistent spectrogram trails and leave noise untouched."},
     {"transient","TRANSIENT"," %","Reduces tuning and morphing at detected attacks."},
     {"phase","PHASE"," %","Aligns phase across transient bands using Xuan's timing analysis."},
@@ -56,9 +56,10 @@ constexpr Control controls[] {
     {"lowMorph","LOW MORPH"," st","Shifts the low-register formants below the edge."},
     {"highFade","HIGH FADE"," st","Sets how many semitones above the violet boundary it takes to reach full High Morph."},
     {"highMorph","HIGH MORPH"," st","Shifts the high-register formants above the edge."},
-    {"formantShift","GLOBAL SHIFT"," st","Shifts formants across all registers in addition to both morphs without changing pitch."},
+    {"pitchShift","PITCH"," st","Transposes the corrected harmonics across all registers."},
+    {"formantShift","FORMANT"," st","Shifts formants across all registers in addition to both morphs without changing pitch."},
     {"mix","MIX"," %","Blends the tuned vocal with the latency-aligned input."},
-    {"output","OUTPUT"," dB","Adjusts the final vocal level."}
+
 };
 }
 
@@ -87,7 +88,7 @@ ANGEditor::ANGEditor (ANGProcessor& p) : AudioProcessorEditor (&p), owner (p)
         const auto& spec = controls[i];
         knob.setName (spec.label);
         knob.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-        knob.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 19);
+        knob.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 72, 19);
         knob.setColour (juce::Slider::textBoxTextColourId, ink);
         knob.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
         editorTooltips::setHint (knob,spec.hint);
@@ -143,7 +144,7 @@ void ANGEditor::updateBank()
 {
     const auto current = std::clamp (juce::roundToInt (owner.parameters.getRawParameterValue ("bank")->load()),0,3);
     const auto notes = owner.bankScale (current);
-    const int target = owner.engine.target.load();
+    const int target = staleTicks >= 6 ? -1 : owner.engine.target.load();
     const int low = juce::roundToInt (owner.parameters.getRawParameterValue ("low")->load());
     const int high = juce::roundToInt (owner.parameters.getRawParameterValue ("high")->load());
     const int lowWidth = juce::roundToInt (owner.parameters.getRawParameterValue ("lowFade")->load());
@@ -205,6 +206,7 @@ void ANGEditor::endEdgeDrag()
 {
     if (draggedEdge) draggedEdge->endChangeGesture();
     draggedEdge = nullptr;
+    fadeDirection = 0;
     pendingKey = -1;
 }
 
@@ -216,6 +218,16 @@ void ANGEditor::mouseDown (const juce::MouseEvent& event)
     const int track = edgeTrack (point);
     if (track >= 0)
     {
+        const int edge = track == 0 ? lowEdge : highEdge;
+        const int end = edge+(track == 0 ? -lowFade : highFade);
+        if (std::abs (point.x-edgeX (std::clamp (end,24,96))) < 6
+            && std::abs (point.x-edgeX (edge)) > 3)
+        {
+            fadeDirection = track == 0 ? -1 : 1;
+            draggedEdge = owner.parameters.getParameter (track == 0 ? "lowFade" : "highFade");
+            draggedEdge->beginChangeGesture();
+            return;
+        }
         beginEdgeDrag (track == 0);
         mouseDrag (event);
         return;
@@ -242,7 +254,9 @@ void ANGEditor::mouseDrag (const juce::MouseEvent& event)
     }
     if (!draggedEdge) return;
     const int note = nearestNote (localPoint (event.position).x);
-    const float value = draggedEdge->convertTo0to1 (float (note));
+    const int setting = fadeDirection == 0 ? note
+        : std::clamp (fadeDirection*(note-(fadeDirection < 0 ? lowEdge : highEdge)),1,24);
+    const float value = draggedEdge->convertTo0to1 (float (setting));
     if (std::abs (value-draggedEdge->getValue()) > .0001f)
         draggedEdge->setValueNotifyingHost (value);
     updateBank();
@@ -300,8 +314,23 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
         const float y = trackTop + trackHeight*(low ? .5f : 1.5f);
         g.setColour (juce::Colour (0xffe3ebf2));
         g.fillRect (28.f,y-1,616.f,2.f);
-        g.setColour (low ? bass : treble);
-        g.fillRect (low ? 28.f : x,y-1,low ? x-28 : 644-x,2.f);
+        const auto colour = low ? bass : treble;
+        const int end = edge+(low ? -lowFade : highFade);
+        const float tip = edgeX (std::clamp (end,24,96));
+        if (std::abs (tip-x) > 1)
+        {
+            const float full = end < 24 || end > 96 ? x+float (end-edge)*616/72 : tip;
+            juce::ColourGradient gradient (colour.withAlpha (.12f),x,y,colour,full,y,false);
+            gradient.addColour (.25,colour.withAlpha (.22f));
+            gradient.addColour (.75,colour.withAlpha (.88f));
+            g.setGradientFill (gradient);
+            g.fillRect (low ? 28.f : x,y-3,low ? x-28 : 644-x,6.f);
+            g.setColour (colour);
+            g.fillEllipse (tip-5,y-5,10,10);
+            g.setColour (juce::Colours::white);
+            g.fillEllipse (tip-3,y-3,6,6);
+        }
+        g.setColour (colour);
         g.fillRoundedRectangle (x-6,y-6,12,12,3);
         g.setColour (juce::Colours::white);
         for (float dx : {-2.f,1.f}) g.fillRect (x+dx,y-3,1.f,6.f);
@@ -352,10 +381,36 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
             }
         }
     }
+    // Newest corrected pitch at the bottom, older positions recede upward.
+    for (size_t i = 0; i < trail.size(); ++i)
+    {
+        const float pitch = trail[i];
+        if (pitch < 24 || pitch > 96) continue;
+        const int base = int (pitch);
+        const float x = edgeX (base)+(pitch-float (base))*(edgeX (std::min (96,base+1))-edgeX (base));
+        const float y = 292+float (i)*2;
+        const float alpha = float (i+1)/float (trail.size());
+        const float r = i+1 == trail.size() ? 4.f : 2.f;
+        g.setColour (ink.withAlpha (alpha));
+        g.fillEllipse (x-r-1,y-r-1,2*r+2,2*r+2);
+        g.setColour (mint.withAlpha (alpha));
+        g.fillEllipse (x-r,y-r,2*r,2*r);
+    }
 }
 
 void ANGEditor::timerCallback()
 {
+    const auto frame = owner.engine.frames.load();
+    staleTicks = frame == lastFrame ? std::min (6,staleTicks+1) : 0;
+    lastFrame = frame;
+    const float hz = owner.engine.detected.load();
+    if (staleTicks >= 6 || hz <= 0) trail.fill (0);
+    else
+    {
+        std::move (trail.begin()+1,trail.end(),trail.begin());
+        trail.back() = 69+12*std::log2 (hz/440)+owner.engine.correction.load()*.01f;
+    }
+    repaint (editorScaling::repaintArea (*this,width,height,{20,285,632,56}));
     updateBank();
     repaint (editorScaling::repaintArea (*this,width,height,{18,86,636,84}));
 }
@@ -403,32 +458,32 @@ void ANGEditor::paint (juce::Graphics& g)
     text ("VOCAL TUNER",147,22,190,18,11,slate);
     g.setColour (ink);
     g.fillRoundedRectangle (18,86,636,84,9);
-    const float hz = owner.engine.detected.load();
-    const int note = owner.engine.target.load();
+    const float hz = staleTicks >= 6 ? 0 : owner.engine.detected.load();
+    const int note = hz > 0 ? owner.engine.target.load() : -1;
     text ("INPUT",34,95,108,16,10,mint);
     text ("TARGET",146,95,88,16,10,mint);
     text (hz > 0 ? juce::String (hz,1)+" Hz" : "—",34,111,110,33,19,juce::Colours::white);
     text (note >= 0 ? ANGProcessor::noteName (note) : "—",146,111,70,33,23,juce::Colours::white);
-    text (owner.engine.guard > .25f ? "TRANSIENT" : hz > 0 ? "VOICED" : "LISTENING",34,144,144,16,10,mint);
+    text (hz > 0 && owner.engine.guard > .25f ? "TRANSIENT" : hz > 0 ? "VOICED" : "LISTENING",34,144,144,16,10,mint);
     const float cents = owner.engine.correction.load();
     text ("CORRECTION",232,95,150,16,10,mint);
-    text ((cents > 0 ? "+" : "") + juce::String (juce::roundToInt (cents))+" ct",528,95,106,16,11,mint,juce::Justification::centredRight);
+    text (hz <= 0 ? "—" : (cents > 0 ? "+" : "") + juce::String (juce::roundToInt (cents))+" ct",528,95,106,16,11,mint,juce::Justification::centredRight);
     g.setColour (juce::Colours::white.withAlpha (.14f));
     for (int i = 0; i < 3; ++i) g.drawHorizontalLine (116+20*i,232,634);
     juce::Path path;
     bool drawing = false;
     const int index = owner.engine.traceHead.load();
-    for (int i = 0; i < 120; ++i)
+    for (int i = 0; hz > 0 && i < 120; ++i)
     {
         const float v = owner.engine.trace[size_t ((index+i)%120)];
-        if (v < -900) { drawing = false; continue; }
+        if (v < -9000) { drawing = false; continue; }
         const float x = 232+402*float (i)/119, y = 136-20*std::clamp (v/100,-1.f,1.f);
         if (drawing) path.lineTo (x,y); else path.startNewSubPath (x,y);
         drawing = true;
     }
     g.setColour (mint);
     g.strokePath (path,juce::PathStrokeType (1.6f));
-    for (const auto& rect : {juce::Rectangle<float> (18,180,636,78+keyboardHeight),{18,268+keyboardHeight,636,120},{18,398+keyboardHeight,636,120}})
+    for (const auto& rect : {juce::Rectangle<float> (18,180,636,78+keyboardHeight),{18,268+keyboardHeight,314,120},{340,268+keyboardHeight,314,120},{18,398+keyboardHeight,314,120},{340,398+keyboardHeight,314,120}})
     {
         g.setColour (juce::Colours::white);
         g.fillRoundedRectangle (rect,9);
@@ -437,9 +492,10 @@ void ANGEditor::paint (juce::Graphics& g)
     }
     drawKeyboard (g);
     text ("KEY BANKS",30,181,220,16,10,blue);
-    text ("PITCH & ARTICULATION",30,271+keyboardHeight,300,16,10,blue);
+    text ("SOUND",352,271+keyboardHeight,240,16,10,blue);
+    text ("PITCH",30,271+keyboardHeight,300,16,10,blue);
     text ("FORMANT MORPH",30,401+keyboardHeight,240,16,10,blue);
-    text ("OUTPUT",475,401+keyboardHeight,150,16,10,blue);
+    text ("GLOBAL",352,401+keyboardHeight,150,16,10,blue);
     for (size_t i = 0; i < knobs.size(); ++i)
     {
         auto cell = knobCell (int (i),288+keyboardHeight);

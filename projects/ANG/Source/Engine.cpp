@@ -62,6 +62,23 @@ float Engine::onsetStep (float age, float step, float curve)
     return 1-std::exp (-elapsed);
 }
 
+float PitchController::advance (float goal, float duration, float inertia)
+{
+    // PID on a unit mass in retune-time units. Derivative on measurement
+    // avoids kicks at note changes. Leak the integral to prevent windup.
+    const float damping = std::exp2 ((inertia-50)*.03f);
+    const int steps = std::max (1,int (std::ceil (duration*20)));
+    const float dt = duration/float (steps);
+    for (int i = 0; i < steps; ++i)
+    {
+        const float error = goal-position;
+        integral += dt*(error-3*integral);
+        velocity += dt*(4*error+.2f*integral-4*damping*velocity);
+        position = std::clamp (position+dt*velocity,-12.f,12.f);
+    }
+    return position;
+}
+
 int Engine::prepare (double sampleRate, bool threaded)
 {
     oversampling = std::make_unique<Oversampling> (2,2,Oversampling::filterHalfBandFIREquiripple,true,true);
@@ -79,10 +96,11 @@ int Engine::prepare (double sampleRate, bool threaded)
     detector.setParameters (0, 0, 0, {});
     pos = traceSamples = 0;
     traceHead = 0;
-    for (auto& point : trace) point = -999;
+    for (auto& point : trace) point = -9999;
     onsetAge = n;
     wasOnset = false;
     remaining = hop;
+    controller = {};
     delta = rotation = protection = 0;
     detected = correction = guard = 0;
     target = locked = -1;
@@ -266,16 +284,20 @@ void Engine::frame (int count, const Settings& s)
     const float seconds = float (hop)/rate;
     const float amount = goal >= 0 ? (float (goal)-midi)*s.amount*.01f : 0;
     const float duration = seconds*1000/std::max (1.f,s.speed);
-    delta += (amount-delta)*onsetStep (targetAge,duration,s.curve);
+    const float response = onsetStep (targetAge,duration,s.curve);
+    if (goal < 0) controller = {};
+    else controller.advance (amount,-std::log (std::max (1.e-6f,1-response)),s.inertia);
+    delta = hz > 0 ? controller.position+s.pitchShift : 0;
     targetAge = std::min (16.f,targetAge+duration);
-    if (goal < 0) delta = rotation = 0;
+    if (hz <= 0) rotation = 0;
     correction = delta*100;
+    ++frames;
     traceSamples += hop;
     if (traceSamples >= int (rate/30))
     {
         traceSamples -= int (rate/30);
         const int head = traceHead.load();
-        trace[size_t (head)] = hz > 0 ? delta*100 : -999;
+        trace[size_t (head)] = hz > 0 ? delta*100 : -9999;
         traceHead = (head+1)%int (trace.size());
     }
     const float ratio = std::exp2 (delta/12);

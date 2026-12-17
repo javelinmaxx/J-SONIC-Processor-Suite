@@ -8,7 +8,9 @@ ANG tunes one vocal melody in real time. Insert it on a mono or stereo voice tra
 
 Start with **Utility → Chromatic Start**. Tune sets the strength of correction. Retune sets how quickly the note moves toward the target. Try 60–120 ms for exposed vocals and 5–20 ms for tighter tuning. The display shows the detected frequency, target note and four seconds of correction history. Positive cents raise the pitch. The graph spans ±100 cents and the readout shows the full value. Middle C is labeled C3.
 
-**Curve** shapes the start of each correction when ANG acquires a new target. Turn left toward −100% for a quicker catch or right toward +100% for a softer glide. Zero keeps the original exponential response. Retune controls the time scale and Tune controls the final pitch.
+**Curve** shapes the start of each correction when ANG acquires a new target. Turn left toward −100% for a quicker catch or right toward +100% for a softer glide. Zero advances the controller at a uniform rate. Retune controls the time scale and Tune controls the final pitch.
+
+**Inertia** changes the damping of the PID pitch controller. Low values allow the pitch to overshoot and settle back. At 50% the response is close to critical damping. Higher values approach the target more gradually. The mint trail on the piano shows the estimated corrected pitch including global transposition, before dry blending and transient protection. The target key remains the selected scale note. The display clears when voicing disappears or the DAW stops sending audio.
 
 ## Key changes
 
@@ -36,15 +38,17 @@ Set the root and scale under each of the four numbered buttons. Edit an inactive
 
 ## Formant morph
 
-**Global Shift** moves the formants of voiced harmonics by up to ±12 semitones across the whole range. Positive values brighten the voice and negative values darken it. The default is zero. Formants controls how much pitch correction moves the envelope, so Global Shift still works with Formants at 100% or Tune at zero.
+**Global → Formant** moves the formants of voiced harmonics by up to ±12 semitones across the whole range. Positive values brighten the voice and negative values darken it. The default is zero. Formants controls how much pitch correction moves the envelope, so the global formant shift still works with Formants at 100% or Tune at zero.
 
-**Low Morph** and **High Morph** add to Global Shift below Low Edge and above High Edge. **Low Fade** and **High Fade** independently set the distance from each boundary to full strength, from 1 to 24 semitones. Both default to 4 st. Each morph reaches half strength halfway through its fade. For example, with High Edge at C4 and High Fade at 12 st, High Morph reaches half strength at F♯4 and full strength at C5. The keyboard shows these transitions in teal and violet even when both amounts are zero. For a subtle effect, start with ±0.5 st. Try **Showcase → Round the Edges** or **Utility → Morph Only**.
+**Low Morph** and **High Morph** add to the global formant shift below Low Edge and above High Edge. **Low Fade** and **High Fade** independently set the distance from each boundary to full strength, from 1 to 24 semitones. Both default to 4 st. Each morph reaches half strength halfway through its fade. For example, with High Edge at C4 and High Fade at 12 st, High Morph reaches half strength at F♯4 and full strength at C5. The keyboard shows these transitions in teal and violet even when both amounts are zero. For a subtle effect, start with ±0.5 st. Try **Showcase → Round the Edges** or **Utility → Morph Only**.
 
-Drag a boundary key horizontally or use the teal **Low Edge** and violet **High Edge** handles below the keys. Click anywhere along either track to jump to a note. A simple key click still edits the scale. Both edges snap to semitones from C0 to C6 (MIDI 24–96) and follow host automation. If the handles meet, each track remains independently draggable. If Low Edge passes High Edge, both morphs apply in the overlap and their semitone shifts add together.
+Drag a boundary key horizontally or use the teal **Low Edge** and violet **High Edge** handles below the keys. The square handles set the boundaries. Drag a round handle to set the span of its gradient, or click the track away from that handle to move the boundary. Use the fade knobs for spans extending beyond the visible keyboard. A simple key click still edits the scale. Both edges snap to semitones from C0 to C6 (MIDI 24–96) and follow host automation. If the handles meet, each track remains independently draggable. If Low Edge passes High Edge, both morphs apply in the overlap and their semitone shifts add together.
 
 Existing presets and saved states store note numbers. Check previously recorded normalized automation after updating because the expanded knob ranges change how those values map to notes.
 
-Mix blends against the time-aligned original. Output adjusts both paths. The bypassed signal keeps the same latency and the detector continues to run.
+## Global
+
+**Pitch** adds up to ±12 semitones to the tuned harmonics, even with Tune at zero. **Formant** shifts the spectral envelope independently. **Mix** blends against the time-aligned original. The old output gain remains available to existing host automation and sessions. The bypassed signal keeps the same latency and the detector continues to run.
 
 ## Signal path and latency
 

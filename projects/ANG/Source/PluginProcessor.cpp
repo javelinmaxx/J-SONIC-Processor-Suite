@@ -61,6 +61,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout ANGProcessor::createParamete
     add ("formantShift", "Global formant shift", -12,12,.1f,0,"st");
     add ("lowFade", "Low morph fade range", 1,24,1,4,"st");
     add ("highFade", "High morph fade range", 1,24,1,4,"st");
+    add ("inertia", "Inertia", 0,100,1,50,"%");
+    add ("pitchShift", "Global pitch shift", -12,12,.01f,0,"st");
     return result;
 }
 ANGProcessor::ANGProcessor()
@@ -71,7 +73,7 @@ ANGProcessor::ANGProcessor()
     size_t i = 0;
     for (const char* id : {"amount","speed","separation","transient","phase","preserve","low","lowMorph",
                           "high","highMorph","mix","output","bank","root1","scale1","root2","scale2",
-                          "root3","scale3","root4","scale4","bypass","curve","formantShift","lowFade","highFade"})
+                          "root3","scale3","root4","scale4","bypass","curve","formantShift","lowFade","highFade","inertia","pitchShift"})
         controls[i++] = parameters.getRawParameterValue (id);
     for (int bank = 0; bank < 4; ++bank)
         for (int degree = 0; degree < 12; ++degree)
@@ -158,6 +160,7 @@ void ANGProcessor::process (juce::AudioBuffer<float>& buffer, bool hostBypass)
     s.mix = read (10); s.output = read (11); s.bypass = hostBypass || read (21) > .5f;
     s.curve = read (22); s.formantShift = read (23);
     s.lowFade = read (24); s.highFade = read (25);
+    s.inertia = read (26); s.pitchShift = read (27);
     engine.setOffline (isNonRealtime());
     engine.process (buffer,s);
 }

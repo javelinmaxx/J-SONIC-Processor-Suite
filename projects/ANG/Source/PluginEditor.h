@@ -38,11 +38,11 @@ private:
     suitePresets::Strip strip {392,232};
     editorTooltips::TitleHint title {JucePlugin_VersionString};
     StageBypassButton bypass;
-    std::array<juce::Slider,14> knobs;
+    std::array<juce::Slider,15> knobs;
     std::array<juce::ComboBox,8> choices;
     std::array<juce::TextButton,4> banks;
     using State = juce::AudioProcessorValueTreeState;
-    std::array<std::unique_ptr<State::SliderAttachment>,14> knobLinks;
+    std::array<std::unique_ptr<State::SliderAttachment>,15> knobLinks;
     std::array<std::unique_ptr<State::ComboBoxAttachment>,8> choiceLinks;
     std::unique_ptr<State::ButtonAttachment> bypassLink;
     editorDimming::Overlay dimmer;
@@ -50,6 +50,10 @@ private:
     void beginEdgeDrag (bool low);
     void endEdgeDrag();
     juce::RangedAudioParameter* draggedEdge = nullptr;
+    unsigned lastFrame = 0;
+    int staleTicks = 0;
+    std::array<float,16> trail {};
+    int fadeDirection = 0;
     int pendingKey = -1;
     int keyAt (juce::Point<float>) const;
     juce::TextButton reset {"RESET"};
