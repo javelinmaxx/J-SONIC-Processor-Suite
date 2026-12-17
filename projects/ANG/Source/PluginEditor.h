@@ -1,0 +1,44 @@
+#pragma once
+#include "PluginProcessor.h"
+#include "../../PresetStrip.h"
+#include "../../EditorDimming.h"
+#include "../../EditorTooltips.h"
+#include "../../PluginGpuRenderer.h"
+#include "../../StagePluginStyle.h"
+
+class ANGEditor final : public juce::AudioProcessorEditor, private juce::Timer
+{
+public:
+    explicit ANGEditor (ANGProcessor&);
+    ~ANGEditor() override { stopTimer(); gpu.detach(); setLookAndFeel (nullptr); }
+    void paint (juce::Graphics&) override;
+    void resized() override;
+private:
+    void timerCallback() override;
+    void updateBank();
+    static constexpr int width = 672, height = 536;
+    ANGProcessor& owner;
+    struct Look final : StageLookAndFeel
+    {
+        juce::Font getComboBoxFont (juce::ComboBox&) override { return juce::FontOptions (12.f); }
+        void positionComboBoxText (juce::ComboBox& box, juce::Label& label) override
+        {
+            label.setBounds (3, 0, box.getWidth()-23, box.getHeight());
+            label.setFont (getComboBoxFont (box));
+        }
+    } look;
+    pluginGpu::Renderer gpu;
+    juce::TooltipWindow tips {this};
+    suitePresets::Strip strip {392,232};
+    editorTooltips::TitleHint title {JucePlugin_VersionString};
+    StageBypassButton bypass;
+    std::array<juce::Slider,12> knobs;
+    std::array<juce::ComboBox,8> choices;
+    std::array<juce::TextButton,4> banks;
+    using State = juce::AudioProcessorValueTreeState;
+    std::array<std::unique_ptr<State::SliderAttachment>,12> knobLinks;
+    std::array<std::unique_ptr<State::ComboBoxAttachment>,8> choiceLinks;
+    std::unique_ptr<State::ButtonAttachment> bypassLink;
+    editorDimming::Overlay dimmer;
+    int selected = -1;
+};

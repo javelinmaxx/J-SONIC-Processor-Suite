@@ -1,16 +1,18 @@
 # Multi-Compressor
 
-Ten J-SONIC audio plugins and instruments for synthesis, dynamics, de-essing, stereo width, overdrive,
-transformer coloration, phase alignment, and adaptive reverb/delay. Built with JUCE and C++17, with VST3 and Standalone
+Eleven J-SONIC audio plugins and instruments for synthesis, dynamics, de-essing, stereo width, overdrive,
+transformer coloration, phase alignment, vocal tuning, and adaptive reverb/delay. Built with JUCE and C++17, with VST3 and Standalone
 targets on Windows, macOS, and Linux, plus Audio Units on macOS.
 
 **[Download J-Sonic Suite 0.8.1](https://github.com/javelinmaxx/Multi-Compressor/releases/tag/0.8.1)** · macOS Universal (AU + VST3) · Windows x64 (VST3)
+
+**ANG is available from source and is not included in the published 0.8.1 downloads.**
 
 Hover over any plugin's title to see its developer
 (**J-Sonic Team**), release year (**2026**), and version. The shared release
 version is defined in [`projects/PluginVersion.cmake`](projects/PluginVersion.cmake).
 
-The editors use dark satin panels, illuminated knob rings and subtle glows on
+Most editors use dark satin panels, illuminated knob rings and subtle glows on
 selected curves. A **NEW** badge beside the title indicates a newer published
 suite version. Click it to copy the GitHub release link and see a confirmation.
 While an editor is visible, a background check reads the public GitHub releases
@@ -22,7 +24,7 @@ The editors support 50%–120% resizing, one-sentence hover hints, host automati
 and session recall. Each plugin is an independent project under `projects/`;
 the JUCE framework is included in this repository.
 
-All ten editors use JUCE with experimental OpenGL rendering and a software
+All eleven editors use JUCE with experimental OpenGL rendering and a software
 fallback. See [GPU rendering and validation](projects/GPU_RENDERING.md).
 
 [Plugin collection](#plugin-collection) · [Measured examples](#measured-examples) ·
@@ -39,6 +41,7 @@ two starting points. Use the arrows to step through the library. **Save as** wri
 
 | Plugin | Try this in Showcase | Utility patches |
 | --- | --- | --- |
+| ANG | Round the Edges brightens low notes and darkens high notes while retaining the target pitch. | Chromatic Start, Morph Only |
 | Yinyang Compressor | Inside Out Snare blends negative-ratio compression with the dry hit. | Level Starter, Peak Catcher |
 | Shun De-Esser | Pick Tamer detects pick noise at 2.6 kHz and reduces the bite at 4.2 kHz. | Vocal Starter, Gentle Wideband |
 | Kuo Stereo | Floating Center searches either side of zero delay while keeping attacks centered. | Haas Only, Velvet Only |
@@ -64,6 +67,7 @@ slot. Bypass stays local to the instance.
 
 | Plugin | Project / build target | Purpose | Main features |
 | --- | --- | --- | --- |
+| [ANG](projects/ANG/README.md) | `ANG` | Vocal tuning | 4× tuning, harmonic and noise separation, four key banks, formant preservation, register morph |
 | [Yinyang Compressor](projects/YinyangCompressor/README.md) | `YinyangCompressor` | Dynamics | Four compressor models, Yin/Yang operation, external sidechain, waveform history, transformer color |
 | [Shun De-Esser](projects/ShunDeEsser/README.md) | `ShunDeEsser` | Sibilance control | Four attenuation modes, relative detection, separate detector and attenuator tuning, delta audition |
 | [Kuo Stereo](projects/KuoStereo/README.md) | `KuoStereo` | Stereo widening | Adaptive Haas delay, Velvet convolution, spectral transient protection, three-band sound-field meters |
@@ -247,6 +251,17 @@ drive with compression on the generated harmonics. Both modes run at 4×.
 
 [Controls and processing](projects/NianSaturator/README.md)
 
+### ANG
+
+![ANG vocal tuner with four key banks and correction history](docs/ui-refresh/ANG.png)
+
+ANG follows narrow, persistent spectrogram trails to tune the harmonics of a single vocal line.
+Breath and consonant noise stays on a time-aligned dry path. Automate **Key bank** to change
+scales between song sections. The low and high morph controls shift the vocal envelope
+independently at the edges of the singer's range.
+
+[Setup, latency and controls](projects/ANG/README.md) · [Test results](projects/ANG/Tests/REPORT.md)
+
 ### Qin Synth
 
 ![Qin Synth with oscillator waveform and blend pad, filter and envelopes, Play controls, and Drive effects](projects/QinSynth/Previews/qin-synth.png)
@@ -307,7 +322,7 @@ git clone --branch master https://github.com/javelinmaxx/Multi-Compressor.git
 cd Multi-Compressor
 ```
 
-**macOS — build all ten plugins as VST3 and AU:** install full Xcode and CMake,
+**macOS — build all eleven plugins as VST3 and AU:** install full Xcode and CMake,
 then run:
 
 ```bash
@@ -328,7 +343,7 @@ See `./build-macos-all.sh --help` for all options.
 
 **Windows — build VST3:** the
 [All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/Multi-Compressor/actions/workflows/all-plugins-windows.yml)
-builds all ten plugins when the shared version changes on `master` and publishes
+builds all eleven plugins when the shared version changes on `master` and publishes
 the suite ZIP under `dist/windows/<version>/`. You can also
 start the workflow manually. On Windows, run
 [`build-windows-all.ps1`](build-windows-all.ps1) to build the suite with Visual

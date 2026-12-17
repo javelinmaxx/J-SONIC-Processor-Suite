@@ -4,14 +4,14 @@
 
 ## Get the source and build scripts
 
-This repository includes the JUCE framework and ten independent plug-in
+This repository includes the JUCE framework and eleven independent plug-in
 projects: [`projects/YinyangCompressor`](../projects/YinyangCompressor),
 [`projects/ShunDeEsser`](../projects/ShunDeEsser),
 [`projects/KuoStereo`](../projects/KuoStereo),
 [`projects/ZaoDrive`](../projects/ZaoDrive),
 [`projects/RenTransformer`](../projects/RenTransformer), [`projects/KuoVelvet`](../projects/KuoVelvet), and
 [`projects/XuanPhase`](../projects/XuanPhase), plus [`projects/LanReverb`](../projects/LanReverb),
-[`projects/NianSaturator`](../projects/NianSaturator), and [`projects/QinSynth`](../projects/QinSynth). Zao Drive models a common-emitter BJT
+[`projects/NianSaturator`](../projects/NianSaturator), [`projects/ANG`](../projects/ANG), and [`projects/QinSynth`](../projects/QinSynth). Zao Drive models a common-emitter BJT
 amplifier with adjustable bias, a Schottky op-amp feedback clipper, a diode shunt
 clipper, and series-diode crossover distortion with adjustable driver impedance,
 plus an expected-output display
@@ -19,16 +19,16 @@ and Yinyang's optional transformer stage.
 [`Ren Transformer`](../projects/RenTransformer/README.md) isolates Yinyang's transformer
 and output controls, and [`Kuo Velvet`](../projects/KuoVelvet/README.md) isolates
 Kuo Stereo's Velvet widening with spectral transient protection in a compact UI.
-All ten projects share an analog visual style while keeping independent processors and
+All eleven projects share an analog visual style while keeping independent processors and
 build targets. You do not need another JUCE download. All build commands below
 run from the repository root.
 
 Build Shun De-Esser, Kuo Stereo, and Zao Drive with CMake using their
 [SHUN](../projects/ShunDeEsser/README.md), [Kuo](../projects/KuoStereo/README.md), and
 [Zao](../projects/ZaoDrive/README.md)
-instructions. The `build-macos-all.sh` script builds all ten projects as
+instructions. The `build-macos-all.sh` script builds all eleven projects as
 VST3 and AU; the individual platform scripts build Yinyang Compressor. The Windows
-workflow builds a ten-plugin suite ZIP, while the older two-plugin workflow builds
+workflow builds an eleven-plugin suite ZIP, while the older two-plugin workflow builds
 Yinyang Compressor and Shun De-Esser separately.
 
 Download the main development branch with Git:
@@ -117,7 +117,7 @@ choose Visual Studio explicitly.
 
 A push to `master` that changes the version in
 [`projects/PluginVersion.cmake`](../projects/PluginVersion.cmake) triggers a build
-of **all ten plugins**. Each build job restores its compiler object cache into
+of **all eleven plugins**. Each build job restores its compiler object cache into
 `build/windows/.sccache` from GitHub Actions, then saves new cached objects for
 later runs. Unchanged compiler inputs can reuse cached objects across commits.
 Those files stay in the Actions cache, outside Git history.
@@ -164,7 +164,7 @@ Install **CMake 3.22 or newer** compatible with your macOS version. Ensure
 sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
 ```
 
-To build **all ten plugins as both VST3 and AU**, run:
+To build **all eleven plugins as both VST3 and AU**, run:
 
 ```bash
 ./build-macos-all.sh

@@ -88,6 +88,9 @@ jobs:
           - project: NianSaturator
             product: Nian Saturator
             test_option: NIAN_SATURATOR_BUILD_TESTS
+          - project: ANG
+            product: ANG
+            test_option: ANG_BUILD_TESTS
           - project: QinSynth
             product: Qin Synth
             test_option: QIN_SYNTH_BUILD_TESTS
@@ -198,7 +201,7 @@ jobs:
           $products = @(
             'Yinyang Compressor', 'Shun De-Esser', 'Kuo Stereo',
             'Zao Drive', 'Ren Transformer', 'Kuo Velvet',
-            'Xuan Phase', 'Lan Reverb', 'Nian Saturator', 'Qin Synth'
+            'Xuan Phase', 'Lan Reverb', 'Nian Saturator', 'Qin Synth', 'ANG'
           )
           $dist = Join-Path $env:RUNNER_TEMP 'compiled-plugins'
           $bundles = @(Get-ChildItem -LiteralPath $dist -Filter '*.vst3' -Directory)
@@ -242,8 +245,8 @@ jobs:
             const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts,
               { owner, repo, run_id, per_page: 100 });
             const temporary = artifacts.filter(a => /^[A-Za-z]+-Windows-x64-VST3$/.test(a.name));
-            if (temporary.length !== 10) {
-              throw new Error(`Expected 10 temporary plugin artifacts, found ${temporary.length}`);
+            if (temporary.length !== 11) {
+              throw new Error(`Expected 11 temporary plugin artifacts, found ${temporary.length}`);
             }
             for (const artifact of temporary) {
               await github.rest.actions.deleteArtifact({ owner, repo, artifact_id: artifact.id });

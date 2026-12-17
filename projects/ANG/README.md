@@ -1,0 +1,48 @@
+# ANG
+
+ANG tunes one vocal melody in real time. Insert it on a mono or stereo voice track before doubling, delay or reverb. Both stereo channels share a pitch estimate from the mid signal. Chords, multiple singers and vocals panned in opposite polarity can confuse the tracker.
+
+![ANG showing a key change and pitch correction in cents](../../docs/ui-refresh/ANG.png)
+
+## First take
+
+Start with **Utility → Chromatic Start**. Tune sets the strength of correction. Retune sets how quickly the note moves toward the target. Try 60–120 ms for exposed vocals and 5–20 ms for tighter tuning. The display shows the detected frequency, target note and four seconds of correction history. Positive cents raise the pitch. The graph spans ±100 cents and the readout shows the full value. Middle C is labeled C3.
+
+## Key changes
+
+Set the root and scale under each of the four numbered buttons. Edit an inactive bank to prepare the next section without changing the current one. In Logic, select **ANG → Key bank** in track automation. Draw stepped changes at section boundaries or use Touch mode and click the numbered buttons during playback. Switch back to Read to play the changes. All four roots, scales and the active bank are saved in the session. Chromatic allows every note regardless of root.
+
+**Harmony → Modal Turn** sets up D Dorian, G Mixolydian, C major and A harmonic minor in that order. The other scale options are natural minor and major and minor pentatonic.
+
+## Consonants and articulation
+
+- **Harmonics** raises the narrowness and persistence required for a spectral peak to be tuned. Raise it to reduce tuning of breaths and consonants. Lower it if fast runs or vibrato lose tone. Narrow high partials can move, while lower-frequency noise can remain untouched. The mask is an estimate, so a sustained whistle may be treated as tonal.
+- **Transient** uses Kuo's spectral onset detector to reduce pitch and formant changes during attacks.
+- **Phase** uses Xuan's 24-band phase interpolation to align partials near an attack. Set this independently of transient protection.
+- **Formants** controls how much of the original spectral envelope is retained during tuning. At zero the envelope moves with pitch. At 100% ANG estimates and compensates for that movement.
+
+## Register morph
+
+Low Edge and High Edge define the neutral range. Below Low Edge or above High Edge, the corresponding Morph smoothly fades in over seven semitones. A positive value raises the spectral envelope for a brighter sound, and a negative value lowers it for a darker sound. These shifts leave the target note in place. Try **Showcase → Round the Edges** or **Utility → Morph Only**.
+
+Mix blends against the time-aligned original. Output adjusts both paths. The bypassed signal keeps the same latency and the detector continues to run.
+
+## Signal path and latency
+
+The stereo tuning engine runs at **4× the host rate** using two FIR half-band stages. The tracker resamples a filtered mid signal to the 16 kHz input expected by [CREPE Tiny](https://github.com/marl/crepe). A normalized periodicity estimator with parabolic interpolation refines the pitch on each hop. The neural pitch prior helps resolve ambiguous periods. Inference is distributed across incoming samples with no network or Python runtime.
+
+At 48 kHz, ANG analyses an 8,192-sample Hann window at 192 kHz with a 1,024-sample hop. It follows narrow spectrogram peaks over successive frames, allowing one bin of movement per hop. The linked mask controls phase alignment, harmonic translation and envelope shaping. Only the correction signal is downsampled and added to a delayed copy of the original vocal. This keeps unprocessed noise out of the resynthesis path.
+
+At 48 kHz the host is told about **2,109 samples (43.94 ms)** of processing latency, including the rate converters. The DAW can compensate during playback. Live singers will hear the delay if they monitor through the plugin. Use direct monitoring when recording if that is distracting.
+
+## Build and test
+
+From the repository root with the usual JUCE dependencies installed, run
+
+```sh
+cmake -S projects/ANG -B build/ang -DCMAKE_BUILD_TYPE=Release
+cmake --build build/ang --config Release --target ANG_VST3 ANGTests
+ctest --test-dir build/ang -C Release --output-on-failure
+```
+
+On macOS the Audio Unit target is `ANG_AU`. The [tests](Tests/ProcessorTests.cpp) exercise pitch, high harmonics mixed with broadband noise, register morph, formants, attack protection, key switching, state recall, latency and offline rendering. See [model provenance and licensing](Model/README.md).

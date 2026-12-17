@@ -130,6 +130,19 @@ inline std::vector<Sound> factory (const juce::String& type)
         {"Showcase","Mono Mirage",{{"time",160},{"decay",6},{"scatter",88},{"width",0},{"tap",34},{"phase",82},{"diffusion",62},{"highShelfDb",-6},{"shimmer",23},{"wetTame",82},{"mix",30}}},
         {"Utility","Room Send",{{"time",65},{"decay",1.4f},{"predelay",12},{"scatter",100},{"width",110},{"lowShelfDb",-5},{"highShelfDb",-3},{"mix",100}}},
         {"Utility","Dry Slap Starter",{{"time",85},{"decay",0.3f},{"scatter",0},{"diffusion",0},{"phase",0},{"tap",0},{"automatic",0},{"predelay",0},{"width",100},{"mix",14}}}};
+    if (type == "ANGState") return {
+        {"Vocals","Soft Landing",{{"amount",64},{"speed",105},{"transient",92},{"separation",70},{"phase",12}}},
+        {"Vocals","Pop Center",{{"speed",18},{"amount",94},{"separation",55},{"transient",76},{"phase",30}}},
+        {"Vocals","Breath Close",{{"speed",55},{"separation",90},{"transient",95},{"phase",8},{"preserve",100}}},
+        {"Harmony","Minor Hook",{{"root1",9},{"scale1",2},{"speed",11},{"transient",45},{"separation",40}}},
+        {"Harmony","Gospel Lift",{{"scale1",4},{"scale2",4},{"scale3",5},{"scale4",4},{"speed",48},{"highMorph",1}}},
+        {"Harmony","Modal Turn",{{"root1",2},{"scale1",6},{"root2",7},{"scale2",7},{"root3",0},{"scale3",1},{"root4",9},{"scale4",3}}},
+        {"Showcase","Glass Ceiling",{{"speed",4},{"high",67},{"highMorph",4},{"low",51},{"lowMorph",-2},{"separation",35}}},
+        {"Showcase","Round the Edges",{{"low",54},{"lowMorph",2},{"high",68},{"highMorph",-3},{"amount",80},{"speed",60}}},
+        {"Showcase","Step Machine",{{"scale1",5},{"speed",1},{"preserve",15},{"transient",8},{"phase",0},{"separation",12}}},
+        {"Showcase","Attack Focus",{{"speed",26},{"phase",78},{"transient",100},{"separation",68},{"preserve",85}}},
+        {"Utility","Chromatic Start",{{"speed",40},{"phase",0},{"transient",85}}},
+        {"Utility","Morph Only",{{"amount",0},{"phase",0},{"lowMorph",1},{"highMorph",-1}}}};
     return {};
 }
 }
