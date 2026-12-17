@@ -370,12 +370,24 @@ int main (int argc, char** argv)
         if (argc > 1)
         {
             std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditor());
-            const auto click = [&] (float x, float y)
+            const auto mouse = [&] (float x, float y, float endX)
             {
                 const auto pos = juce::Point<float> (x,y) * (float (editor->getWidth())/672.f);
                 const auto now = juce::Time::getCurrentTime();
-                editor->mouseDown ({juce::Desktop::getInstance().getMainMouseSource(),pos,
-                    juce::ModifierKeys::leftButtonModifier,1,0,0,0,0,editor.get(),editor.get(),now,pos,now,1,false});
+                const auto end = juce::Point<float> (endX,y) * (float (editor->getWidth())/672.f);
+                const auto event = [&] (juce::Point<float> at)
+                {
+                    return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(),at,
+                        juce::ModifierKeys::leftButtonModifier,1,0,0,0,0,editor.get(),editor.get(),now,pos,now,1,at != pos);
+                };
+                editor->mouseDown (event (pos));
+                if (end != pos) editor->mouseDrag (event (end));
+                editor->mouseUp (event (end));
+            };
+            const auto click = [&] (float x, float y) { mouse (x,y,x); };
+            const auto edge = [&] (const char* id)
+            {
+                return juce::roundToInt (p.parameters.getRawParameterValue (id)->load());
             };
             const int height = editor->getHeight();
             editor->setSize (336,height/2);
@@ -412,6 +424,22 @@ int main (int argc, char** argv)
             image = refresh();
             require (bass != image.getPixelAt (152,327) && treble != image.getPixelAt (548,327),
                      "Both morph ranges must follow automated edges");
+            const auto edits = p.bankScale (1).edits;
+            editor->setSize (336,height/2);
+            mouse (65,350,446);
+            require (edge ("low")==72 && edge ("high")==96,"Low handle above middle C");
+            mouse (644,366,446);
+            require (edge ("low")==72 && edge ("high")==72,"Shared boundary");
+            editor->setSize (806,height*6/5);
+            mouse (446,366,145);
+            require (edge ("low")==72 && edge ("high")==37,"High handle below middle C on a black key");
+            mouse (446,330,660);
+            mouse (145,300,10);
+            require (edge ("low")==96 && edge ("high")==24 && edits==p.bankScale (1).edits,
+                     "Direct piano drags must clamp at either end without editing the scale");
+            click (35,330);
+            require (edits!=p.bankScale (1).edits,"Boundary key click must still edit the scale");
+            editor->setSize (672,height);
             set (p,"bank",0);
             image = refresh();
             require (image.getPixelAt (35,300)==root && image.getPixelAt (64,278)==allowed,

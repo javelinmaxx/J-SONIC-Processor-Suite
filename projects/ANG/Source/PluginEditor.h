@@ -10,16 +10,18 @@ class ANGEditor final : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
     explicit ANGEditor (ANGProcessor&);
-    ~ANGEditor() override { stopTimer(); gpu.detach(); setLookAndFeel (nullptr); }
+    ~ANGEditor() override { stopTimer(); endEdgeDrag(); gpu.detach(); setLookAndFeel (nullptr); }
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
     void mouseMove (const juce::MouseEvent&) override;
 private:
     void timerCallback() override;
     void updateBank();
     void drawKeyboard (juce::Graphics&);
-    static constexpr int keyboardHeight = 114;
+    static constexpr int keyboardHeight = 138;
     static constexpr int width = 672, height = 536 + keyboardHeight;
     ANGProcessor& owner;
     struct Look final : StageLookAndFeel
@@ -44,6 +46,11 @@ private:
     std::array<std::unique_ptr<State::ComboBoxAttachment>,8> choiceLinks;
     std::unique_ptr<State::ButtonAttachment> bypassLink;
     editorDimming::Overlay dimmer;
+    juce::Point<float> localPoint (juce::Point<float>) const;
+    void beginEdgeDrag (bool low);
+    void endEdgeDrag();
+    juce::RangedAudioParameter* draggedEdge = nullptr;
+    int pendingKey = -1;
     int keyAt (juce::Point<float>) const;
     juce::TextButton reset {"RESET"};
     ang::Scale map;

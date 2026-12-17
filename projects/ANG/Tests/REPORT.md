@@ -31,6 +31,8 @@ At one tenth of a retune time, the first step closes 17.7% of the pitch gap at �
 
 The morph test checks zero, half and full depth at zero, two and four semitones from both edges. Synthetic vowels exercise ±4 st of Global Shift inside the neutral range with pitch correction disabled and formant preservation at 100%. A further test combines +4 st of Low Morph with −4 st of Global Shift and checks that the 2,112 Hz partial returns to its original amplitude within 0.00001.
 
+The editor test drags both handles at 50% and 120% zoom, moves them to a shared pitch, crosses them onto an accidental and drags the boundary keys beyond the keyboard limits. It verifies that drags leave scale rules intact and a click on a boundary key still changes the scale.
+
 ## Worker and audio timing
 
 The two-worker tracker and synchronous tracker agreed within 0.001 Hz and 0.00001 confidence on a 225 Hz tone. Offline rendering gave identical samples whether the host switched to offline before or after preparation. With a left-only input the right channel stayed below 0.000001 peak.

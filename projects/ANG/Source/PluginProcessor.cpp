@@ -34,9 +34,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout ANGProcessor::createParamete
     add ("transient", "Transient protection", 0,100,.1f,70,"%");
     add ("phase", "Phase alignment", 0,100,.1f,20,"%");
     add ("preserve", "Preserve formants", 0,100,.1f,100,"%");
-    add ("low", "Low boundary", 28,60,1,48,"");
+    add ("low", "Low boundary", 24,96,1,48,"");
     add ("lowMorph", "Low morph", -6,6,.1f,0,"st");
-    add ("high", "High boundary", 60,96,1,72,"");
+    add ("high", "High boundary", 24,96,1,72,"");
     add ("highMorph", "High morph", -6,6,.1f,0,"st");
     add ("mix", "Mix", 0,100,.1f,100,"%");
     add ("output", "Output", -18,12,.1f,0,"dB");

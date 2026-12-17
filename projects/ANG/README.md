@@ -40,6 +40,10 @@ Set the root and scale under each of the four numbered buttons. Edit an inactive
 
 **Low Morph** and **High Morph** add to Global Shift below Low Edge and above High Edge. Each fades in smoothly from zero at its edge to half strength two semitones away and full strength four semitones away. The keyboard shows these transitions in teal and violet even when both amounts are zero. For a subtle effect, start with ±0.5 st. Try **Showcase → Round the Edges** or **Utility → Morph Only**.
 
+Drag a boundary key horizontally or use the teal **Low Edge** and violet **High Edge** handles below the keys. Click anywhere along either track to jump to a note. A simple key click still edits the scale. Both edges snap to semitones from C0 to C6 (MIDI 24–96) and follow the matching knobs and host automation. If the handles meet, each track remains independently draggable. If Low Edge passes High Edge, both morphs apply in the overlap and their semitone shifts add together.
+
+Existing presets and saved states store note numbers. Check previously recorded normalized automation after updating because the expanded knob ranges change how those values map to notes.
+
 Mix blends against the time-aligned original. Output adjusts both paths. The bypassed signal keeps the same latency and the detector continues to run.
 
 ## Signal path and latency

@@ -15,6 +15,26 @@ juce::Rectangle<float> pianoKey (int note)
     return {centre-w*.5f,285,w,black ? 32.f : 56.f};
 }
 
+// Separate tracks keep both handles accessible even when the edges coincide.
+constexpr float trackTop = 342, trackHeight = 16;
+int edgeTrack (juce::Point<float> point)
+{
+    if (!juce::Rectangle<float> (24,trackTop,628,2*trackHeight).contains (point)) return -1;
+    return int ((point.y-trackTop)/trackHeight);
+}
+
+float edgeX (int note)
+{
+    return note == 96 ? 644.f : pianoKey (note).getCentreX();
+}
+
+int nearestNote (float x)
+{
+    for (int note = 24; note < 96; ++note)
+        if (x < .5f*(edgeX (note)+edgeX (note+1))) return note;
+    return 96;
+}
+
 juce::Rectangle<int> knobCell (int index, int y)
 {
     constexpr int columns = 7;
@@ -32,9 +52,9 @@ constexpr Control controls[] {
     {"transient","TRANSIENT"," %","Reduces tuning and morphing at detected attacks."},
     {"phase","PHASE"," %","Aligns phase across transient bands using Xuan's timing analysis."},
     {"preserve","FORMANTS"," %","Keeps the vocal envelope at its original frequencies when pitch changes."},
-    {"low","LOW EDGE","","Sets the note below which the low morph fades in."},
+    {"low","LOW EDGE","","Drag the teal handle under the keyboard to set where Low Morph fades in."},
     {"lowMorph","LOW MORPH"," st","Shifts the low-register formants over four semitones below the edge."},
-    {"high","HIGH EDGE","","Sets the note above which the high morph fades in."},
+    {"high","HIGH EDGE","","Drag the violet handle under the keyboard to set where High Morph fades in."},
     {"highMorph","HIGH MORPH"," st","Shifts the high-register formants over four semitones above the edge."},
     {"formantShift","GLOBAL SHIFT"," st","Shifts formants across all registers in addition to both morphs without changing pitch."},
     {"mix","MIX"," %","Blends the tuned vocal with the latency-aligned input."},
@@ -142,12 +162,16 @@ void ANGEditor::updateBank()
     targetNote = target;
     for (size_t i = 0; i < banks.size(); ++i)
         banks[i].setToggleState (int (i)==selected,juce::dontSendNotification);
-    repaint (editorScaling::repaintArea (*this,width,height,{28,251,616,keyboardHeight}));
+    repaint (editorScaling::repaintArea (*this,width,height,{20,251,632,keyboardHeight}));
+}
+
+juce::Point<float> ANGEditor::localPoint (juce::Point<float> point) const
+{
+    return point.transformedBy (editorScaling::transform (*this,width,height).inverted());
 }
 
 int ANGEditor::keyAt (juce::Point<float> point) const
 {
-    point = point.transformedBy (editorScaling::transform (*this,width,height).inverted());
     if (!juce::Rectangle<float> (28,272,616,69).contains (point)) return -1;
     // The marker row targets the nearest key centre. Accidentals take
     // precedence over the wider natural keys where their faces overlap.
@@ -164,17 +188,73 @@ int ANGEditor::keyAt (juce::Point<float> point) const
 
 void ANGEditor::mouseMove (const juce::MouseEvent& event)
 {
-    setMouseCursor (keyAt (event.position) >= 0 ? juce::MouseCursor::PointingHandCursor
-                                               : juce::MouseCursor::NormalCursor);
+    const auto point = localPoint (event.position);
+    const int note = keyAt (point);
+    const bool edge = edgeTrack (point) >= 0 || note == lowEdge || note == highEdge;
+    setMouseCursor (edge ? juce::MouseCursor::LeftRightResizeCursor
+                         : note >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+}
+
+void ANGEditor::beginEdgeDrag (bool low)
+{
+    draggedEdge = owner.parameters.getParameter (low ? "low" : "high");
+    draggedEdge->beginChangeGesture();
+    setMouseCursor (juce::MouseCursor::LeftRightResizeCursor);
+}
+
+void ANGEditor::endEdgeDrag()
+{
+    if (draggedEdge) draggedEdge->endChangeGesture();
+    draggedEdge = nullptr;
+    pendingKey = -1;
 }
 
 void ANGEditor::mouseDown (const juce::MouseEvent& event)
 {
-    const int note = keyAt (event.position);
-    if (note < 0 || !event.mods.isLeftButtonDown()) return;
+    if (!event.mods.isLeftButtonDown()) return;
     updateBank();
+    const auto point = localPoint (event.position);
+    const int track = edgeTrack (point);
+    if (track >= 0)
+    {
+        beginEdgeDrag (track == 0);
+        mouseDrag (event);
+        return;
+    }
+    const int note = keyAt (point);
+    if (note < 0) return;
+    // A click still edits the scale. Only a drag moves the boundary.
+    if (note == lowEdge || note == highEdge)
+    {
+        pendingKey = note;
+        return;
+    }
     owner.cycleNote (selected,note);
     updateBank();
+}
+
+void ANGEditor::mouseDrag (const juce::MouseEvent& event)
+{
+    if (pendingKey >= 0 && std::abs (event.getDistanceFromDragStartX()) >= 3)
+    {
+        const bool low = lowEdge == highEdge ? event.getDistanceFromDragStartX() < 0 : pendingKey == lowEdge;
+        pendingKey = -1;
+        beginEdgeDrag (low);
+    }
+    if (!draggedEdge) return;
+    const int note = nearestNote (localPoint (event.position).x);
+    const float value = draggedEdge->convertTo0to1 (float (note));
+    if (std::abs (value-draggedEdge->getValue()) > .0001f)
+        draggedEdge->setValueNotifyingHost (value);
+    updateBank();
+}
+
+void ANGEditor::mouseUp (const juce::MouseEvent& event)
+{
+    if (pendingKey >= 0) owner.cycleNote (selected,pendingKey);
+    endEdgeDrag();
+    updateBank();
+    mouseMove (event);
 }
 
 void ANGEditor::drawKeyboard (juce::Graphics& g)
@@ -207,18 +287,27 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
     ang::Settings range;
     range.low = float (lowEdge);
     range.high = float (highEdge);
-    range.lowMorph = range.highMorph = 1;
+    range.lowMorph = 1;
+    auto upper = range;
+    upper.lowMorph = 0;
+    upper.highMorph = 1;
     const juce::Colour bass (0xff087f93), treble (0xff774bc3);
     for (bool low : {true,false})
     {
         const int edge = low ? lowEdge : highEdge;
-        const float x = std::min (643.f,pianoKey (edge).getCentreX());
+        const float x = edgeX (edge);
+        const float y = trackTop + trackHeight*(low ? .5f : 1.5f);
+        g.setColour (juce::Colour (0xffe3ebf2));
+        g.fillRect (28.f,y-1,616.f,2.f);
         g.setColour (low ? bass : treble);
-        g.fillRect (low ? 28.f : x,344.f,low ? x-28 : 644-x,2.f);
-        g.fillRect (x-1,342.f,2.f,7.f);
+        g.fillRect (low ? 28.f : x,y-1,low ? x-28 : 644-x,2.f);
+        g.fillRoundedRectangle (x-6,y-6,12,12,3);
+        g.setColour (juce::Colours::white);
+        for (float dx : {-2.f,1.f}) g.fillRect (x+dx,y-3,1.f,6.f);
+        g.setColour (low ? bass : treble);
         g.setFont (juce::FontOptions (10.f).withStyle ("bold"));
         g.drawText ((low ? "LOW MORPH  <  " : "HIGH MORPH  >  ")+ANGProcessor::noteName (edge),
-                    28,348,616,15,low ? juce::Justification::centredLeft : juce::Justification::centredRight);
+                    28,373,616,15,low ? juce::Justification::centredLeft : juce::Justification::centredRight);
     }
     // Six octaves cover the detector range. Draw accidentals last so they
     // overlap the natural keys, keeping both rows of note markers aligned.
@@ -248,8 +337,10 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
                 g.fillRoundedRectangle (centre-2.5f,276,5,5,1.5f);
             }
             const auto face = black ? ink : juce::Colour (0xfff7faff);
-            const auto shade = note < lowEdge ? bass : treble;
-            const float depth = ang::Engine::morph (float (note),range);
+            const float lo = ang::Engine::morph (float (note),range);
+            const float hi = ang::Engine::morph (float (note),upper);
+            const float depth = std::max (lo,hi);
+            const auto shade = bass.interpolatedWith (treble,hi/std::max (.001f,lo+hi));
             g.setColour (active ? targetGreen : tonic ? blue : face.interpolatedWith (shade,depth*(black ? .6f : .32f)));
             g.fillRoundedRectangle (key,1.5f);
             if (note%12 == 0)
