@@ -214,6 +214,31 @@ int main (int argc, char** argv)
             stream.setPosition (0);
             stream.truncate();
             require (juce::PNGImageFormat().writeImageToStream (image,stream),"PNG export");
+            // The preceding render ends on G# major with A#2 as the target.
+            const juce::Colour root (0xff136ac3), allowed (0xff9ecfff), target (0xff46dbbf);
+            require (image.getPixelAt (101,300)==root && image.getPixelAt (321,300)==target,
+                     "Keyboard must show accidental roots and the current pitch target");
+            const auto refresh = [&]
+            {
+                for (int i = 0; i < 6; ++i)
+                {
+                    juce::Thread::sleep (20);
+                    juce::Timer::callPendingTimersSynchronously();
+                }
+                return editor->createComponentSnapshot (editor->getLocalBounds());
+            };
+            set (p,"bank",0);
+            image = refresh();
+            require (image.getPixelAt (35,300)==root && image.getPixelAt (64,278)==allowed,
+                     "Keyboard must follow automated bank changes");
+            set (p,"scale1",2);
+            image = refresh();
+            require (image.getPixelAt (64,278)!=allowed && image.getPixelAt (57,278)==allowed,
+                     "Switching C chromatic to C minor must exclude E and include Eb");
+            set (p,"root1",2);
+            image = refresh();
+            require (image.getPixelAt (50,300)==root && image.getPixelAt (35,300)!=root,
+                     "Changing the active root must move the tonic highlight");
         }
         verifyParameterRetention<ANGProcessor>();
         require (!streamStability::run<ANGProcessor>() && !streamStability::run<ANGProcessor>(true),"Stream stability");

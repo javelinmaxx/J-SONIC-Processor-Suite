@@ -101,11 +101,77 @@ ANGEditor::ANGEditor (ANGProcessor& p) : AudioProcessorEditor (&p), owner (p)
 
 void ANGEditor::updateBank()
 {
-    const auto current = juce::roundToInt (owner.parameters.getRawParameterValue ("bank")->load());
-    if (current == selected) return;
+    const auto current = std::clamp (juce::roundToInt (owner.parameters.getRawParameterValue ("bank")->load()),0,3);
+    const auto number = juce::String (current+1);
+    const auto read = [&] (const char* id)
+    {
+        return juce::roundToInt (owner.parameters.getRawParameterValue (id+number)->load());
+    };
+    const int tonic = read ("root"), mode = read ("scale"), target = owner.engine.target.load();
+    if (current == selected && tonic == root && mode == scaleIndex && target == targetNote) return;
     selected = current;
+    root = tonic;
+    scaleIndex = mode;
+    targetNote = target;
     for (size_t i = 0; i < banks.size(); ++i)
         banks[i].setToggleState (int (i)==selected,juce::dontSendNotification);
+    repaint (editorScaling::repaintArea (*this,width,height,{28,251,616,keyboardHeight}));
+}
+
+void ANGEditor::drawKeyboard (juce::Graphics& g)
+{
+    const auto names = ANGProcessor::roots();
+    const auto scales = ANGProcessor::scales();
+    g.setColour (ink);
+    g.setFont (juce::FontOptions (12.f).withStyle ("bold"));
+    g.drawText (names[root]+"  "+scales[scaleIndex],28,252,230,18,juce::Justification::centredLeft);
+    const auto guide = [&] (int x, juce::Colour colour, const char* label)
+    {
+        g.setColour (colour);
+        g.fillRoundedRectangle (float (x),257,8,8,2);
+        g.setColour (slate);
+        g.setFont (juce::FontOptions (10.f).withStyle ("bold"));
+        g.drawText (label,x+13,252,67,18,juce::Justification::centredLeft);
+    };
+    const juce::Colour scaleBlue (0xff9ecfff), targetGreen (0xff46dbbf);
+    guide (436,blue,"ROOT");
+    guide (500,scaleBlue,"IN SCALE");
+    guide (578,targetGreen,"TARGET");
+
+    constexpr float keyWidth = 616.f/42;
+    g.setColour (ink);
+    g.fillRoundedRectangle (28,272,616,70,4);
+    // Six octaves cover the detector range. Draw accidentals last so they
+    // overlap the natural keys, keeping both rows of note markers aligned.
+    for (const bool black : {false,true})
+    {
+        int whiteIndex = 0;
+        for (int note = 24; note < 96; ++note)
+        {
+            const bool accidental = juce::MidiMessage::isMidiNoteBlack (note);
+            const float centre = 28+(float (whiteIndex)+(accidental ? 0.f : .5f))*keyWidth;
+            if (!accidental) ++whiteIndex;
+            if (accidental != black) continue;
+
+            const bool tonic = note%12 == root;
+            const bool allowed = ang::Engine::nearest (float (note),root,scaleIndex) == note;
+            const bool active = note == targetNote && allowed;
+            g.setColour (tonic ? blue : allowed ? scaleBlue : slate);
+            g.fillRoundedRectangle (centre-2.5f,276,5,5,1.5f);
+
+            const float w = black ? 8.8f : keyWidth-1;
+            juce::Rectangle<float> key (centre-w*.5f,285,w,black ? 32.f : 56.f);
+            const auto face = black ? ink : juce::Colour (0xfff7faff);
+            g.setColour (active ? targetGreen : tonic ? blue : face);
+            g.fillRoundedRectangle (key,1.5f);
+            if (note%12 == 0)
+            {
+                g.setColour (tonic && !active ? juce::Colours::white : ink);
+                g.setFont (juce::FontOptions (9.f));
+                g.drawText (ANGProcessor::noteName (note),key.removeFromBottom (15),juce::Justification::centred);
+            }
+        }
+    }
 }
 
 void ANGEditor::timerCallback()
@@ -133,7 +199,7 @@ void ANGEditor::resized()
         place (choices[size_t (2*i+1)],x+50,224,98,24);
     }
     for (int i = 0; i < 12; ++i)
-        place (knobs[size_t (i)],24+104*(i%6),305+130*(i/6),104,78);
+        place (knobs[size_t (i)],24+104*(i%6),305+keyboardHeight+130*(i/6),104,78);
 }
 
 void ANGEditor::paint (juce::Graphics& g)
@@ -177,17 +243,18 @@ void ANGEditor::paint (juce::Graphics& g)
     }
     g.setColour (mint);
     g.strokePath (path,juce::PathStrokeType (1.6f));
-    for (const auto& rect : {juce::Rectangle<float> (18,180,636,78),{18,268,636,120},{18,398,636,120}})
+    for (const auto& rect : {juce::Rectangle<float> (18,180,636,78+keyboardHeight),{18,268+keyboardHeight,636,120},{18,398+keyboardHeight,636,120}})
     {
         g.setColour (juce::Colours::white);
         g.fillRoundedRectangle (rect,9);
         g.setColour (juce::Colour (0xffcedae6));
         g.drawRoundedRectangle (rect,9,1);
     }
+    drawKeyboard (g);
     text ("KEY BANKS",30,181,220,16,10,blue);
-    text ("PITCH & ARTICULATION",30,271,300,16,10,blue);
-    text ("REGISTER MORPH",30,401,240,16,10,blue);
-    text ("OUTPUT",445,401,150,16,10,blue);
+    text ("PITCH & ARTICULATION",30,271+keyboardHeight,300,16,10,blue);
+    text ("REGISTER MORPH",30,401+keyboardHeight,240,16,10,blue);
+    text ("OUTPUT",445,401+keyboardHeight,150,16,10,blue);
     for (int i = 0; i < 12; ++i)
-        text (controls[i].label,24+104*(i%6),288+130*(i/6),104,15,10,slate,juce::Justification::centred);
+        text (controls[i].label,24+104*(i%6),288+keyboardHeight+130*(i/6),104,15,10,slate,juce::Justification::centred);
 }

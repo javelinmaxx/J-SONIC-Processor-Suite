@@ -16,7 +16,9 @@ public:
 private:
     void timerCallback() override;
     void updateBank();
-    static constexpr int width = 672, height = 536;
+    void drawKeyboard (juce::Graphics&);
+    static constexpr int keyboardHeight = 94;
+    static constexpr int width = 672, height = 536 + keyboardHeight;
     ANGProcessor& owner;
     struct Look final : StageLookAndFeel
     {
@@ -40,5 +42,5 @@ private:
     std::array<std::unique_ptr<State::ComboBoxAttachment>,8> choiceLinks;
     std::unique_ptr<State::ButtonAttachment> bypassLink;
     editorDimming::Overlay dimmer;
-    int selected = -1;
+    int selected = -1, root = -1, scaleIndex = -1, targetNote = -1;
 };
