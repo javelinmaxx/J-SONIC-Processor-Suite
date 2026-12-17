@@ -12,20 +12,39 @@ float fade (float x)
 }
 }
 
-int Engine::nearest (float note, int key, int scale)
+Rule Scale::rule (int note) const
 {
     static constexpr int masks[] {
         0xfff, 0xab5, 0x5ad, 0x9ad, 0x295, 0x4a9, 0x6ad, 0x6b5
     };
-    float distance = 1000;
-    int result = 0;
-    for (int k = int (note)-6; k <= int (note)+6; ++k)
+    const auto index = degree (note);
+    if (edits[index] != Rule::inherit) return edits[index];
+    return (masks[std::clamp (scale,0,7)] & (1 << index)) ? Rule::on : Rule::off;
+}
+
+int Scale::nearest (float midi, int previous) const
+{
+    const int input = int (std::floor (midi+.5f));
+    const auto mode = rule (input);
+    if (mode == Rule::down || mode == Rule::up)
     {
-        const int degree = ((k-key)%12 + 12)%12;
-        const float d = std::abs (float (k)-note);
-        if (d < distance && (masks[std::clamp (scale,0,7)] & (1 << degree)))
-        { result = k; distance = d; }
+        const int direction = mode == Rule::down ? -1 : 1;
+        for (int i = 1; i <= 12; ++i)
+            if (rule (input+direction*i) == Rule::on) return input+direction*i;
+        return -1;
     }
+
+    // Ordinary excluded notes snap to the closest allowed pitch. Keep the
+    // previous note near a tie, but never override a directional rule.
+    float distance = 1000;
+    int result = -1;
+    for (int k = input-6; k <= input+6; ++k)
+    {
+        const float d = std::abs (float (k)-midi);
+        if (d < distance && rule (k) == Rule::on) { result = k; distance = d; }
+    }
+    if (previous >= 0 && rule (previous) == Rule::on
+        && std::abs (midi-float (previous)) <= distance+.12f) return previous;
     return result;
 }
 
@@ -231,14 +250,12 @@ void Engine::frame (int count, const Settings& s)
     const float hz = tracker.estimate();
     const float midi = hz > 0 ? 69 + 12*std::log2 (hz/440) : 0;
     detected = hz;
-    int goal = nearest (midi, s.key, s.scale);
-    if (locked >= 0 && nearest (float (locked),s.key,s.scale) == locked
-        && std::abs (midi-float (locked)) <= std::abs (midi-float (goal))+.12f) goal = locked;
-    target = locked = hz > 0 ? goal : -1;
+    const int goal = hz > 0 ? s.nearest (midi,locked) : -1;
+    target = locked = goal;
     const float seconds = float (hop)/rate;
-    const float amount = hz > 0 ? (float (goal)-midi)*s.amount*.01f : 0;
+    const float amount = goal >= 0 ? (float (goal)-midi)*s.amount*.01f : 0;
     delta += (amount-delta)*(1-std::exp (-seconds*1000/std::max (1.f,s.speed)));
-    if (hz <= 0) delta = rotation = 0;
+    if (goal < 0) delta = rotation = 0;
     correction = delta*100;
     traceSamples += hop;
     if (traceSamples >= int (rate/30))

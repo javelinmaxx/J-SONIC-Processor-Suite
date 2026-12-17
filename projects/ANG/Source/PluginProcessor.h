@@ -30,12 +30,16 @@ public:
     void setStateInformation (const void*, int) override;
     juce::AudioProcessorValueTreeState parameters;
     ang::Engine engine;
+    ang::Scale bankScale (int bank) const;
+    void cycleNote (int bank, int note);
+    void resetNotes (int bank);
     static juce::StringArray roots();
     static juce::StringArray scales();
     static juce::String noteName (int midi);
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     void process (juce::AudioBuffer<float>&, bool hostBypass);
+    std::array<std::array<juce::AudioParameterChoice*,12>,4> noteRules {};
     std::array<std::atomic<float>*, 22> controls {};
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ANGProcessor)
 };

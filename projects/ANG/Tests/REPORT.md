@@ -20,3 +20,7 @@ Input amplitudes were 0.25 and 0.025 for the fundamental and 40th partial. The r
 - On a 140-sample synthetic strike over a vowel, full protection reduced summed absolute error against the delayed input from 22.81 to 0.016 with Phase off. Turning Phase on produced an independent change in the attack.
 - Bypass placed an impulse exactly at sample 2,109. Real-time and offline stability tests passed at 44.1, 48 and 96 kHz, including variable blocks, overload, non-finite samples, recovery, state and all 12 factory sounds.
 - Linux VST3 and Standalone builds succeeded. Software and OpenGL editor smoke tests passed on a virtual display at 50% and 120%. macOS AU, Logic and Windows validation remain untested.
+
+## Custom scales
+
+The processor tests cover the four-state cycle, pitch-class edits across octaves, directional targeting across octave boundaries, transposition, an empty scale, session and preset recall, and independent reset. The preview test clicks a black key at 50% size and both black and white keys at 120%, then checks that the highlights follow automated bank and scale changes.

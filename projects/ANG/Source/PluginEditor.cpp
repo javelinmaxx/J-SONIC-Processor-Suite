@@ -4,6 +4,17 @@
 namespace
 {
 const juce::Colour ink (0xff16263b), blue (0xff136ac3), mint (0xff66efda), slate (0xff52677e);
+constexpr float keyWidth = 616.f/42;
+juce::Rectangle<float> pianoKey (int note)
+{
+    constexpr int natural[] {0,1,1,2,2,3,4,4,5,5,6,6};
+    const bool black = juce::MidiMessage::isMidiNoteBlack (note);
+    const int white = (note/12-2)*7+natural[note%12];
+    const float centre = 28+(float (white)+(black ? 0.f : .5f))*keyWidth;
+    const float w = black ? 8.8f : keyWidth;
+    return {centre-w*.5f,285,w,black ? 32.f : 56.f};
+}
+
 struct Control { const char* id; const char* label; const char* suffix; const char* hint; };
 constexpr Control controls[] {
     {"amount","TUNE"," %","Sets how far voiced notes move toward the active scale."},
@@ -92,6 +103,11 @@ ANGEditor::ANGEditor (ANGProcessor& p) : AudioProcessorEditor (&p), owner (p)
         const auto id = juce::String (i%2 ? "scale" : "root") + juce::String (int (i/2)+1);
         choiceLinks[i] = std::make_unique<State::ComboBoxAttachment> (p.parameters,id,box);
     }
+    reset.setTooltip ("Restore the selected bank's original scale without changing the other banks.");
+    reset.setColour (juce::TextButton::buttonColourId,ink);
+    reset.setColour (juce::TextButton::textColourOffId,juce::Colours::white);
+    reset.onClick = [this] { updateBank(); owner.resetNotes (selected); updateBank(); };
+    addAndMakeVisible (reset);
     updateBank();
     editorScaling::enable (*this,width,height);
     gpu.attach (*this);
@@ -102,20 +118,49 @@ ANGEditor::ANGEditor (ANGProcessor& p) : AudioProcessorEditor (&p), owner (p)
 void ANGEditor::updateBank()
 {
     const auto current = std::clamp (juce::roundToInt (owner.parameters.getRawParameterValue ("bank")->load()),0,3);
-    const auto number = juce::String (current+1);
-    const auto read = [&] (const char* id)
-    {
-        return juce::roundToInt (owner.parameters.getRawParameterValue (id+number)->load());
-    };
-    const int tonic = read ("root"), mode = read ("scale"), target = owner.engine.target.load();
-    if (current == selected && tonic == root && mode == scaleIndex && target == targetNote) return;
+    const auto notes = owner.bankScale (current);
+    const int target = owner.engine.target.load();
+    if (current == selected && notes.key == map.key && notes.scale == map.scale
+        && notes.edits == map.edits && target == targetNote) return;
     selected = current;
-    root = tonic;
-    scaleIndex = mode;
+    map = notes;
+    reset.setVisible (map.edits != ang::Scale{}.edits);
     targetNote = target;
     for (size_t i = 0; i < banks.size(); ++i)
         banks[i].setToggleState (int (i)==selected,juce::dontSendNotification);
     repaint (editorScaling::repaintArea (*this,width,height,{28,251,616,keyboardHeight}));
+}
+
+int ANGEditor::keyAt (juce::Point<float> point) const
+{
+    point = point.transformedBy (editorScaling::transform (*this,width,height).inverted());
+    if (!juce::Rectangle<float> (28,272,616,69).contains (point)) return -1;
+    // The marker row targets the nearest key centre. Accidentals take
+    // precedence over the wider natural keys where their faces overlap.
+    for (bool black : {true,false})
+        for (int note = 24; note < 96; ++note)
+        {
+            if (juce::MidiMessage::isMidiNoteBlack (note) != black) continue;
+            const auto key = pianoKey (note);
+            if (point.y < 285 ? std::abs (key.getCentreX()-point.x) <= (black ? keyWidth*.25f : keyWidth*.5f)
+                              : key.contains (point)) return note;
+        }
+    return -1;
+}
+
+void ANGEditor::mouseMove (const juce::MouseEvent& event)
+{
+    setMouseCursor (keyAt (event.position) >= 0 ? juce::MouseCursor::PointingHandCursor
+                                               : juce::MouseCursor::NormalCursor);
+}
+
+void ANGEditor::mouseDown (const juce::MouseEvent& event)
+{
+    const int note = keyAt (event.position);
+    if (note < 0 || !event.mods.isLeftButtonDown()) return;
+    updateBank();
+    owner.cycleNote (selected,note);
+    updateBank();
 }
 
 void ANGEditor::drawKeyboard (juce::Graphics& g)
@@ -124,7 +169,7 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
     const auto scales = ANGProcessor::scales();
     g.setColour (ink);
     g.setFont (juce::FontOptions (12.f).withStyle ("bold"));
-    g.drawText (names[root]+"  "+scales[scaleIndex],28,252,230,18,juce::Justification::centredLeft);
+    g.drawText (names[map.key]+"  "+scales[map.scale]+(reset.isVisible() ? "  *" : ""),28,252,169,18,juce::Justification::centredLeft);
     const auto guide = [&] (int x, juce::Colour colour, const char* label)
     {
         g.setColour (colour);
@@ -134,33 +179,43 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
         g.drawText (label,x+13,252,67,18,juce::Justification::centredLeft);
     };
     const juce::Colour scaleBlue (0xff9ecfff), targetGreen (0xff46dbbf);
-    guide (436,blue,"ROOT");
-    guide (500,scaleBlue,"IN SCALE");
+    const juce::Colour down (0xffec8048), up (0xffaf85ff);
+    guide (284,blue,"ROOT");
+    guide (343,scaleBlue,"ON");
+    guide (390,slate,"OFF");
+    guide (439,down,"DOWN");
+    guide (510,up,"UP");
     guide (578,targetGreen,"TARGET");
 
-    constexpr float keyWidth = 616.f/42;
     g.setColour (ink);
     g.fillRoundedRectangle (28,272,616,70,4);
     // Six octaves cover the detector range. Draw accidentals last so they
     // overlap the natural keys, keeping both rows of note markers aligned.
     for (const bool black : {false,true})
     {
-        int whiteIndex = 0;
         for (int note = 24; note < 96; ++note)
         {
-            const bool accidental = juce::MidiMessage::isMidiNoteBlack (note);
-            const float centre = 28+(float (whiteIndex)+(accidental ? 0.f : .5f))*keyWidth;
-            if (!accidental) ++whiteIndex;
-            if (accidental != black) continue;
-
-            const bool tonic = note%12 == root;
-            const bool allowed = ang::Engine::nearest (float (note),root,scaleIndex) == note;
+            if (juce::MidiMessage::isMidiNoteBlack (note) != black) continue;
+            auto key = pianoKey (note);
+            if (!black) key.reduce (.5f,0);
+            const float centre = key.getCentreX();
+            const auto mode = map.rule (note);
+            const bool allowed = mode == ang::Rule::on;
+            const bool tonic = allowed && note%12 == map.key;
             const bool active = note == targetNote && allowed;
-            g.setColour (tonic ? blue : allowed ? scaleBlue : slate);
-            g.fillRoundedRectangle (centre-2.5f,276,5,5,1.5f);
-
-            const float w = black ? 8.8f : keyWidth-1;
-            juce::Rectangle<float> key (centre-w*.5f,285,w,black ? 32.f : 56.f);
+            if (mode == ang::Rule::up || mode == ang::Rule::down)
+            {
+                const float direction = mode == ang::Rule::up ? -1.f : 1.f;
+                g.setColour (direction < 0 ? up : down);
+                juce::Path arrow;
+                arrow.addTriangle (centre-3,278-3*direction,centre+3,278-3*direction,centre,278+3*direction);
+                g.fillPath (arrow);
+            }
+            else
+            {
+                g.setColour (tonic ? blue : allowed ? scaleBlue : slate);
+                g.fillRoundedRectangle (centre-2.5f,276,5,5,1.5f);
+            }
             const auto face = black ? ink : juce::Colour (0xfff7faff);
             g.setColour (active ? targetGreen : tonic ? blue : face);
             g.fillRoundedRectangle (key,1.5f);
@@ -188,6 +243,7 @@ void ANGEditor::resized()
         item.setBounds (x,y,w,h);
         item.setTransform (scale);
     };
+    place (reset,201,252,65,17);
     place (title,18,12,119,32);
     place (bypass,572,11,82,28);
     place (strip,18,54,636,20);

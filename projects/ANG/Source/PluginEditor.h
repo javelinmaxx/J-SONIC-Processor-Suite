@@ -13,6 +13,8 @@ public:
     ~ANGEditor() override { stopTimer(); gpu.detach(); setLookAndFeel (nullptr); }
     void paint (juce::Graphics&) override;
     void resized() override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
 private:
     void timerCallback() override;
     void updateBank();
@@ -42,5 +44,8 @@ private:
     std::array<std::unique_ptr<State::ComboBoxAttachment>,8> choiceLinks;
     std::unique_ptr<State::ButtonAttachment> bypassLink;
     editorDimming::Overlay dimmer;
-    int selected = -1, root = -1, scaleIndex = -1, targetNote = -1;
+    int keyAt (juce::Point<float>) const;
+    juce::TextButton reset {"RESET"};
+    ang::Scale map;
+    int selected = -1, targetNote = -1;
 };

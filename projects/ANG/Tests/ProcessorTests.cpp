@@ -178,6 +178,52 @@ void checkVowels()
     require (after < before*.5 && phase>.01,"Transient protection and phase rotation");
 }
 
+void verifyCustomScales()
+{
+    using ang::Rule;
+    ANGProcessor p;
+    for (const auto rule : {Rule::off,Rule::down,Rule::up,Rule::on})
+    {
+        p.cycleNote (0,60);
+        const auto bank = p.bankScale (0);
+        for (int note = 24; note < 96; note += 12)
+            require (bank.rule (note)==rule,"One click must affect every octave");
+        if (rule==Rule::down) require (bank.nearest (60.4f,61)==59,"Down crosses octave");
+        if (rule==Rule::up) require (bank.nearest (59.6f,59)==61,"Up overrides closer note");
+        if (rule==Rule::off) require (bank.nearest (60.4f)==61,"Off uses nearest enabled note");
+    }
+    for (int bank = 0; bank < 4; ++bank)
+    {
+        p.cycleNote (bank,p.bankScale (bank).key+48);
+        if (bank%2) p.cycleNote (bank,p.bankScale (bank).key+48);
+    }
+    set (p,"root1",2);
+    require (p.bankScale (0).rule (62)==Rule::off && p.bankScale (0).rule (60)==Rule::on,
+             "Edits must transpose with the root");
+    juce::MemoryBlock session;
+    p.getStateInformation (session);
+    ANGProcessor recalled;
+    recalled.setStateInformation (session.getData(),int (session.getSize()));
+    suitePresets::Library library (recalled.parameters);
+    const auto preset = library.snapshot();
+    for (int bank = 0; bank < 4; ++bank)
+    {
+        require (recalled.bankScale (bank).edits==p.bankScale (bank).edits,"Lost session edits");
+        recalled.resetNotes (bank);
+    }
+    require (library.apply (preset),"Recall custom scale preset");
+    for (int bank = 0; bank < 4; ++bank)
+        require (recalled.bankScale (bank).edits==p.bankScale (bank).edits,"Lost preset edits");
+    recalled.resetNotes (0);
+    require (recalled.bankScale (1).rule (55)==Rule::down,"Reset must affect only one bank");
+    ang::Scale empty;
+    empty.edits.fill (Rule::off);
+    require (empty.nearest (60)==-1,"An empty scale must suspend tuning");
+    empty.edits[11] = Rule::up;
+    empty.edits[2] = Rule::on;
+    require (empty.nearest (59)==62,"Up must skip disabled notes across octaves");
+}
+
 void verifyBypass()
 {
     ANGProcessor p;
@@ -199,6 +245,7 @@ int main (int argc, char** argv)
     {
         verifyTracker();
         verifyBypass();
+        verifyCustomScales();
         checkVowels();
         ang::Settings s;
         s.lowMorph = 3; s.highMorph = -4;
@@ -209,6 +256,23 @@ int main (int argc, char** argv)
         if (argc > 1)
         {
             std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditor());
+            const auto click = [&] (float x, float y)
+            {
+                const auto pos = juce::Point<float> (x,y) * (float (editor->getWidth())/672.f);
+                const auto now = juce::Time::getCurrentTime();
+                editor->mouseDown ({juce::Desktop::getInstance().getMainMouseSource(),pos,
+                    juce::ModifierKeys::leftButtonModifier,1,0,0,0,0,editor.get(),editor.get(),now,pos,now,1,false});
+            };
+            editor->setSize (336,315);
+            click (43,300);
+            require (p.bankScale (1).rule (61)==ang::Rule::off,"Hit the black key at half size");
+            editor->setSize (806,756);
+            click (43,300);
+            click (50,330);
+            click (50,330);
+            require (p.bankScale (1).rule (61)==ang::Rule::down && p.bankScale (1).rule (62)==ang::Rule::up,
+                     "Hit black and white keys at full zoom");
+            editor->setSize (672,630);
             auto image = editor->createComponentSnapshot (editor->getLocalBounds());
             juce::FileOutputStream stream {juce::File (argv[1])};
             stream.setPosition (0);

@@ -2,6 +2,22 @@
 #include "PluginEditor.h"
 #include <cmath>
 
+namespace
+{
+juce::String ruleId (int bank, int degree)
+{
+    return "noteRule"+juce::String (bank+1)+"_"+juce::String (degree);
+}
+
+void writeRule (juce::AudioParameterChoice& parameter, ang::Rule rule)
+{
+    if (parameter.getIndex() == int (rule)) return;
+    parameter.beginChangeGesture();
+    parameter.setValueNotifyingHost (parameter.convertTo0to1 (float (rule)));
+    parameter.endChangeGesture();
+}
+}
+
 juce::AudioProcessorValueTreeState::ParameterLayout ANGProcessor::createParameterLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout result;
@@ -35,6 +51,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout ANGProcessor::createParamete
             "Scale "+number, scales(), std::array<int,4>{0,1,2,1}[size_t (i)]));
     }
     result.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bypass", 1 }, "Bypass", false));
+    for (int bank = 0; bank < 4; ++bank)
+        for (int degree = 0; degree < 12; ++degree)
+            result.add (std::make_unique<juce::AudioParameterChoice> (
+                juce::ParameterID {ruleId (bank,degree),1},
+                "Bank "+juce::String (bank+1)+" root +"+juce::String (degree),
+                juce::StringArray {"Scale","On","Off","Tune down","Tune up"},0));
     return result;
 }
 ANGProcessor::ANGProcessor()
@@ -47,6 +69,39 @@ ANGProcessor::ANGProcessor()
                           "high","highMorph","mix","output","bank","root1","scale1","root2","scale2",
                           "root3","scale3","root4","scale4","bypass"})
         controls[i++] = parameters.getRawParameterValue (id);
+    for (int bank = 0; bank < 4; ++bank)
+        for (int degree = 0; degree < 12; ++degree)
+            noteRules[size_t (bank)][size_t (degree)] = static_cast<juce::AudioParameterChoice*> (
+                parameters.getParameter (ruleId (bank,degree)));
+}
+
+ang::Scale ANGProcessor::bankScale (int bank) const
+{
+    const auto index = size_t (std::clamp (bank,0,3));
+    ang::Scale map;
+    map.key = juce::roundToInt (controls[13+2*index]->load());
+    map.scale = juce::roundToInt (controls[14+2*index]->load());
+    for (size_t i = 0; i < 12; ++i)
+        map.edits[i] = ang::Rule (noteRules[index][i]->getIndex());
+    return map;
+}
+
+void ANGProcessor::cycleNote (int bank, int note)
+{
+    if (bank < 0 || bank >= 4) return;
+    auto map = bankScale (bank);
+    const auto degree = map.degree (note);
+    const auto current = map.rule (note);
+    const auto next = current == ang::Rule::up ? ang::Rule::on : ang::Rule (int (current)+1);
+    map.edits[degree] = ang::Rule::inherit;
+    writeRule (*noteRules[size_t (bank)][degree],next == map.rule (note) ? ang::Rule::inherit : next);
+}
+
+void ANGProcessor::resetNotes (int bank)
+{
+    if (bank < 0 || bank >= 4) return;
+    for (auto* rule : noteRules[size_t (bank)]) writeRule (*rule,ang::Rule::inherit);
+
 }
 
 juce::StringArray ANGProcessor::roots()
@@ -91,10 +146,8 @@ void ANGProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce:
 void ANGProcessor::process (juce::AudioBuffer<float>& buffer, bool hostBypass)
 {
     const auto read = [this] (size_t i) { return controls[i]->load (std::memory_order_relaxed); };
-    const auto key = size_t (13 + 2*std::clamp (juce::roundToInt (read (12)),0,3));
     ang::Settings s;
-    s.key = juce::roundToInt (read (key));
-    s.scale = juce::roundToInt (read (key+1));
+    static_cast<ang::Scale&> (s) = bankScale (juce::roundToInt (read (12)));
     s.amount = read (0); s.speed = read (1); s.separation = read (2);
     s.transient = read (3); s.phase = read (4); s.preserve = read (5);
     s.low = read (6); s.lowMorph = read (7); s.high = read (8); s.highMorph = read (9);

@@ -10,7 +10,16 @@ Start with **Utility → Chromatic Start**. Tune sets the strength of correction
 
 ## Key changes
 
-The six-octave piano beneath the banks shows the active scale. Blue keys mark the root in each octave, pale blue markers show the other allowed notes, and mint highlights the current tuning target. The piano is a readout. It follows bank automation and changes to the active root and scale.
+The six-octave piano beneath the banks shows the active scale. Blue keys mark the root in each octave, pale blue markers show the other allowed notes, and mint highlights the current tuning target. Click a key or its marker to change that pitch class in every octave. Each click advances from **On → Off → Tune Down → Tune Up → On**.
+
+| State | What ANG does |
+| --- | --- |
+| On | Allows this note as a tuning target. |
+| Off | Excludes this note and selects the nearest enabled note. |
+| Tune Down | Sends notes in this semitone to the next enabled note below, skipping excluded notes. |
+| Tune Up | Sends notes in this semitone to the next enabled note above. |
+
+Orange triangles point down and purple triangles point up. If no notes are enabled, pitch correction pauses. The four banks store their edits independently in presets, A/B snapshots and DAW sessions. Edits transpose with the root and override the selected base scale until cleared. An asterisk marks an edited bank. **Reset** clears only the current bank's edits and keeps its root and scale.
 
 Set the root and scale under each of the four numbered buttons. Edit an inactive bank to prepare the next section without changing the current one. In Logic, select **ANG → Key bank** in track automation. Draw stepped changes at section boundaries or use Touch mode and click the numbered buttons during playback. Switch back to Read to play the changes. All four roots, scales and the active bank are saved in the session. Chromatic allows every note regardless of root.
 

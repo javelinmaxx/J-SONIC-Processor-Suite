@@ -5,9 +5,18 @@
 
 namespace ang
 {
-struct Settings
+enum class Rule { inherit, on, off, down, up };
+struct Scale
 {
     int key = 0, scale = 0;
+    std::array<Rule,12> edits {};
+    size_t degree (int note) const { return size_t (((note-key)%12+12)%12); }
+    Rule rule (int note) const;
+    int nearest (float midi, int previous = -1) const;
+};
+
+struct Settings : Scale
+{
     float amount = 100, speed = 35, separation = 55, transient = 70, phase = 20;
     float preserve = 100, low = 48, high = 72, lowMorph = 0, highMorph = 0;
     float mix = 100, output = 0;
@@ -19,7 +28,6 @@ class Engine
 public:
     int prepare (double rate);
     void process (juce::AudioBuffer<float>&, const Settings&);
-    static int nearest (float midi, int key, int scale);
     static float morph (float midi, const Settings&);
     std::atomic<float> detected {0}, correction {0}, guard {0};
     std::atomic<int> target {-1}, traceHead {0};
