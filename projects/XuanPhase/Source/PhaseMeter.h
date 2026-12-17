@@ -31,7 +31,8 @@ private:
     juce::Image history { juce::Image::ARGB, columns, xuan::meterBins, true };
     std::array<float, columns> transient {}, peak {};
     xuan::SpectrumFrame spectrum {};
-    xuan::RotationFrame rotation {};
+    xuan::RotationFrame rotation {}, rotationTarget {};
+    double rotationTime = 0;
     uint32_t spectrumVersion = 0, rotationVersion = 0;
     int columnsWritten = 0;
     double lastColumn = 0, lastInput = 0;

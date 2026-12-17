@@ -1,3 +1,4 @@
+#include "../../DisplaySmoothing.h"
 #include "../../PanelSurface.h"
 #include "PluginEditor.h"
 #include "../../EditorScaling.h"
@@ -154,7 +155,14 @@ void LanReverbEditor::timerCallback()
     // A worker publication can briefly make a nonblocking read fail. Keep
     // the last valid frame instead of flashing an empty plot on that tick.
     spectrumDisplay.update(analysis,elapsed);
-    tapDisplay=processor.readTapDisplay();
+    auto taps=processor.readTapDisplay();
+    if (tapDisplay.valid && taps.valid)
+        for (auto field : {&lan::TapDisplay::wetSeconds, &lan::TapDisplay::feedbackFromSeconds,
+                           &lan::TapDisplay::feedbackToSeconds, &lan::TapDisplay::feedbackGainDb,
+                           &lan::TapDisplay::injectionGainDb, &lan::TapDisplay::fade})
+            for (size_t i=0; i<(taps.*field).size(); ++i)
+                (taps.*field)[i]=displaySmoothing::follow ((tapDisplay.*field)[i],(taps.*field)[i],elapsed);
+    tapDisplay=taps;
     reduction = processor.reductionDb(); outputPeak = processor.peakLevel();
     repaint(editorScaling::repaintArea(*this,designWidth,designHeight,{24,92,692,180}));
     repaint(editorScaling::repaintArea(*this,designWidth,designHeight,{24,538,692,250}));

@@ -99,7 +99,7 @@ private:
     std::array<float, 2048> displayFftData {};
     std::array<float, 513> leftMagnitudes {};
     std::array<float, 64> spectrumLevels {};
-    ShunDeEsserProcessor::ResponseFrame responseFrame {};
+    ShunDeEsserProcessor::ResponseFrame responseFrame {}, responseTarget {};
     uint32_t responseVersion = 0;
     int spectrumPosition = 0, spectrumCount = 0;
     float spectrumRate = 0;
@@ -125,7 +125,7 @@ private:
     GainReductionHistory history;
     juce::Rectangle<int> meterBounds { 344, 140, 180, 490 };
     double lastTick = 0;
-    float displayedReduction = 0;
+    float displayedReduction = 0, traceReduction = 0;
     CompressorTheme theme;
     editorDimming::Overlay dimmer;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ShunDeEsserEditor)

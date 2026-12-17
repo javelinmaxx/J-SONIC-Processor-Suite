@@ -1,3 +1,4 @@
+#include "../../DisplaySmoothing.h"
 #include "PluginEditor.h"
 #include "../../EditorScaling.h"
 #include "../../PanelSurface.h"
@@ -654,7 +655,7 @@ void YinyangCompressorEditor::timerCallback()
         theme = themeFor (modelIndex, upwardMode);
         applyTheme();
         history.clear();
-        displayedReduction = 0;
+        traceReduction = displayedReduction = 0;
         lastUpwardMode = upwardMode;
         lastModelIndex = modelIndex;
         repaint();
@@ -662,8 +663,9 @@ void YinyangCompressorEditor::timerCallback()
     const auto raw = processor.reduction.load (std::memory_order_relaxed);
     const auto maxGain = upwardMode ? 12.0f : GainReductionHistory::maxReductionDb;
     const auto gr = std::isfinite (raw) ? std::clamp (raw, 0.0f, maxGain) : 0.0f;
-    displayedReduction = std::max (gr, displayedReduction * std::exp (-elapsed / 0.25f));
-    history.push (now, gr);
+    traceReduction = displaySmoothing::follow (traceReduction, gr, elapsed);
+    displayedReduction = std::max (traceReduction, displayedReduction * std::exp (-elapsed / 0.25f));
+    history.push (now, traceReduction);
     repaint (editorScaling::repaintArea (*this, designWidth, designHeight,
                                         meterBounds.translated (0, -30)));
 }

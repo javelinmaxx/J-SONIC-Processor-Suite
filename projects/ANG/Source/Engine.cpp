@@ -96,6 +96,7 @@ int Engine::prepare (double sampleRate, bool threaded)
     detector.setParameters (0, 0, 0, {});
     pos = traceSamples = 0;
     traceHead = 0;
+    tracePaused = true;
     for (auto& point : trace) point = -9999;
     onsetAge = n;
     wasOnset = false;
@@ -292,12 +293,24 @@ void Engine::frame (int count, const Settings& s)
     if (hz <= 0) rotation = 0;
     correction = delta*100;
     ++frames;
-    traceSamples += hop;
+    // Hold the last graph through rests. Smooth only the plotted cents.
+    if (hz <= 0) tracePaused = true;
+    else
+    {
+        if (tracePaused)
+        {
+            visualCorrection = delta*100;
+            traceSamples = 0;
+            tracePaused = false;
+        }
+        visualCorrection += (delta*100-visualCorrection)*(1-std::exp (-seconds/.020f));
+        traceSamples += hop;
+    }
     if (traceSamples >= int (rate/30))
     {
         traceSamples -= int (rate/30);
         const int head = traceHead.load();
-        trace[size_t (head)] = hz > 0 ? delta*100 : -9999;
+        trace[size_t (head)] = visualCorrection;
         traceHead = (head+1)%int (trace.size());
     }
     const float ratio = std::exp2 (delta/12);

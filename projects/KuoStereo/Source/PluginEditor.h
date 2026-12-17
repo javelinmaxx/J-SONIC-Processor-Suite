@@ -35,6 +35,11 @@ private:
     static constexpr int designWidth = 548, designHeight = 658;
     void timerCallback() override;
     void paintScope (juce::Graphics&, int, juce::Rectangle<float>);
+    using Scope = std::array<juce::Point<float>, KuoStereoProcessor::scopePoints>;
+    std::array<Scope,3> scopes {};
+    std::array<float,3> scopeGain {};
+    float visualDelay = 0;
+    double displayTime = 0;
     KuoStereoProcessor& processor;
     KuoLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };

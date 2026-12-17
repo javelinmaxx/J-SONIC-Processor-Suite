@@ -67,6 +67,8 @@ private:
     float rate = 48000, delta = 0, rotation = 0, protection = 0;
     int n = 0, hop = 0, pos = 0, remaining = 0, onsetAge = 0, locked = -1;
     int traceSamples = 0;
+    bool tracePaused = true;
+    float visualCorrection = 0;
     bool wasOnset = false;
     std::vector<float> window, envelope, energy, magnitudes, phaseCorrection;
     std::vector<Complex> scratch;

@@ -1,3 +1,4 @@
+#include "../../DisplaySmoothing.h"
 #include "PluginEditor.h"
 #include "../../EditorScaling.h"
 #include "../../PanelSurface.h"
@@ -502,9 +503,14 @@ void ShunDeEsserEditor::updateSpectrum (float elapsed)
         const auto blend = std::exp (-std::max (elapsed, .001f)/time);
         spectrumLevels[i] = next[i]+blend*(spectrumLevels[i]-next[i]);
     }
-    processor.readResponseFrame (responseFrame, responseVersion);
+    processor.readResponseFrame (responseTarget, responseVersion);
+    const auto previous = responseFrame;
+    responseFrame = responseTarget;
+    for (size_t i = 4; i < 8; ++i)
+        responseFrame[i] = displaySmoothing::follow (previous[i],responseTarget[i],elapsed);
     if (std::abs (responseFrame[11]-spectrumRate) > 1) responseFrame.fill (0);
-    if (! received) responseFrame[9] *= std::exp (-elapsed/.12f);
+    if (! received) responseFrame[9] = previous[9]*std::exp (-elapsed/.12f);
+    else responseFrame[9] = displaySmoothing::follow (previous[9],responseTarget[9],elapsed);
 }
 
 void ShunDeEsserEditor::paintResponseDisplay (juce::Graphics& g)
@@ -792,8 +798,9 @@ void ShunDeEsserEditor::timerCallback()
     }
     const auto rawValue = processor.reduction.load (std::memory_order_relaxed);
     const auto reduction = std::isfinite (rawValue) ? std::clamp (rawValue, 0.0f, 18.0f) : 0.0f;
-    displayedReduction = std::max (reduction, displayedReduction * std::exp (-elapsed / 0.25f));
-    history.push (now, reduction);
+    traceReduction = displaySmoothing::follow (traceReduction, reduction, elapsed);
+    displayedReduction = std::max (traceReduction, displayedReduction * std::exp (-elapsed / 0.25f));
+    history.push (now, traceReduction);
     repaint (editorScaling::repaintArea (*this, designWidth, designHeight,
                                         meterBounds.translated (0, -50)));
 }

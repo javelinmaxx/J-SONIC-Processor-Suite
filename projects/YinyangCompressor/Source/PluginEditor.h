@@ -123,7 +123,7 @@ private:
     HistoryDisplayToggle historyToggle;
     juce::Rectangle<int> meterBounds { 344, 140, 180, 470 };
     double lastTick = 0;
-    float displayedReduction = 0;
+    float displayedReduction = 0, traceReduction = 0;
     bool lastUpwardMode = false;
     int lastModelIndex = -1;
     CompressorTheme theme;

@@ -1,3 +1,4 @@
+#include "../../DisplaySmoothing.h"
 #include "PhaseMeter.h"
 using namespace stageStyle;
 namespace
@@ -76,7 +77,12 @@ void XuanPhaseMeter::timerCallback()
             held.fill (0); // Previous-rate bins no longer share this frequency axis.
         }
     }
-    processor.readRotation (rotation, rotationVersion);
+    processor.readRotation (rotationTarget, rotationVersion);
+    // Interpolate real and imaginary components across the angle wrap.
+    const float elapsed = float ((now-rotationTime)*.001);
+    rotationTime = now;
+    for (size_t i=0; i<rotation.size(); ++i)
+        rotation[i] = displaySmoothing::follow (rotation[i],rotationTarget[i],elapsed);
     if (now-lastInput > 200) { const auto ceiling = spectrum[xuan::meterCeiling]; spectrum.fill (0); spectrum[xuan::meterCeiling] = ceiling; }
     constexpr double step = 1000.0/30;
     const auto advance = std::min (columns, static_cast<int> ((now-lastColumn)/step));

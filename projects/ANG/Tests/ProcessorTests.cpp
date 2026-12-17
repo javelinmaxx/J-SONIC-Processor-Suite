@@ -2,6 +2,7 @@
 #include "../../ParameterRetentionTests.h"
 #include "../../StreamStabilityTests.h"
 #include <iostream>
+#include <fstream>
 #include <chrono>
 #include <ctime>
 #include <thread>
@@ -331,6 +332,41 @@ void verifyCustomScales()
 }
 
 // Pace the callbacks so background analysis has the same deadline as in a host.
+// Headerless 48 kHz mono float32 input and output for external vocal fixtures.
+void renderVocal (const char* path)
+{
+    std::ifstream input (path,std::ios::binary);
+    require (input.good(),"Cannot read vocal");
+    std::ofstream output (std::string (path)+".tuned",std::ios::binary);
+    ANGProcessor processor;
+    processor.setNonRealtime (true);
+    processor.prepareToPlay (48000,256);
+    juce::AudioBuffer<float> block (1,256);
+    juce::MidiBuffer midi;
+    int voiced = 0, blocks = 0;
+    for (;;)
+    {
+        block.clear();
+        input.read (reinterpret_cast<char*> (block.getWritePointer (0)),256*sizeof (float));
+        const bool tail = input.gcount()==0;
+        for (int b = 0; b < (tail ? 32 : 1); ++b)
+        {
+            if (tail) block.clear();
+            processor.processBlock (block,midi);
+            for (int i=0; i<256; ++i)
+                require (std::isfinite (block.getSample (0,i)),"Nonfinite vocal output");
+            output.write (reinterpret_cast<const char*> (block.getReadPointer (0)),256*sizeof (float));
+            if (!tail) { ++blocks; if (processor.engine.detected.load()>0) ++voiced; }
+        }
+        if (tail) break;
+    }
+    require (blocks>0 && voiced>0 && output.good(),"Vocal render failed");
+    const auto head = processor.engine.traceHead.load();
+    for (int b=0; b<64; ++b) { block.clear(); processor.processBlock (block,midi); }
+    require (processor.engine.traceHead.load()==head,"Silence erased correction history");
+    std::cout << path << " " << voiced << "/" << blocks << std::endl;
+}
+
 void benchmark()
 {
     using Clock = std::chrono::steady_clock;
@@ -382,6 +418,11 @@ int main (int argc, char** argv)
     try
     {
         if (argc > 1 && juce::String (argv[1]) == "--benchmark") { benchmark(); return 0; }
+        if (argc > 2 && juce::String (argv[1]) == "--vocals")
+        {
+            for (int i=2; i<argc; ++i) renderVocal (argv[i]);
+            return 0;
+        }
         verifyOnsetsAndWorkers();
         verifyTracker();
         verifyBypass();
@@ -465,6 +506,15 @@ int main (int argc, char** argv)
             const auto bass = image.getPixelAt (152,327), treble = image.getPixelAt (548,327);
             refresh();
             const auto idle = refresh();
+            int tracePixels = 0;
+            for (int y = 116; y < 157; ++y)
+                for (int x = 233; x < 634; ++x)
+                    if (image.getPixelAt (x,y).getGreen() > 140)
+                    {
+                        ++tracePixels;
+                        require (idle.getPixelAt (x,y)==image.getPixelAt (x,y),"Idle correction trace changed");
+                    }
+            require (tracePixels > 30,"Expected a visible correction trace");
             require (idle.getPixelAt (321,300)!=target,"Stopped input clears target");
             set (p,"lowFade",24);
             image = refresh();

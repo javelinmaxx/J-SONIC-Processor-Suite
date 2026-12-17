@@ -177,6 +177,8 @@ private:
     int currentOscillator=0, currentEnvelope=0, currentFxSection=0;
     bool lastTimesFive=false, lastPolyLegato=false, lastVerbSync=false;
     bool resonanceModulated=false;
+    double displayTime=0;
+    QinSynthProcessor::LiveModulation visualMod;
     float liveCutoff=0, liveResonance=0;
     int lastOscPreviewIndex=-1,lastOscPreviewModTarget=-1;
     float lastOscPreviewModValue=0;

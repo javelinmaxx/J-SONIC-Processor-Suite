@@ -1,3 +1,4 @@
+#include "../../DisplaySmoothing.h"
 #include "PluginEditor.h"
 #include "LegatoCurve.h"
 #include "WaveformSync.h"
@@ -1240,7 +1241,12 @@ void QinSynthEditor::timerCallback()
     constexpr std::array<const char*,3> timeIds {"ampTimesFive","fltTimesFive","modTimesFive"};
     if(const auto enabled=processor.parameters.getRawParameterValue(timeIds[size_t(currentEnvelope)])->load()>=.5f;
        enabled!=lastTimesFive) updateEnvelopeTimePresentation();
-    const auto cutoff=processor.getLiveFilterCutoff();
+    const auto now=juce::Time::getMillisecondCounterHiRes();
+    const auto elapsed=float((now-displayTime)*.001);
+    displayTime=now;
+    const auto rawCutoff=processor.getLiveFilterCutoff();
+    const auto cutoff=rawCutoff>0 && liveCutoff>0
+        ? displaySmoothing::follow(liveCutoff,rawCutoff,elapsed) : rawCutoff;
     if((cutoff<=0)!=(liveCutoff<=0) || (cutoff>0 && std::abs(std::log(cutoff/std::max(1.f,liveCutoff)))>.002f))
     {
         liveCutoff=cutoff;
@@ -1250,7 +1256,7 @@ void QinSynthEditor::timerCallback()
     const auto depth=processor.parameters.getRawParameterValue("modDepth")->load();
     const auto modulating=target==qin::modTargetIndex("filterResonance")
         && std::abs(depth)>.001f && processor.getActiveVoiceCount()>0;
-    const auto nextResonance=processor.getLiveFilterResonance();
+    const auto nextResonance=displaySmoothing::follow(liveResonance,processor.getLiveFilterResonance(),elapsed);
     if(resonanceModulated!=modulating
        || (modulating && std::abs(liveResonance-nextResonance)>.001f))
     {
@@ -1261,7 +1267,10 @@ void QinSynthEditor::timerCallback()
     const auto* parameter=processor.parameters.getParameter("filterResonance");
     resonanceIndicator.setPosition(parameter!=nullptr
         ? parameter->convertTo0to1(nextResonance*100.f) : nextResonance,modulating);
-    const auto liveMod=processor.getLiveModulation();
+    auto liveMod=processor.getLiveModulation();
+    if(liveMod.target==visualMod.target)
+        liveMod.normalized=displaySmoothing::follow(visualMod.normalized,liveMod.normalized,elapsed);
+    visualMod=liveMod;
     juce::Component* destination=nullptr;
     float markerX=liveMod.normalized,markerY=liveMod.normalized;
     const auto direct=std::abs(depth)>.001f && liveMod.target>=qin::legacyModTargetCount
@@ -1847,7 +1856,7 @@ void QinSynthEditor::paint(juce::Graphics& g)
     { g.setColour(stageStyle::grid); g.drawHorizontalLine(juce::roundToInt(oscPlotY+line*oscPlotHeight*.25f),oscPlotX,oscPlotX+oscPlotWidth); }
     const auto previewPrefix=currentOscillator==3 ? juce::String("noise")
         : "osc"+juce::String(currentOscillator+1);
-    const auto liveOscMod=processor.getLiveModulation();
+    const auto liveOscMod=visualMod;
     const auto liveOscRoute=liveOscMod.target>=qin::legacyModTargetCount
         && liveOscMod.target<qin::legacyModTargetCount+qin::continuousModTargetCount
         ? juce::String(qin::continuousModTargets[liveOscMod.target-qin::legacyModTargetCount].id)

@@ -47,3 +47,26 @@ Run `ANGTests --benchmark` in a release build. Each run processes three seconds 
 | Two workers and packed stereo FFT | 21.63% | 243 µs | 937 µs |
 
 Total CPU fell by 42% and mean callback time fell by 75%. The new 99th percentile ranged from 750 to 2,691 µs across runs. One run exceeded the 2,667 µs buffer budget at that percentile. Scheduling and machine load affect these timings, so they cannot guarantee dropout-free playback on a particular host.
+
+## Public solo vocal recordings
+
+Ten solo excerpts from [VocalSet](https://doi.org/10.5281/zenodo.1442513) by Julia Wilkins, Prem Seetharaman, Alison Sevier and Bryan Pardo, accessed through the [CC BY 4.0 mirror](https://huggingface.co/datasets/Bill13579/vocalset-mirror). The number after v identifies the train row. These are isolated voice samples without an added effects chain. Room acoustics were not independently measured. No audio is redistributed here.
+
+ANG rendered each recording offline at its default chromatic settings, 48 kHz mono, 256 samples per block. All outputs were finite and adding silence after each clip left the plot position unchanged. The editor snapshot test checks that plotted pixels persist while the live target clears.
+
+| Clip | Seconds | Paired frames | Dry cents | Tuned cents | Peak dBFS |
+|---|---:|---:|---:|---:|---:|
+| v0-belt | 7.28 | 80% | 23.3 | 14.4 | -7.6 |
+| v65-vocal_fry | 8.17 | 24% | 27.3 | 19.3 | -35.5 |
+| v160-slow_piano | 12.63 | 89% | 25.4 | 24.5 | -12.8 |
+| v410-slow_forte | 8.92 | 88% | 26.3 | 20.7 | -10.8 |
+| v560-breathy | 6.43 | 81% | 23.2 | 5.1 | -44.2 |
+| v700-vibrato | 6.91 | 84% | 24.7 | 22.4 | -16.1 |
+| v1020-fast_forte | 4.15 | 75% | 23.4 | 16.8 | -10.7 |
+| v1250-straight | 12.43 | 89% | 31.0 | 6.3 | -10.3 |
+| v1400-fast_piano | 4.94 | 80% | 23.4 | 17.7 | -8.8 |
+| v1700-forte | 9.52 | 35% | 22.1 | 13.6 | -19.4 |
+
+Cents are the median absolute distance to the nearest equal-tempered semitone, A4 = 440 Hz. The independent autocorrelation measurement uses 60 ms frames every 20 ms after removing 2,109 samples of latency. Paired frames passed the energy and periodicity thresholds on both signals. The metric improved in all ten clips, most on straight singing and least on slow piano. Coverage was low on vocal fry and forte. The metric cannot identify a wrong but in-tune note, judge artifacts or distinguish intentional expression from pitch errors.
+
+To reproduce, download the listed train rows from the mirror, converting each audio file with `ffmpeg -i input.wav -ar 48000 -ac 1 -f f32le clip.raw`. Run `ANGTests --vocals *.raw`, then `python3 vocal_metrics.py *.raw` with NumPy and SciPy installed.

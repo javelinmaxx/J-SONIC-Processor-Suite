@@ -1,3 +1,4 @@
+#include "../../DisplaySmoothing.h"
 #include "PluginEditor.h"
 #include "../../EditorScaling.h"
 #include "../../PanelSurface.h"
@@ -222,6 +223,19 @@ void KuoStereoEditor::resized()
 
 void KuoStereoEditor::timerCallback()
 {
+    const auto now = juce::Time::getMillisecondCounterHiRes();
+    visualDelay = displaySmoothing::follow (visualDelay,processor.getCurrentDelayMs(),float ((now-displayTime)*.001));
+    // Smooth the display scale without averaging unrelated stereo samples.
+    for (size_t band = 0; band < scopes.size(); ++band)
+    {
+        processor.readScope (int (band),scopes[band]);
+        float peak = 0;
+        for (const auto& point : scopes[band])
+            peak = std::max ({peak,std::abs (point.x),std::abs (point.y)});
+        const float gain = peak < .001f ? 0.f : std::min (8.f,.75f/peak);
+        scopeGain[band] = displaySmoothing::follow (scopeGain[band],gain,float ((now-displayTime)*.001));
+    }
+    displayTime = now;
     repaint (editorScaling::repaintArea (*this, designWidth, designHeight,
                                         { 360, 100, 150, 28 }));
     repaint (editorScaling::repaintArea (*this, designWidth, designHeight,
@@ -263,7 +277,7 @@ void KuoStereoEditor::paint (juce::Graphics& g)
     g.drawText ("ACTIVE DELAY", 362, 104, 82, 16, juce::Justification::centredRight);
     g.setColour (accent);
     g.setFont (juce::FontOptions (17.6f));
-    const auto activeDelayMs = processor.getCurrentDelayMs();
+    const auto activeDelayMs = displayTime > 0 ? visualDelay : processor.getCurrentDelayMs();
     const auto displayedDelayMs = std::abs (activeDelayMs) < 0.05f ? 0.0f : activeDelayMs;
     g.drawText (juce::String (displayedDelayMs, 1) + " ms", 391, 101, 116, 22,
                 juce::Justification::centredRight);
@@ -297,14 +311,10 @@ void KuoStereoEditor::paintScope (juce::Graphics& g, int band, juce::Rectangle<f
     g.setFont (juce::FontOptions (10.0f).withStyle ("bold"));
     g.drawText (names[static_cast<size_t> (band)], bounds.getX() + 8, bounds.getY() + 7,
                 bounds.getWidth() - 16, 14, juce::Justification::centredLeft);
-    std::array<juce::Point<float>, KuoStereoProcessor::scopePoints> points;
-    processor.readScope (band, points);
+    const auto& points = scopes[size_t (band)];
     const auto scale = std::min (bounds.getWidth(), bounds.getHeight()) * 0.43f;
-    float peak = 0;
-    for (const auto& point : points)
-        peak = std::max ({ peak, std::abs (point.x), std::abs (point.y) });
-    if (peak < 0.001f) return;
-    const auto visualGain = std::min (8.0f, 0.75f / peak);
+    const auto visualGain = scopeGain[size_t (band)];
+    if (visualGain < .001f) return;
     for (size_t i = 0; i < points.size(); ++i)
     {
         const auto& point = points[i];

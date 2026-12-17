@@ -408,7 +408,8 @@ void ANGEditor::timerCallback()
     else
     {
         std::move (trail.begin()+1,trail.end(),trail.begin());
-        trail.back() = 69+12*std::log2 (hz/440)+owner.engine.correction.load()*.01f;
+        const float pitch = 69+12*std::log2 (hz/440)+owner.engine.correction.load()*.01f;
+        trail.back() = trail.back() > 0 ? pitch+(trail.back()-pitch)*std::exp (-1.f/(30*.020f)) : pitch;
     }
     repaint (editorScaling::repaintArea (*this,width,height,{20,285,632,56}));
     updateBank();
@@ -473,7 +474,7 @@ void ANGEditor::paint (juce::Graphics& g)
     juce::Path path;
     bool drawing = false;
     const int index = owner.engine.traceHead.load();
-    for (int i = 0; hz > 0 && i < 120; ++i)
+    for (int i = 0; i < 120; ++i)
     {
         const float v = owner.engine.trace[size_t ((index+i)%120)];
         if (v < -9000) { drawing = false; continue; }

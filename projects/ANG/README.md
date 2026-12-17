@@ -10,7 +10,7 @@ Start with **Utility → Chromatic Start**. Tune sets the strength of correction
 
 **Curve** shapes the start of each correction when ANG acquires a new target. Turn left toward −100% for a quicker catch or right toward +100% for a softer glide. Zero advances the controller at a uniform rate. Retune controls the time scale and Tune controls the final pitch.
 
-**Inertia** changes the damping of the PID pitch controller. Low values allow the pitch to overshoot and settle back. At 50% the response is close to critical damping. Higher values approach the target more gradually. The mint trail on the piano shows the estimated corrected pitch including global transposition, before dry blending and transient protection. The target key remains the selected scale note. The display clears when voicing disappears or the DAW stops sending audio.
+**Inertia** changes the damping of the PID pitch controller. Low values allow the pitch to overshoot and settle back. At 50% the response is close to critical damping. Higher values approach the target more gradually. The mint trail on the piano shows the estimated corrected pitch including global transposition, before dry blending and transient protection. The target key remains the selected scale note. The live pitch and target clear when voicing disappears or the DAW stops sending audio. The correction plot holds the last four seconds of voiced history until singing resumes.
 
 ## Key changes
 
