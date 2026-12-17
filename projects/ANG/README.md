@@ -34,9 +34,11 @@ Set the root and scale under each of the four numbered buttons. Edit an inactive
 - **Phase** uses Xuan's 24-band phase interpolation to align partials near an attack. Set this independently of transient protection.
 - **Formants** controls how much of the original spectral envelope is retained during tuning. At zero the envelope moves with pitch. At 100% ANG estimates and compensates for that movement.
 
-## Register morph
+## Formant morph
 
-Low Edge and High Edge define the neutral range. The keyboard shades the low range in teal and the high range in violet. The shading deepens over the seven-semitone transition and stays visible at zero morph so you can set the boundaries first. Below Low Edge or above High Edge, the corresponding Morph smoothly fades in over seven semitones. A positive value raises the spectral envelope for a brighter sound, and a negative value lowers it for a darker sound. These shifts leave the target note in place. Try **Showcase → Round the Edges** or **Utility → Morph Only**.
+**Global Shift** moves the formants of voiced harmonics by up to ±12 semitones across the whole range. Positive values brighten the voice and negative values darken it. The default is zero. Formants controls how much pitch correction moves the envelope, so Global Shift still works with Formants at 100% or Tune at zero.
+
+**Low Morph** and **High Morph** add to Global Shift below Low Edge and above High Edge. Each fades in smoothly from zero at its edge to half strength two semitones away and full strength four semitones away. The keyboard shows these transitions in teal and violet even when both amounts are zero. For a subtle effect, start with ±0.5 st. Try **Showcase → Round the Edges** or **Utility → Morph Only**.
 
 Mix blends against the time-aligned original. Output adjusts both paths. The bypassed signal keeps the same latency and the detector continues to run.
 

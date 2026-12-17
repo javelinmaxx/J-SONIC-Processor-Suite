@@ -16,7 +16,7 @@ Input amplitudes were 0.25 and 0.025 for the fundamental and 40th partial. The r
 ## Other checks
 
 - The embedded neural tracker measured 82, 110, 220, 440 and 880 Hz sine waves within 1%. Period refinement was within 0.2%.
-- Low and high morph applied to synthetic vowels increased amplitude at the expected 2,112 Hz and 1,320 Hz partials by factors of 3.99 and 3.37. With a 142 Hz vowel tuned down to 130.81 Hz, formant compensation increased the 13th-to-12th harmonic amplitude ratio from 0.83 to 1.20.
+- Low and high morph applied to synthetic vowels increased amplitude at the expected 2,112 Hz and 1,320 Hz partials by factors of 3.99 and 3.24. With a 142 Hz vowel tuned down to 130.81 Hz, formant compensation increased the 13th-to-12th harmonic amplitude ratio from 0.83 to 1.20.
 - On a 140-sample synthetic strike over a vowel, full protection reduced summed absolute error against the delayed input from 21.90 to 0.029 with Phase off. Turning Phase on produced an independent change in the attack.
 - Bypass placed an impulse exactly at sample 2,109. Real-time and offline stability tests passed at 44.1, 48 and 96 kHz, including variable blocks, overload, non-finite samples, recovery, state and all 12 factory sounds.
 - Linux VST3 and Standalone builds succeeded. Software and OpenGL editor smoke tests passed on a virtual display at 50% and 120%. macOS AU, Logic and Windows validation remain untested.
@@ -28,6 +28,8 @@ The processor tests cover the four-state cycle, pitch-class edits across octaves
 ## Correction onset and morph display
 
 At one tenth of a retune time, the first step closes 17.7% of the pitch gap at −100% Curve, 9.5% at zero and 0.48% at +100%. The test checks the ordering, the original exponential response at zero and convergence to within 0.01% of the target after twelve time constants. A snapshot comparison verifies that both shaded keyboard regions change when the host moves the boundaries to MIDI 28 and 96.
+
+The morph test checks zero, half and full depth at zero, two and four semitones from both edges. Synthetic vowels exercise ±4 st of Global Shift inside the neutral range with pitch correction disabled and formant preservation at 100%. A further test combines +4 st of Low Morph with −4 st of Global Shift and checks that the 2,112 Hz partial returns to its original amplitude within 0.00001.
 
 ## Worker and audio timing
 

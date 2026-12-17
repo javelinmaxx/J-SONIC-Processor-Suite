@@ -17,8 +17,8 @@ juce::Rectangle<float> pianoKey (int note)
 
 juce::Rectangle<int> knobCell (int index, int y)
 {
-    const int columns = index < 7 ? 7 : 6;
-    const int col = index < 7 ? index : index-7;
+    constexpr int columns = 7;
+    const int col = index % columns;
     const int start = 624*col/columns;
     return {24+start,y+(index < 7 ? 0 : 130),624*(col+1)/columns-start,78};
 }
@@ -33,9 +33,10 @@ constexpr Control controls[] {
     {"phase","PHASE"," %","Aligns phase across transient bands using Xuan's timing analysis."},
     {"preserve","FORMANTS"," %","Keeps the vocal envelope at its original frequencies when pitch changes."},
     {"low","LOW EDGE","","Sets the note below which the low morph fades in."},
-    {"lowMorph","LOW MORPH"," st","Shifts the low-register formants over seven semitones below the edge."},
+    {"lowMorph","LOW MORPH"," st","Shifts the low-register formants over four semitones below the edge."},
     {"high","HIGH EDGE","","Sets the note above which the high morph fades in."},
-    {"highMorph","HIGH MORPH"," st","Shifts the high-register formants over seven semitones above the edge."},
+    {"highMorph","HIGH MORPH"," st","Shifts the high-register formants over four semitones above the edge."},
+    {"formantShift","GLOBAL SHIFT"," st","Shifts formants across all registers in addition to both morphs without changing pitch."},
     {"mix","MIX"," %","Blends the tuned vocal with the latency-aligned input."},
     {"output","OUTPUT"," dB","Adjusts the final vocal level."}
 };
@@ -345,8 +346,8 @@ void ANGEditor::paint (juce::Graphics& g)
     drawKeyboard (g);
     text ("KEY BANKS",30,181,220,16,10,blue);
     text ("PITCH & ARTICULATION",30,271+keyboardHeight,300,16,10,blue);
-    text ("REGISTER MORPH",30,401+keyboardHeight,240,16,10,blue);
-    text ("OUTPUT",445,401+keyboardHeight,150,16,10,blue);
+    text ("FORMANT MORPH",30,401+keyboardHeight,240,16,10,blue);
+    text ("OUTPUT",475,401+keyboardHeight,150,16,10,blue);
     for (size_t i = 0; i < knobs.size(); ++i)
     {
         auto cell = knobCell (int (i),288+keyboardHeight);

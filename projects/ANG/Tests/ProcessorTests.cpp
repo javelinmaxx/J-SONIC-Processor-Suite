@@ -202,6 +202,19 @@ void checkVowels()
     const auto darker = level (highDown,1320)/level (high,1320);
     std::cout << "Register morph gain at 2112 Hz / 1320 Hz: " << brighter << " / " << darker << std::endl;
     require (brighter > 1.2 && darker > 1.2,"Morph should move the spectral envelope in both registers");
+    // Both test notes lie inside the neutral register for these edges.
+    s.low = 36;
+    s.high = 84;
+    s.formantShift = 4;
+    const auto globalUp = vowel (132,s);
+    s.formantShift = -4;
+    const auto globalDown = vowel (330,s);
+    require (level (globalUp,2112) > 1.2*level (low,2112)
+             && level (globalDown,1320) > 1.2*level (high,1320),"Global shift inside neutral register");
+    s.low = s.high = 60;
+    const auto cancelled = vowel (132,s);
+    require (std::abs (level (cancelled,2112)-level (low,2112)) < 1.e-5,
+             "Equal and opposite register and global shifts must cancel");
     // Shift 142 Hz down to C3 (130.81 Hz) in a minor pentatonic key.
     // At the new pitch the original 1.7 kHz resonance lies by harmonic 13.
     s = {};
@@ -346,7 +359,11 @@ int main (int argc, char** argv)
         checkVowels();
         ang::Settings s;
         s.lowMorph = 3; s.highMorph = -4;
-        require (ang::Engine::morph (40,s)>2.99f && ang::Engine::morph (80,s)<-3.99f
+        require (ang::Engine::morph (44,s)>2.99f && ang::Engine::morph (76,s)<-3.99f
+                 && std::abs (ang::Engine::morph (46,s)-1.5f)<.001f
+                 && std::abs (ang::Engine::morph (74,s)+2.f)<.001f
+                 && std::abs (ang::Engine::morph (48,s))<.001f
+                 && std::abs (ang::Engine::morph (72,s))<.001f
                  && std::abs (ang::Engine::morph (60,s))<.001f,"Register boundaries");
         ANGProcessor p;
         tuning (p);

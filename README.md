@@ -258,7 +258,8 @@ drive with compression on the generated harmonics. Both modes run at 4×.
 ANG follows narrow, persistent spectrogram trails to tune the harmonics of a single vocal line.
 Breath and consonant noise stays on a time-aligned dry path. Automate **Key bank** to change
 scales between song sections. The low and high morph controls shift the vocal envelope
-independently at the edges of the singer's range.
+over four semitones at either edge of the singer's range. **Global Shift** moves formants
+across the whole range without changing the target pitch.
 
 [Setup, latency and controls](projects/ANG/README.md) · [Test results](projects/ANG/Tests/REPORT.md)
 

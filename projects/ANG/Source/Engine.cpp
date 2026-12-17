@@ -50,7 +50,8 @@ int Scale::nearest (float midi, int previous) const
 
 float Engine::morph (float midi, const Settings& s)
 {
-    return s.lowMorph * fade ((s.low-midi)/7) + s.highMorph * fade ((midi-s.high)/7);
+    constexpr float width = 4.f;
+    return s.lowMorph * fade ((s.low-midi)/width) + s.highMorph * fade ((midi-s.high)/width);
 }
 
 // Integrate a variable retune rate over this hop. At a new target the
@@ -278,7 +279,7 @@ void Engine::frame (int count, const Settings& s)
         traceHead = (head+1)%int (trace.size());
     }
     const float ratio = std::exp2 (delta/12);
-    const float formant = std::exp2 ((morph (midi,s) + delta*(1-s.preserve*.01f))/12);
+    const float formant = std::exp2 ((s.formantShift + morph (midi,s) + delta*(1-s.preserve*.01f))/12);
     const float step = rate/float (n);
     const float shift = hz*(ratio-1)/step;
     rotation = std::remainder (rotation + 2*pi*shift*float (hop)/float (n),2*pi);
