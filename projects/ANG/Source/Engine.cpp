@@ -62,6 +62,32 @@ float Engine::onsetStep (float age, float step, float curve)
     return 1-std::exp (-elapsed);
 }
 
+// Estimate within-note movement before correction. Exclude jumps between
+// registers and limit isolated tracking errors to half a semitone.
+int PitchAdvice::update (float midi, float seconds)
+{
+    if (midi <= 0)
+    {
+        gap += seconds;
+        if (gap > .08f) centre = 0;
+        if (gap > 2) *this = {};
+        return 0;
+    }
+    gap = 0;
+    if (centre <= 0 || std::abs (midi-centre) > .85f)
+    {
+        centre = midi;
+        return 0;
+    }
+    centre += (midi-centre)*(1-std::exp (-seconds/.08f));
+    const float cents = std::clamp (100*(midi-centre),-50.f,50.f);
+    variance += (cents*cents-variance)*(1-std::exp (-seconds/.6f));
+    observations += seconds;
+    if (observations < .5f) return 0;
+    // Broader vibrato calls for a lower bandwidth to leave it audible.
+    return 5*juce::roundToInt (std::clamp (35.f+3*std::sqrt (variance),35.f,150.f)/5);
+}
+
 float PitchController::advance (float goal, float duration, float inertia)
 {
     // PID on a unit mass in retune-time units. Derivative on measurement
@@ -102,6 +128,9 @@ int Engine::prepare (double sampleRate, bool threaded)
     wasOnset = false;
     remaining = hop;
     controller = {};
+    advice = {};
+    recommendedMs = 0;
+    activeMs = retuneMs = 35;
     delta = rotation = protection = 0;
     detected = correction = guard = 0;
     target = locked = -1;
@@ -283,8 +312,18 @@ void Engine::frame (int count, const Settings& s)
     if (goal != locked) targetAge = 0;
     target = locked = goal;
     const float seconds = float (hop)/rate;
+    const int suggestion = advice.update (midi,seconds);
+    if (suggestion > 0 || advice.observations <= 0) recommendedMs = suggestion;
+    // Keep automation untouched. Only the controller clock follows the estimate.
+    if (s.autoPid)
+    {
+        const float targetMs = recommendedMs > 0 ? float (recommendedMs) : 35.f;
+        retuneMs += (targetMs-retuneMs)*(1-std::exp (-seconds/.15f));
+    }
+    else retuneMs = s.speed;
+    activeMs = retuneMs;
     const float amount = goal >= 0 ? (float (goal)-midi)*s.amount*.01f : 0;
-    const float duration = seconds*1000/std::max (1.f,s.speed);
+    const float duration = seconds*1000/std::max (1.f,retuneMs);
     const float response = onsetStep (targetAge,duration,s.curve);
     if (goal < 0) controller = {};
     else controller.advance (amount,-std::log (std::max (1.e-6f,1-response)),s.inertia);
@@ -314,7 +353,9 @@ void Engine::frame (int count, const Settings& s)
         traceHead = (head+1)%int (trace.size());
     }
     const float ratio = std::exp2 (delta/12);
-    const float formant = std::exp2 ((s.formantShift + morph (midi,s) + delta*(1-s.preserve*.01f))/12);
+    // Reuse the formant resampler. Only nonzero morph needs a tilt curve.
+    const float gender = s.gender*.01f;
+    const float formant = std::exp2 ((3*gender + s.formantShift + morph (midi,s) + delta*(1-s.preserve*.01f))/12);
     const float step = rate/float (n);
     const float shift = hz*(ratio-1)/step;
     rotation = std::remainder (rotation + 2*pi*shift*float (hop)/float (n),2*pi);
@@ -392,7 +433,13 @@ void Engine::frame (int count, const Settings& s)
             const float source = std::clamp (float (i)*ratio/formant,0.f,float (half-1));
             const auto j = size_t (source);
             const float desired = envelope[j]+(source-float (j))*(envelope[j+1]-envelope[j]);
-            colour = std::clamp (desired/envelope[k],.25f,4.f);
+            colour = desired/envelope[k];
+            if (std::abs (gender) > 0)
+            {
+                const float octaves = std::clamp (std::log2 (float (dest)*step/1000.f),-3.f,3.f);
+                colour *= std::exp2 (gender*octaves*.15f);
+            }
+            colour = std::clamp (colour,.25f,4.f);
         }
         const float angle = phaseCorrection[k]*s.phase*.01f;
         const auto align = std::abs (angle) > .0001f ? std::polar (1.f, angle) : Complex (1,0);

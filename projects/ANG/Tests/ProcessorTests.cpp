@@ -35,6 +35,7 @@ void tuning (ANGProcessor& p)
     std::cout << "Latency " << p.getLatencySamples() << " samples" << std::endl;
     require (p.getLatencySamples()>2048 && p.getLatencySamples()<2304,"Reported latency");
     set (p,"preserve",0);
+    set (p,"autoPid",0);
     set (p,"speed",5);
     set (p,"root2",8);
     set (p,"scale2",1);
@@ -112,6 +113,38 @@ void verifyOnsetsAndWorkers()
         require (std::abs (pid.position-1)<.001f,"Inertia must converge");
         if (damping < 1) require (peak > 1.15f,"Underdamped overshoot");
         if (damping > 99) require (peak < 1.001f,"Overdamped response");
+    }
+    ang::PitchAdvice steady, vibrato;
+    int stableMs = 0, movingMs = 0;
+    for (int i=0; i<400; ++i)
+    {
+        stableMs = steady.update (60,.005f);
+        movingMs = vibrato.update (60+.35f*std::sin (.15708f*float (i)),.005f);
+    }
+    require (stableMs==35 && movingMs>80,"Vibrato should lower the suggested PID frequency");
+    {
+        ANGProcessor autoTest;
+        autoTest.setNonRealtime (true);
+        autoTest.prepareToPlay (48000,256);
+        set (autoTest,"speed",12);
+        juce::MidiBuffer midi;
+        juce::AudioBuffer<float> audio (1,256);
+        double phase = 0;
+        for (int b=0; b<376; ++b)
+        {
+            for (int i=0; i<256; ++i)
+            {
+                const auto t = double (b*256+i)/48000;
+                phase += juce::MathConstants<double>::twoPi*(220+5*std::sin (31.416*t))/48000;
+                audio.setSample (0,i,float (.2*std::sin (phase)));
+            }
+            autoTest.processBlock (audio,midi);
+        }
+        require (autoTest.engine.activeMs.load()>75,"Auto PID must apply a longer retune to vibrato");
+        set (autoTest,"autoPid",0);
+        audio.clear();
+        autoTest.processBlock (audio,midi);
+        require (std::abs (autoTest.engine.activeMs.load()-12)<.01f,"Restore manual retune");
     }
     const float fast = ang::Engine::onsetStep (0,.1f,-100);
     const float original = ang::Engine::onsetStep (0,.1f,0);
@@ -211,6 +244,13 @@ void checkVowels()
     s.amount = s.phase = 0;
     s.low = s.high = 60;
     const auto low = vowel (132,s), high = vowel (330,s);
+    s.gender = 100;
+    const auto female = vowel (132,s);
+    s.gender = -100;
+    const auto male = vowel (330,s);
+    require (level (female,2112)>1.2*level (low,2112) && level (male,1320)>1.2*level (high,1320),
+             "Gender coloration must shift the envelope in both directions");
+    s.gender = 0;
     s.pitchShift = 12;
     const auto octave = vowel (132,s);
     require (level (octave,132) < .3*level (low,132) && level (octave,264)>.001,
@@ -239,6 +279,7 @@ void checkVowels()
     // Shift 142 Hz down to C3 (130.81 Hz) in a minor pentatonic key.
     // At the new pitch the original 1.7 kHz resonance lies by harmonic 13.
     s = {};
+    s.autoPid = false;
     s.speed = 1;
     s.phase = s.transient = 0;
     s.scale = 5;
@@ -252,6 +293,7 @@ void checkVowels()
     require (ratio (held) > ratio (shifted)*1.12,"Preserving formants must retain the upper partial");
     s = {};
     s.phase = s.transient = 0;
+    s.autoPid = false;
     s.speed = 1;
     s.scale = 5;
     const auto bare = vowel (225,s,true);

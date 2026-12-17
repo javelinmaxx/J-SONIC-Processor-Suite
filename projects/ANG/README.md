@@ -6,7 +6,11 @@ ANG tunes one vocal melody in real time. Insert it on a mono or stereo voice tra
 
 ## First take
 
-Start with **Utility → Chromatic Start**. Tune sets the strength of correction. Retune sets how quickly the note moves toward the target. Try 60–120 ms for exposed vocals and 5–20 ms for tighter tuning. The display shows the detected frequency, target note and four seconds of correction history. Positive cents raise the pitch. The graph spans ±100 cents and the readout shows the full value. Middle C is labeled C3.
+Start with **Utility → Chromatic Start**. Tune sets the strength of correction. Turn off Auto PID to set the correction speed manually with Retune. Try 60–120 ms for exposed vocals and 5–20 ms for tighter tuning. The display shows the detected frequency, target note and four seconds of correction history. Positive cents raise the pitch. The graph spans ±100 cents and the readout shows the full value. Middle C is labeled C3.
+
+**Auto PID** is on by default. After half a second of voiced observations it estimates pitch variation from the uncorrected voice. It discounts large note jumps and lengthens the response for expressive movement such as vibrato. The controller starts at 35 ms, adapts between 35 and 150 ms and glides between estimates with a 150 ms time constant. Two seconds of silence resets the estimate. Click the PID readout to return to your stored manual Retune value. Automation of Retune remains available in manual mode.
+
+The readout gives the nominal natural frequency of the dominant second-order response, approximately 1 / (π × Retune in seconds). Inertia sets damping independently. This is a heuristic for preserving expression. It cannot tell intentional pitch movement from inaccurate singing.
 
 **Curve** shapes the start of each correction when ANG acquires a new target. Turn left toward −100% for a quicker catch or right toward +100% for a softer glide. Zero advances the controller at a uniform rate. Retune controls the time scale and Tune controls the final pitch.
 
@@ -47,6 +51,8 @@ Drag a boundary key horizontally or use the teal **Low Edge** and violet **High 
 Existing presets and saved states store note numbers. Check previously recorded normalized automation after updating because the expanded knob ranges change how those values map to notes.
 
 ## Global
+
+**Gender** changes the tone of voiced harmonics. Turn left toward Male for lower formants and a darker tone, or right toward Female for higher formants and a brighter tone. The endpoints add ±3 semitones of formant shift and approximately ±0.9 dB per octave around 1 kHz. Zero skips the extra spectral shaping. Fundamental pitch is controlled separately.
 
 **Pitch** adds up to ±12 semitones to the tuned harmonics, even with Tune at zero. **Formant** shifts the spectral envelope independently. **Mix** blends against the time-aligned original. The old output gain remains available to existing host automation and sessions. The bypassed signal keeps the same latency and the detector continues to run.
 

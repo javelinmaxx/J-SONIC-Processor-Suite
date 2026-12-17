@@ -20,15 +20,21 @@ struct Settings : Scale
     float amount = 100, speed = 35, curve = 0, separation = 55, transient = 70, phase = 20;
     float preserve = 100, formantShift = 0, low = 48, high = 72, lowMorph = 0, highMorph = 0;
     float lowFade = 4, highFade = 4;
-    float inertia = 50, pitchShift = 0;
+    float inertia = 50, pitchShift = 0, gender = 0;
     float mix = 100, output = 0;
-    bool bypass = false;
+    bool autoPid = true, bypass = false;
 };
 
 struct PitchController
 {
     float position = 0, velocity = 0, integral = 0;
     float advance (float goal, float duration, float inertia);
+};
+
+struct PitchAdvice
+{
+    float centre = 0, variance = 0, observations = 0, gap = 0;
+    int update (float midi, float seconds);
 };
 
 class Engine
@@ -41,6 +47,7 @@ public:
     void process (juce::AudioBuffer<float>&, const Settings&);
     static float morph (float midi, const Settings&);
     std::atomic<float> detected {0}, correction {0}, guard {0};
+    std::atomic<float> activeMs {35};
     std::atomic<unsigned> frames {0};
     std::atomic<int> target {-1}, traceHead {0};
     std::array<std::atomic<float>,120> trace {};
@@ -62,6 +69,9 @@ private:
     Tracker tracker;
     kuo::VelvetStage detector;
     juce::SmoothedValue<float> wet, gain;
+    float retuneMs = 35;
+    int recommendedMs = 0;
+    PitchAdvice advice;
     PitchController controller;
     float targetAge = 0;
     float rate = 48000, delta = 0, rotation = 0, protection = 0;

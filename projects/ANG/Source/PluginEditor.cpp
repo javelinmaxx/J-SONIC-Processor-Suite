@@ -37,7 +37,7 @@ int nearestNote (float x)
 
 juce::Rectangle<int> knobCell (int index, int y)
 {
-    const int cols = index >= 12 ? 3 : 4;
+    constexpr int cols = 4;
     const int col = index%4;
     return {24+322*((index/4)%2)+302*col/cols,y+(index < 8 ? 0 : 130),302/cols,78};
 }
@@ -58,6 +58,7 @@ constexpr Control controls[] {
     {"highMorph","HIGH MORPH"," st","Shifts the high-register formants above the edge."},
     {"pitchShift","PITCH"," st","Transposes the corrected harmonics across all registers."},
     {"formantShift","FORMANT"," st","Shifts formants across all registers in addition to both morphs without changing pitch."},
+    {"gender","GENDER"," %","Turn left for male or right for female coloration, with processing off at zero to save CPU."},
     {"mix","MIX"," %","Blends the tuned vocal with the latency-aligned input."},
 
 };
@@ -133,6 +134,15 @@ ANGEditor::ANGEditor (ANGProcessor& p) : AudioProcessorEditor (&p), owner (p)
     reset.setColour (juce::TextButton::textColourOffId,juce::Colours::white);
     reset.onClick = [this] { updateBank(); owner.resetNotes (selected); updateBank(); };
     addAndMakeVisible (reset);
+    suggestion.setTooltip ("Auto PID adjusts the controller frequency to vocal pitch movement, or switch it off to use Retune.");
+    suggestion.setColour (juce::TextButton::buttonColourId,juce::Colour (0xffe4effa));
+    suggestion.setColour (juce::TextButton::buttonOnColourId,blue);
+    suggestion.setColour (juce::TextButton::textColourOffId,blue);
+    suggestion.setColour (juce::TextButton::textColourOnId,juce::Colours::white);
+    suggestion.setClickingTogglesState (true);
+    pidLink = std::make_unique<State::ButtonAttachment> (p.parameters,"autoPid",suggestion);
+    updatePid();
+    addAndMakeVisible (suggestion);
     updateBank();
     editorScaling::enable (*this,width,height);
     gpu.attach (*this);
@@ -398,8 +408,19 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
     }
 }
 
+void ANGEditor::updatePid()
+{
+    const bool automatic = suggestion.getToggleState();
+    knobs[1].setEnabled (!automatic);
+    const float ms = automatic ? owner.engine.activeMs.load() : float (knobs[1].getValue());
+    const auto hz = 1000.f/(juce::MathConstants<float>::pi*std::max (1.f,ms));
+    suggestion.setButtonText (juce::String (automatic ? "AUTO" : "MANUAL")+" PID  "+juce::String (hz,1)
+                              +" Hz / "+juce::String (juce::roundToInt (ms))+" ms");
+}
+
 void ANGEditor::timerCallback()
 {
+    updatePid();
     const auto frame = owner.engine.frames.load();
     staleTicks = frame == lastFrame ? std::min (6,staleTicks+1) : 0;
     lastFrame = frame;
@@ -424,6 +445,7 @@ void ANGEditor::resized()
         item.setBounds (x,y,w,h);
         item.setTransform (scale);
     };
+    place (suggestion,148,270+keyboardHeight,174,17);
     place (reset,201,252,65,17);
     place (title,18,12,119,32);
     place (bypass,572,11,82,28);
@@ -496,7 +518,8 @@ void ANGEditor::paint (juce::Graphics& g)
     text ("SOUND",352,271+keyboardHeight,240,16,10,blue);
     text ("PITCH",30,271+keyboardHeight,300,16,10,blue);
     text ("FORMANT MORPH",30,401+keyboardHeight,240,16,10,blue);
-    text ("GLOBAL",352,401+keyboardHeight,150,16,10,blue);
+    text ("GLOBAL",352,401+keyboardHeight,100,16,10,blue);
+    text ("MALE  <  GENDER  >  FEMALE",459,401+keyboardHeight,182,16,10,slate,juce::Justification::centredRight);
     for (size_t i = 0; i < knobs.size(); ++i)
     {
         auto cell = knobCell (int (i),288+keyboardHeight);

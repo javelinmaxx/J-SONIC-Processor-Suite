@@ -50,7 +50,7 @@ public:
             // Supply the original defaults for controls added after older ANG presets were saved.
             if (! item.isValid() && type == "ANGState"
                 && (id.startsWith ("noteRule") || id == "curve" || id == "formantShift"
-                    || id == "lowFade" || id == "highFade" || id == "inertia" || id == "pitchShift"))
+                    || id == "lowFade" || id == "highFade" || id == "inertia" || id == "pitchShift" || id == "gender" || id == "autoPid"))
             {
                 child.setProperty ("value", parameter->convertFrom0to1 (parameter->getDefaultValue()), nullptr);
                 continue;

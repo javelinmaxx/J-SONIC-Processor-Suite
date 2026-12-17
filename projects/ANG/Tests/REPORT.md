@@ -52,7 +52,7 @@ Total CPU fell by 42% and mean callback time fell by 75%. The new 99th percentil
 
 Ten solo excerpts from [VocalSet](https://doi.org/10.5281/zenodo.1442513) by Julia Wilkins, Prem Seetharaman, Alison Sevier and Bryan Pardo, accessed through the [CC BY 4.0 mirror](https://huggingface.co/datasets/Bill13579/vocalset-mirror). The number after v identifies the train row. These are isolated voice samples without an added effects chain. Room acoustics were not independently measured. No audio is redistributed here.
 
-ANG rendered each recording offline at its default chromatic settings, 48 kHz mono, 256 samples per block. All outputs were finite and adding silence after each clip left the plot position unchanged. The editor snapshot test checks that plotted pixels persist while the live target clears.
+ANG rendered each recording offline with fixed 35 ms Retune and chromatic settings, 48 kHz mono, 256 samples per block. All outputs were finite and adding silence after each clip left the plot position unchanged. The editor snapshot test checks that plotted pixels persist while the live target clears.
 
 | Clip | Seconds | Paired frames | Dry cents | Tuned cents | Peak dBFS |
 |---|---:|---:|---:|---:|---:|
@@ -70,3 +70,22 @@ ANG rendered each recording offline at its default chromatic settings, 48 kHz mo
 Cents are the median absolute distance to the nearest equal-tempered semitone, A4 = 440 Hz. The independent autocorrelation measurement uses 60 ms frames every 20 ms after removing 2,109 samples of latency. Paired frames passed the energy and periodicity thresholds on both signals. The metric improved in all ten clips, most on straight singing and least on slow piano. Coverage was low on vocal fry and forte. The metric cannot identify a wrong but in-tune note, judge artifacts or distinguish intentional expression from pitch errors.
 
 To reproduce, download the listed train rows from the mirror, converting each audio file with `ffmpeg -i input.wav -ar 48000 -ac 1 -f f32le clip.raw`. Run `ANGTests --vocals *.raw`, then `python3 vocal_metrics.py *.raw` with NumPy and SciPy installed.
+
+## Automatic PID and gender morph
+
+The automated test uses a 220 Hz carrier with ±5 Hz vibrato at 5 Hz. Auto PID must increase Retune beyond 75 ms, then restore a stored 12 ms setting when switched off. Synthetic vowels test both Gender extremes with Tune disabled, checking increased upper partial energy for positive values and increased lower partial energy for negative values.
+
+The same ten recordings were rendered again with Auto PID on and Gender off. The metric and column definitions match the fixed 35 ms table above. Auto PID allowed more deviation than fixed Retune on all ten recordings. Nine showed a smaller median deviation than dry. Slow piano increased by 0.7 cents. This measures pitch quantization, not perceived naturalness. Frame inclusion depends on both dry and processed periodicity, so the dry medians can vary slightly between tables.
+
+| Clip | Seconds | Paired frames | Dry cents | Auto cents | Peak dBFS |
+|---|---:|---:|---:|---:|---:|
+| v0-belt | 7.28 | 80% | 23.3 | 19.7 | -7.4 |
+| v1020-fast_forte | 4.15 | 75% | 23.4 | 21.8 | -9.5 |
+| v1250-straight | 12.43 | 89% | 31.0 | 10.5 | -10.4 |
+| v1400-fast_piano | 4.94 | 80% | 23.4 | 20.5 | -8.9 |
+| v160-slow_piano | 12.63 | 89% | 25.4 | 26.1 | -12.6 |
+| v1700-forte | 9.52 | 35% | 22.4 | 21.9 | -19.3 |
+| v410-slow_forte | 8.92 | 88% | 26.3 | 25.7 | -10.8 |
+| v560-breathy | 6.43 | 81% | 23.2 | 8.9 | -44.9 |
+| v65-vocal_fry | 8.17 | 27% | 27.5 | 24.4 | -35.5 |
+| v700-vibrato | 6.91 | 83% | 24.8 | 23.3 | -16.2 |
