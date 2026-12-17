@@ -429,9 +429,16 @@ void ANGEditor::updatePid()
 {
     const bool automatic = suggestion.getToggleState();
     knobs[1].setEnabled (!automatic);
-    const float ms = automatic ? owner.engine.activeMs.load() : float (knobs[1].getValue());
+    const int buttonWidth = automatic ? 174 : 78;
+    suggestion.setBounds (322-buttonWidth,270+keyboardHeight,buttonWidth,17);
+    if (!automatic)
+    {
+        suggestion.setButtonText ("AUTO PID");
+        return;
+    }
+    const float ms = owner.engine.activeMs.load();
     const auto hz = 1000.f/(juce::MathConstants<float>::pi*std::max (1.f,ms));
-    suggestion.setButtonText (juce::String (automatic ? "AUTO" : "MANUAL")+" PID  "+juce::String (hz,1)
+    suggestion.setButtonText ("AUTO PID  "+juce::String (hz,1)
                               +" Hz / "+juce::String (juce::roundToInt (ms))+" ms");
 }
 
@@ -462,7 +469,8 @@ void ANGEditor::resized()
         item.setBounds (x,y,w,h);
         item.setTransform (scale);
     };
-    place (suggestion,148,270+keyboardHeight,174,17);
+    suggestion.setTransform (scale);
+    updatePid();
     place (reset,579,252,65,17);
     place (title,18,12,119,32);
     place (bypass,572,11,82,28);
