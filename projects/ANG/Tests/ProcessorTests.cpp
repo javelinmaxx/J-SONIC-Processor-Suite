@@ -489,6 +489,13 @@ int main (int argc, char** argv)
         if (argc > 1)
         {
             std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditor());
+            juce::Slider* gender = nullptr;
+            for (auto* child : editor->getChildren())
+                if (child->getName() == "GENDER") gender = dynamic_cast<juce::Slider*> (child);
+            require (gender && gender->getTextFromValue (-42) == "42%M"
+                     && gender->getTextFromValue (75) == "75%F" && gender->getTextFromValue (0) == "Off"
+                     && gender->getValueFromText ("42%M") < -41.9 && gender->getValueFromText ("75%F") > 74.9,
+                     "Gender readout and typed direction");
             const auto mouse = [&] (float x, float y, float endX)
             {
                 const auto pos = juce::Point<float> (x,y) * (float (editor->getWidth())/672.f);

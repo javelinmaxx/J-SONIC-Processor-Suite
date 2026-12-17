@@ -58,7 +58,7 @@ constexpr Control controls[] {
     {"highMorph","HIGH MORPH"," st","Shifts the high-register formants above the edge."},
     {"pitchShift","PITCH"," st","Transposes the corrected harmonics across all registers."},
     {"formantShift","FORMANT"," st","Shifts formants across all registers in addition to both morphs without changing pitch."},
-    {"gender","GENDER"," %","Turn left for male or right for female coloration, with processing off at zero to save CPU."},
+    {"gender","GENDER","","Turn left for male or right for female coloration, with processing off at zero to save CPU."},
     {"mix","MIX"," %","Blends the tuned vocal with the latency-aligned input."},
 
 };
@@ -96,6 +96,24 @@ ANGEditor::ANGEditor (ANGProcessor& p) : AudioProcessorEditor (&p), owner (p)
         knob.setTextValueSuffix (spec.suffix);
         addAndMakeVisible (knob);
         knobLinks[i] = std::make_unique<State::SliderAttachment> (p.parameters,spec.id,knob);
+        if (knob.getName() == "GENDER")
+        {
+            knob.textFromValueFunction = [] (double value)
+            {
+                const int percent = juce::roundToInt (value);
+                if (percent == 0) return juce::String ("Off");
+                return juce::String (std::abs (percent)) + (percent < 0 ? "%M" : "%F");
+            };
+            knob.valueFromTextFunction = [] (const juce::String& text)
+            {
+                const auto input = text.trim();
+                const auto value = input.getDoubleValue();
+                if (input.endsWithIgnoreCase ("M")) return -std::abs (value);
+                if (input.endsWithIgnoreCase ("F")) return std::abs (value);
+                return value;
+            };
+            knob.updateText();
+        }
     }
     for (size_t i = 0; i < banks.size(); ++i)
     {
@@ -300,22 +318,6 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
         path.lineTo (x,y+size);
         g.strokePath (path,juce::PathStrokeType (1.4f,juce::PathStrokeType::curved,juce::PathStrokeType::rounded));
     };
-    const auto guide = [&] (int x, juce::Colour colour, const char* label, float direction = 0)
-    {
-        g.setColour (colour);
-        if (direction != 0.f) arrow (float (x)+4,261,direction,4);
-        else g.fillRoundedRectangle (float (x),257,8,8,2);
-        g.setColour (slate);
-        g.setFont (juce::FontOptions (10.f).withStyle ("bold"));
-        g.drawText (label,x+13,252,67,18,juce::Justification::centredLeft);
-    };
-    guide (284,blue,"ROOT");
-    guide (343,scaleBlue,"ON");
-    guide (390,grey,"OFF");
-    guide (439,ink,"DOWN",-1);
-    guide (510,ink,"UP",1);
-    guide (578,targetGreen,"TARGET");
-
     g.setColour (ink);
     g.fillRoundedRectangle (28,272,616,70,4);
     // Show the available morph depth even when the amount is set to zero.
@@ -461,7 +463,7 @@ void ANGEditor::resized()
         item.setTransform (scale);
     };
     place (suggestion,148,270+keyboardHeight,174,17);
-    place (reset,201,252,65,17);
+    place (reset,579,252,65,17);
     place (title,18,12,119,32);
     place (bypass,572,11,82,28);
     place (strip,18,54,636,20);
@@ -534,7 +536,6 @@ void ANGEditor::paint (juce::Graphics& g)
     text ("PITCH",30,271+keyboardHeight,300,16,10,blue);
     text ("FORMANT MORPH",30,401+keyboardHeight,240,16,10,blue);
     text ("GLOBAL",352,401+keyboardHeight,100,16,10,blue);
-    text ("MALE  <  GENDER  >  FEMALE",459,401+keyboardHeight,182,16,10,slate,juce::Justification::centredRight);
     for (size_t i = 0; i < knobs.size(); ++i)
     {
         auto cell = knobCell (int (i),288+keyboardHeight);
