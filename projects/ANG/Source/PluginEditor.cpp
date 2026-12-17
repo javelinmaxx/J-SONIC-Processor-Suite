@@ -45,7 +45,7 @@ juce::Rectangle<int> knobCell (int index, int y)
 struct Control { const char* id; const char* label; const char* suffix; const char* hint; };
 constexpr Control controls[] {
     {"amount","TUNE"," %","Sets how far voiced notes move toward the active scale."},
-    {"speed","RETUNE"," ms","Sets how quickly pitch correction follows a new target."},
+    {"speed","RETUNE"," ms","Sets the baseline correction time, which automatically lengthens with vocal pitch variation."},
     {"curve","CURVE"," %","Turn left for immediate correction or right for a gentle onset at each new target."},
     {"inertia","INERTIA"," %","Lower damping allows pitch overshoot while higher damping eases into the note."},
     {"separation","HARMONICS"," %","Raise selectivity to tune only narrower, more persistent spectrogram trails and leave noise untouched."},
@@ -152,15 +152,6 @@ ANGEditor::ANGEditor (ANGProcessor& p) : AudioProcessorEditor (&p), owner (p)
     reset.setColour (juce::TextButton::textColourOffId,juce::Colours::white);
     reset.onClick = [this] { updateBank(); owner.resetNotes (selected); updateBank(); };
     addAndMakeVisible (reset);
-    suggestion.setTooltip ("Auto PID adjusts the controller frequency to vocal pitch movement, or switch it off to use Retune.");
-    suggestion.setColour (juce::TextButton::buttonColourId,juce::Colour (0xffe4effa));
-    suggestion.setColour (juce::TextButton::buttonOnColourId,blue);
-    suggestion.setColour (juce::TextButton::textColourOffId,blue);
-    suggestion.setColour (juce::TextButton::textColourOnId,juce::Colours::white);
-    suggestion.setClickingTogglesState (true);
-    pidLink = std::make_unique<State::ButtonAttachment> (p.parameters,"autoPid",suggestion);
-    updatePid();
-    addAndMakeVisible (suggestion);
     updateBank();
     editorScaling::enable (*this,width,height);
     gpu.attach (*this);
@@ -425,26 +416,8 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
     }
 }
 
-void ANGEditor::updatePid()
-{
-    const bool automatic = suggestion.getToggleState();
-    knobs[1].setEnabled (!automatic);
-    const int buttonWidth = automatic ? 174 : 78;
-    suggestion.setBounds (322-buttonWidth,270+keyboardHeight,buttonWidth,17);
-    if (!automatic)
-    {
-        suggestion.setButtonText ("AUTO PID");
-        return;
-    }
-    const float ms = owner.engine.activeMs.load();
-    const auto hz = 1000.f/(juce::MathConstants<float>::pi*std::max (1.f,ms));
-    suggestion.setButtonText ("AUTO PID  "+juce::String (hz,1)
-                              +" Hz / "+juce::String (juce::roundToInt (ms))+" ms");
-}
-
 void ANGEditor::timerCallback()
 {
-    updatePid();
     const auto frame = owner.engine.frames.load();
     staleTicks = frame == lastFrame ? std::min (6,staleTicks+1) : 0;
     lastFrame = frame;
@@ -469,8 +442,6 @@ void ANGEditor::resized()
         item.setBounds (x,y,w,h);
         item.setTransform (scale);
     };
-    suggestion.setTransform (scale);
-    updatePid();
     place (reset,579,252,65,17);
     place (title,18,12,119,32);
     place (bypass,572,11,82,28);

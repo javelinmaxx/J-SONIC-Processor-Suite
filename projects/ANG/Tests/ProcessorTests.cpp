@@ -35,7 +35,6 @@ void tuning (ANGProcessor& p)
     std::cout << "Latency " << p.getLatencySamples() << " samples" << std::endl;
     require (p.getLatencySamples()>2048 && p.getLatencySamples()<2304,"Reported latency");
     set (p,"preserve",0);
-    set (p,"autoPid",0);
     set (p,"speed",5);
     set (p,"root2",8);
     set (p,"scale2",1);
@@ -140,11 +139,12 @@ void verifyOnsetsAndWorkers()
             }
             autoTest.processBlock (audio,midi);
         }
-        require (autoTest.engine.activeMs.load()>75,"Auto PID must apply a longer retune to vibrato");
-        set (autoTest,"autoPid",0);
+        const float adapted = autoTest.engine.activeMs.load();
+        require (adapted>25,"Auto PID must apply a longer retune to vibrato");
+        set (autoTest,"speed",24);
         audio.clear();
         autoTest.processBlock (audio,midi);
-        require (std::abs (autoTest.engine.activeMs.load()-12)<.01f,"Restore manual retune");
+        require (std::abs (autoTest.engine.activeMs.load()-2*adapted)<2.f,"Retune scales adaptive timing");
     }
     const float fast = ang::Engine::onsetStep (0,.1f,-100);
     const float original = ang::Engine::onsetStep (0,.1f,0);
@@ -279,7 +279,6 @@ void checkVowels()
     // Shift 142 Hz down to C3 (130.81 Hz) in a minor pentatonic key.
     // At the new pitch the original 1.7 kHz resonance lies by harmonic 13.
     s = {};
-    s.autoPid = false;
     s.speed = 1;
     s.phase = s.transient = 0;
     s.scale = 5;
@@ -293,7 +292,6 @@ void checkVowels()
     require (ratio (held) > ratio (shifted)*1.12,"Preserving formants must retain the upper partial");
     s = {};
     s.phase = s.transient = 0;
-    s.autoPid = false;
     s.speed = 1;
     s.scale = 5;
     const auto bare = vowel (225,s,true);

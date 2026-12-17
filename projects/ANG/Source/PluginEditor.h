@@ -54,9 +54,6 @@ private:
     int staleTicks = 0;
     std::array<float,16> trail {};
     int fadeDirection = 0;
-    juce::TextButton suggestion {"AUTO PID"};
-    std::unique_ptr<State::ButtonAttachment> pidLink;
-    void updatePid();
     int pendingKey = -1;
     int keyAt (juce::Point<float>) const;
     juce::TextButton reset {"RESET"};

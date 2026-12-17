@@ -315,15 +315,12 @@ void Engine::frame (int count, const Settings& s)
     const int suggestion = advice.update (midi,seconds);
     if (suggestion > 0 || advice.observations <= 0) recommendedMs = suggestion;
     // Keep automation untouched. Only the controller clock follows the estimate.
-    if (s.autoPid)
-    {
-        const float targetMs = recommendedMs > 0 ? float (recommendedMs) : 35.f;
-        retuneMs += (targetMs-retuneMs)*(1-std::exp (-seconds/.15f));
-    }
-    else retuneMs = s.speed;
-    activeMs = retuneMs;
+    const float targetMs = recommendedMs > 0 ? float (recommendedMs) : 35.f;
+    retuneMs += (targetMs-retuneMs)*(1-std::exp (-seconds/.15f));
+    const float effectiveMs = std::clamp (s.speed*(retuneMs/35.f),1.f,300.f);
+    activeMs = effectiveMs;
     const float amount = goal >= 0 ? (float (goal)-midi)*s.amount*.01f : 0;
-    const float duration = seconds*1000/std::max (1.f,retuneMs);
+    const float duration = seconds*1000/effectiveMs;
     const float response = onsetStep (targetAge,duration,s.curve);
     if (goal < 0) controller = {};
     else controller.advance (amount,-std::log (std::max (1.e-6f,1-response)),s.inertia);

@@ -22,7 +22,7 @@ struct Settings : Scale
     float lowFade = 4, highFade = 4;
     float inertia = 50, pitchShift = 0, gender = 0;
     float mix = 100, output = 0;
-    bool autoPid = true, bypass = false;
+    bool bypass = false;
 };
 
 struct PitchController
