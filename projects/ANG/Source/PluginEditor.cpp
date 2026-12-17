@@ -287,21 +287,33 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
     g.setColour (ink);
     g.setFont (juce::FontOptions (12.f).withStyle ("bold"));
     g.drawText (names[map.key]+"  "+scales[map.scale]+(reset.isVisible() ? "  *" : ""),28,252,169,18,juce::Justification::centredLeft);
-    const auto guide = [&] (int x, juce::Colour colour, const char* label)
+    const juce::Colour scaleBlue (0xff9ecfff), targetGreen (0xff46dbbf), grey (0xffc7cdd4);
+    const auto arrow = [&] (float x, float y, float direction, float size)
+    {
+        // Draw the glyph directly so accidental keys don't depend on font fallback.
+        const float dx = direction*size;
+        juce::Path path;
+        path.startNewSubPath (x-dx,y);
+        path.lineTo (x+dx,y);
+        path.startNewSubPath (x,y-size);
+        path.lineTo (x+dx,y);
+        path.lineTo (x,y+size);
+        g.strokePath (path,juce::PathStrokeType (1.4f,juce::PathStrokeType::curved,juce::PathStrokeType::rounded));
+    };
+    const auto guide = [&] (int x, juce::Colour colour, const char* label, float direction = 0)
     {
         g.setColour (colour);
-        g.fillRoundedRectangle (float (x),257,8,8,2);
+        if (direction != 0.f) arrow (float (x)+4,261,direction,4);
+        else g.fillRoundedRectangle (float (x),257,8,8,2);
         g.setColour (slate);
         g.setFont (juce::FontOptions (10.f).withStyle ("bold"));
         g.drawText (label,x+13,252,67,18,juce::Justification::centredLeft);
     };
-    const juce::Colour scaleBlue (0xff9ecfff), targetGreen (0xff46dbbf);
-    const juce::Colour down (0xffec8048), up (0xffaf85ff);
     guide (284,blue,"ROOT");
     guide (343,scaleBlue,"ON");
-    guide (390,slate,"OFF");
-    guide (439,down,"DOWN");
-    guide (510,up,"UP");
+    guide (390,grey,"OFF");
+    guide (439,ink,"DOWN",-1);
+    guide (510,ink,"UP",1);
     guide (578,targetGreen,"TARGET");
 
     g.setColour (ink);
@@ -363,29 +375,32 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
             const bool allowed = mode == ang::Rule::on;
             const bool tonic = allowed && note%12 == map.key;
             const bool active = note == targetNote && allowed;
-            if (mode == ang::Rule::up || mode == ang::Rule::down)
-            {
-                const float direction = mode == ang::Rule::up ? -1.f : 1.f;
-                g.setColour (direction < 0 ? up : down);
-                juce::Path arrow;
-                arrow.addTriangle (centre-3,278-3*direction,centre+3,278-3*direction,centre,278+3*direction);
-                g.fillPath (arrow);
-            }
-            else
-            {
-                g.setColour (tonic ? blue : allowed ? scaleBlue : slate);
-                g.fillRoundedRectangle (centre-2.5f,276,5,5,1.5f);
-            }
-            const auto face = black ? ink : juce::Colour (0xfff7faff);
+            const bool directional = mode == ang::Rule::up || mode == ang::Rule::down;
+            const auto face = directional ? (black ? ink : juce::Colours::white)
+                            : allowed ? (black ? juce::Colour (0xff205994) : scaleBlue)
+                                      : (black ? juce::Colour (0xff636e79) : grey);
+            // Keep the live destination and root separate from the editable rule.
+            g.setColour (active ? targetGreen : tonic ? blue : allowed ? scaleBlue : slate);
+            const float radius = active || tonic ? 3.5f : 2.f;
+            g.fillRoundedRectangle (centre-radius,278-radius,2*radius,2*radius,1.5f);
+            g.setColour (face);
+            g.fillRoundedRectangle (key,1.5f);
             const float lo = ang::Engine::morph (float (note),range);
             const float hi = ang::Engine::morph (float (note),upper);
             const float depth = std::max (lo,hi);
             const auto shade = bass.interpolatedWith (treble,hi/std::max (.001f,lo+hi));
-            g.setColour (active ? targetGreen : tonic ? blue : face.interpolatedWith (shade,depth*(black ? .6f : .32f)));
-            g.fillRoundedRectangle (key,1.5f);
+            // A short stripe carries the register shading without recolouring the rule.
+            g.setColour (shade.withAlpha (depth));
+            g.fillRect (key.getX(),black ? 288.f : 325.f,key.getWidth(),3.f);
+            if (directional)
+            {
+                g.setColour (black ? juce::Colours::white : ink);
+                arrow (centre,black ? 307.f : 321.f,mode == ang::Rule::down ? -1.f : 1.f,
+                       black ? 3.f : 3.8f);
+            }
             if (note%12 == 0)
             {
-                g.setColour (tonic && !active ? juce::Colours::white : ink);
+                g.setColour (ink);
                 g.setFont (juce::FontOptions (9.f));
                 g.drawText (ANGProcessor::noteName (note),key.removeFromBottom (15),juce::Justification::centred);
             }

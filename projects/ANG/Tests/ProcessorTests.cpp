@@ -528,8 +528,11 @@ int main (int argc, char** argv)
             require (juce::PNGImageFormat().writeImageToStream (image,stream),"PNG export");
             // The preceding render ends on G# major with A#2 as the target.
             const juce::Colour root (0xff136ac3), allowed (0xff9ecfff), target (0xff46dbbf);
-            require (image.getPixelAt (101,300)==root && image.getPixelAt (321,300)==target,
+            require (image.getPixelAt (101,278)==root && image.getPixelAt (321,278)==target,
                      "Keyboard must show accidental roots and the current pitch target");
+            require (image.getPixelAt (41,305).getGreen()>180 && image.getPixelAt (44,305).getGreen()<100
+                     && image.getPixelAt (52,319).getGreen()<100 && image.getPixelAt (48,319).getGreen()>180,
+                     "Down and up arrows must appear on accidental and natural keys");
             const auto refresh = [&]
             {
                 for (int i = 0; i < 6; ++i)
@@ -557,7 +560,7 @@ int main (int argc, char** argv)
                         require (idle.getPixelAt (x,y)==image.getPixelAt (x,y),"Idle correction trace changed");
                     }
             require (tracePixels > 30,"Expected a visible correction trace");
-            require (idle.getPixelAt (321,300)!=target,"Stopped input clears target");
+            require (idle.getPixelAt (321,278)!=target,"Stopped input clears target");
             set (p,"lowFade",24);
             image = refresh();
             require (bass != image.getPixelAt (152,327) && treble == image.getPixelAt (548,327),
@@ -591,15 +594,15 @@ int main (int argc, char** argv)
             editor->setSize (672,height);
             set (p,"bank",0);
             image = refresh();
-            require (image.getPixelAt (35,300)==root && image.getPixelAt (64,278)==allowed,
+            require (image.getPixelAt (35,278)==root && image.getPixelAt (64,332)==allowed,
                      "Keyboard must follow automated bank changes");
             set (p,"scale1",2);
             image = refresh();
-            require (image.getPixelAt (64,278)!=allowed && image.getPixelAt (57,278)==allowed,
+            require (image.getPixelAt (64,332)==juce::Colour (0xffc7cdd4) && image.getPixelAt (57,278)==allowed,
                      "Switching C chromatic to C minor must exclude E and include Eb");
             set (p,"root1",2);
             image = refresh();
-            require (image.getPixelAt (50,300)==root && image.getPixelAt (35,300)!=root,
+            require (image.getPixelAt (50,278)==root && image.getPixelAt (35,278)!=root,
                      "Changing the active root must move the tonic highlight");
         }
         verifyParameterRetention<ANGProcessor>();
