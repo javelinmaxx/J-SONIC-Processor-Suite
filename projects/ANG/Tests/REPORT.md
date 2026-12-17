@@ -4,14 +4,14 @@ Linux x86-64 release build, 48 kHz stereo unless stated otherwise. The processor
 
 ## Harmonic separation and key automation
 
-The input combines a 225 Hz fundamental, its second harmonic, a 9 kHz fortieth harmonic and broadband noise. The key changes after one second without restarting processing. The test uses 5 ms retune, 55% harmonic selectivity and zero formant compensation to isolate translation. Audio runs through the **192 kHz** tuning engine in 128-sample host blocks.
+The input combines a 225 Hz fundamental, its second harmonic, harmonics at 7,875 and 9,000 Hz and broadband noise. The key changes after one second without restarting processing. The test uses 5 ms retune, 55% harmonic selectivity and zero formant compensation to isolate translation. Audio runs through the **192 kHz** tuning engine in 128-sample host blocks.
 
-| Active bank | Tracked input | Target | Fundamental amplitude at target | 40th partial destination | Amplitude at destination | Noise residual |
+| Active bank | Tracked input | Target | Fundamental amplitude at target | 9 kHz amplitude | Amplitude at predicted shifted frequency | Noise residual |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| I · Chromatic | 225.007 Hz | 220 Hz | 0.2453 | 8,800 Hz | 0.0195 | 4.6% |
-| II · G♯ major | 225.012 Hz | 233.08 Hz | 0.2383 | 9,323.28 Hz | 0.0207 | 4.7% |
+| I · Chromatic | 225.031 Hz | 220 Hz | 0.2452 | 0.02497 | 0.000081 | 5.5% |
+| II · G♯ major | 225.031 Hz | 233.08 Hz | 0.2384 | 0.02504 | 0.000042 | 4.7% |
 
-Input amplitudes were 0.25 and 0.025 for the fundamental and 40th partial. The residual is the RMS magnitude of the difference from the delayed input divided by the input RMS, measured at 40 Hz intervals from 1,100 to 3,980 Hz. The measurement uses the final 500 ms of each bank and a Hann window. This region contains noise between the test tones. The original 9 kHz partial dropped below 0.007 in both cases. A fixed high-frequency bypass would have left it in place.
+Input amplitudes were 0.25 and 0.025 for the fundamental and 40th partial. The residual is the RMS magnitude of the difference from the delayed input divided by the input RMS, measured at 40 Hz intervals from 1,100 to 3,980 Hz. The measurement uses the final 500 ms of each bank and a Hann window. This region contains noise between the test tones. The 7,875 Hz tone shifted down to 7,700 Hz (0.0101 versus 0.0034 remaining at the source). On the upward shift its destination exceeded 8 kHz, so the source stayed at 0.0250 with only 0.00012 at the predicted destination.
 
 ## Other checks
 

@@ -31,7 +31,7 @@ Set the root and scale under each of the four numbered buttons. Edit an inactive
 
 ## Consonants and articulation
 
-- **Harmonics** raises the narrowness and persistence required for a spectral peak to be tuned. Raise it to reduce tuning of breaths and consonants. Lower it if fast runs or vibrato lose tone. Narrow high partials can move, while lower-frequency noise can remain untouched. The mask is an estimate, so a sustained whistle may be treated as tonal.
+- **Harmonics** raises the narrowness and persistence required for a spectral peak to be tuned. Raise it to reduce tuning of breaths and consonants. Lower it if fast runs or vibrato lose tone. At every setting, frequencies at and above 8 kHz stay on the delayed dry path. Tuning tapers off over the final three FFT bins below 8 kHz. If a shift would move a partial above the ceiling, ANG leaves it at its original pitch. The mask is an estimate, so a sustained whistle may be treated as tonal.
 - **Transient** uses Kuo's spectral onset detector to reduce pitch and formant changes during attacks.
 - **Phase** uses Xuan's 24-band phase interpolation to align partials near an attack. Set this independently of transient protection.
 - **Formants** controls how much of the original spectral envelope is retained during tuning. At zero the envelope moves with pitch. At 100% ANG estimates and compensates for that movement.

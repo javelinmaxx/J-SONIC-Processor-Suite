@@ -346,13 +346,19 @@ void Engine::frame (int count, const Settings& s)
             - energy[size_t (std::max (0,i-radius))] + 1.e-7f*energy[size_t (half+1)] + 1.e-12f);
     for (int ch = 0; ch < count; ++ch)
         std::fill (channels[size_t (ch)].shifted.begin(),channels[size_t (ch)].shifted.end(),Complex {});
+    // Leave the upper band on the delayed dry path. Taper over three
+    // bins below the ceiling to contain the synthesis window's main lobe.
+    const auto tuningWeight = [step] (int bin)
+    {
+        return fade ((8000.f-float (bin)*step)/(3*step));
+    };
     int last = -1, offset = 0;
     Complex phasor {};
     for (int i = 0; i <= half; ++i)
     {
         const auto k = size_t (i);
         const float frequency = float (i)*step;
-        const float harmonicWeight = mask[k];
+        const float harmonicWeight = mask[k]*tuningWeight (i);
         if (harmonicWeight <= 0) continue;
         const int harmonic = hz > 0 ? juce::roundToInt (frequency/hz) : 0;
         if (harmonic != last)
@@ -367,7 +373,9 @@ void Engine::frame (int count, const Settings& s)
         float tuned = 0, colour = 1;
         if (harmonic && dest > 0 && dest < half && harmonicWeight > 0 && blend > 0)
         {
-            tuned = blend*harmonicWeight;
+            // If the destination crosses the ceiling, retain the original
+            // partial instead of subtracting it without a replacement.
+            tuned = blend*harmonicWeight*tuningWeight (dest);
             const float source = std::clamp (float (i)*ratio/formant,0.f,float (half-1));
             const auto j = size_t (source);
             const float desired = envelope[j]+(source-float (j))*(envelope[j+1]-envelope[j]);

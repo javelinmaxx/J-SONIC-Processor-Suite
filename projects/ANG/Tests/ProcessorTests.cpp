@@ -52,7 +52,7 @@ void tuning (ANGProcessor& p)
             {
                 const double angle = juce::MathConstants<double>::twoPi*(b*128+i)/48000;
                 const float x = float (.25*std::sin (225*angle) + .06*std::sin (450*angle)
-                                       + .025*std::sin (9000*angle)) + .024f*(noise.nextFloat()-.5f);
+                                       + .025*std::sin (7875*angle) + .025*std::sin (9000*angle)) + .024f*(noise.nextFloat()-.5f);
                 reference.push_back (x);
                 for (int c = 0; c < 2; ++c) block.setSample (c,i,x);
             }
@@ -66,14 +66,19 @@ void tuning (ANGProcessor& p)
         }
         const double target = bank ? 233.08188 : 220;
         std::cout << "Bank " << bank+1 << " input " << p.engine.detected << " Hz, target " << target
-                  << " Hz, level " << level (signal,target) << ", 40th harmonic " << level (signal,target*40) << std::endl;
+                  << " Hz, level " << level (signal,target) << ", 35th " << level (signal,7875) << " shifted " << level (signal,35*target) << ", 9 kHz " << level (signal,9000) << ", shifted 40th " << level (signal,target*40) << std::endl;
         require (bank || protect > .5f,"Kuo protection missed onset");
         require (std::abs (p.engine.detected-225)<1 && p.engine.target==(bank ? 58 : 57),"Key tracking");
         require (level (signal,target)>.18 && level (signal,225)<.05,"Retuned fundamental");
-        require (level (signal,9000)<.007 && level (signal,40*target)>.015,
-                 "Persistent upper harmonic must move with the fundamental");
+        require (std::abs (level (signal,9000)-.025)<.001 && level (signal,40*target)<.001,
+                 "9 kHz must remain untuned");
+        if (bank)
+            require (level (signal,7875)>.023 && level (signal,35*target)<.001,
+                     "Upward tuning must not cross 8 kHz");
+        else
+            require (level (signal,35*target) > level (signal,7875),"Below-ceiling harmonics must still move");
         // Compare the complex noise residual below 4 kHz, well away from
-        // the three input tones. A Hann window prevents leakage from the
+        // the four input tones. A Hann window prevents leakage from the
         // fractional cycles of the test tones into the noise measurement.
         double error = 0, power = 0;
         for (int f = 1100; f < 4000; f += 40)
