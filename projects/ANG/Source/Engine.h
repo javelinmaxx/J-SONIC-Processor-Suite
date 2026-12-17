@@ -19,6 +19,7 @@ struct Settings : Scale
 {
     float amount = 100, speed = 35, curve = 0, separation = 55, transient = 70, phase = 20;
     float preserve = 100, formantShift = 0, low = 48, high = 72, lowMorph = 0, highMorph = 0;
+    float lowFade = 4, highFade = 4;
     float mix = 100, output = 0;
     bool bypass = false;
 };

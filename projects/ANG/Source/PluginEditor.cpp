@@ -52,10 +52,10 @@ constexpr Control controls[] {
     {"transient","TRANSIENT"," %","Reduces tuning and morphing at detected attacks."},
     {"phase","PHASE"," %","Aligns phase across transient bands using Xuan's timing analysis."},
     {"preserve","FORMANTS"," %","Keeps the vocal envelope at its original frequencies when pitch changes."},
-    {"low","LOW EDGE","","Drag the teal handle under the keyboard to set where Low Morph fades in."},
-    {"lowMorph","LOW MORPH"," st","Shifts the low-register formants over four semitones below the edge."},
-    {"high","HIGH EDGE","","Drag the violet handle under the keyboard to set where High Morph fades in."},
-    {"highMorph","HIGH MORPH"," st","Shifts the high-register formants over four semitones above the edge."},
+    {"lowFade","LOW FADE"," st","Sets how many semitones below the teal boundary it takes to reach full Low Morph."},
+    {"lowMorph","LOW MORPH"," st","Shifts the low-register formants below the edge."},
+    {"highFade","HIGH FADE"," st","Sets how many semitones above the violet boundary it takes to reach full High Morph."},
+    {"highMorph","HIGH MORPH"," st","Shifts the high-register formants above the edge."},
     {"formantShift","GLOBAL SHIFT"," st","Shifts formants across all registers in addition to both morphs without changing pitch."},
     {"mix","MIX"," %","Blends the tuned vocal with the latency-aligned input."},
     {"output","OUTPUT"," dB","Adjusts the final vocal level."}
@@ -94,12 +94,6 @@ ANGEditor::ANGEditor (ANGProcessor& p) : AudioProcessorEditor (&p), owner (p)
         knob.setTextValueSuffix (spec.suffix);
         addAndMakeVisible (knob);
         knobLinks[i] = std::make_unique<State::SliderAttachment> (p.parameters,spec.id,knob);
-        if (i == 7 || i == 9)
-        {
-            knob.textFromValueFunction = [] (double v) { return ANGProcessor::noteName (juce::roundToInt (v)); };
-            knob.setTextBoxIsEditable (false);
-            knob.updateText();
-        }
     }
     for (size_t i = 0; i < banks.size(); ++i)
     {
@@ -152,8 +146,13 @@ void ANGEditor::updateBank()
     const int target = owner.engine.target.load();
     const int low = juce::roundToInt (owner.parameters.getRawParameterValue ("low")->load());
     const int high = juce::roundToInt (owner.parameters.getRawParameterValue ("high")->load());
-    if (low == lowEdge && high == highEdge && current == selected && notes.key == map.key && notes.scale == map.scale
+    const int lowWidth = juce::roundToInt (owner.parameters.getRawParameterValue ("lowFade")->load());
+    const int highWidth = juce::roundToInt (owner.parameters.getRawParameterValue ("highFade")->load());
+    if (low == lowEdge && high == highEdge && lowWidth == lowFade && highWidth == highFade
+        && current == selected && notes.key == map.key && notes.scale == map.scale
         && notes.edits == map.edits && target == targetNote) return;
+    lowFade = lowWidth;
+    highFade = highWidth;
     lowEdge = low;
     highEdge = high;
     selected = current;
@@ -287,6 +286,8 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
     ang::Settings range;
     range.low = float (lowEdge);
     range.high = float (highEdge);
+    range.lowFade = float (lowFade);
+    range.highFade = float (highFade);
     range.lowMorph = 1;
     auto upper = range;
     upper.lowMorph = 0;

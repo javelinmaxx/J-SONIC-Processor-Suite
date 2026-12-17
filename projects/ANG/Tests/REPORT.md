@@ -29,7 +29,7 @@ The processor tests cover the four-state cycle, pitch-class edits across octaves
 
 At one tenth of a retune time, the first step closes 17.7% of the pitch gap at −100% Curve, 9.5% at zero and 0.48% at +100%. The test checks the ordering, the original exponential response at zero and convergence to within 0.01% of the target after twelve time constants. A snapshot comparison verifies that both shaded keyboard regions change when the host moves the boundaries to MIDI 28 and 96.
 
-The morph test checks zero, half and full depth at zero, two and four semitones from both edges. Synthetic vowels exercise ±4 st of Global Shift inside the neutral range with pitch correction disabled and formant preservation at 100%. A further test combines +4 st of Low Morph with −4 st of Global Shift and checks that the 2,112 Hz partial returns to its original amplitude within 0.00001.
+The morph test checks zero, half and full depth at zero, two and four semitones from both edges at the default settings. It also checks simultaneous 1 st low and 24 st high fades, independent changes to keyboard shading and recall of the 4 st defaults in older presets. Synthetic vowels exercise ±4 st of Global Shift inside the neutral range with pitch correction disabled and formant preservation at 100%. A further test combines +4 st of Low Morph with −4 st of Global Shift and checks that the 2,112 Hz partial returns to its original amplitude within 0.00001.
 
 The editor test drags both handles at 50% and 120% zoom, moves them to a shared pitch, crosses them onto an accidental and drags the boundary keys beyond the keyboard limits. It verifies that drags leave scale rules intact and a click on a boundary key still changes the scale.
 

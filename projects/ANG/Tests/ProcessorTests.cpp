@@ -290,6 +290,16 @@ void verifyCustomScales()
     require (library.apply (preset),"Recall custom scale preset");
     for (int bank = 0; bank < 4; ++bank)
         require (recalled.bankScale (bank).edits==p.bankScale (bank).edits,"Lost preset edits");
+    auto legacy = juce::ValueTree::fromXml (preset);
+    for (auto id : {"lowFade","highFade"})
+    {
+        legacy.removeChild (legacy.getChildWithProperty ("id",id),nullptr);
+        set (recalled,id,18);
+    }
+    require (library.apply (legacy.toXmlString()),"Load preset without fade controls");
+    for (auto id : {"lowFade","highFade"})
+        require (juce::roundToInt (recalled.parameters.getRawParameterValue (id)->load()) == 4,
+                 "Older presets must restore four-semitone fades");
     recalled.resetNotes (0);
     require (recalled.bankScale (1).rule (55)==Rule::down,"Reset must affect only one bank");
     ang::Scale empty;
@@ -365,6 +375,12 @@ int main (int argc, char** argv)
                  && std::abs (ang::Engine::morph (48,s))<.001f
                  && std::abs (ang::Engine::morph (72,s))<.001f
                  && std::abs (ang::Engine::morph (60,s))<.001f,"Register boundaries");
+        s.lowFade = 1;
+        s.highFade = 24;
+        require (std::abs (ang::Engine::morph (47.5f,s)-1.5f)<.001f
+                 && std::abs (ang::Engine::morph (84,s)+2.f)<.001f
+                 && ang::Engine::morph (47,s)>2.99f && ang::Engine::morph (96,s)<-3.99f,
+                 "Independent low and high fade widths");
         ANGProcessor p;
         tuning (p);
         if (argc > 1)
@@ -419,6 +435,16 @@ int main (int argc, char** argv)
                 return editor->createComponentSnapshot (editor->getLocalBounds());
             };
             const auto bass = image.getPixelAt (152,327), treble = image.getPixelAt (548,327);
+            set (p,"lowFade",24);
+            image = refresh();
+            require (bass != image.getPixelAt (152,327) && treble == image.getPixelAt (548,327),
+                     "Low fade must only change low shading");
+            set (p,"lowFade",4);
+            set (p,"highFade",24);
+            image = refresh();
+            require (bass == image.getPixelAt (152,327) && treble != image.getPixelAt (548,327),
+                     "High fade must only change high shading");
+            set (p,"highFade",4);
             set (p,"low",28);
             set (p,"high",96);
             image = refresh();

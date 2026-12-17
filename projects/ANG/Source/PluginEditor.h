@@ -54,6 +54,7 @@ private:
     int keyAt (juce::Point<float>) const;
     juce::TextButton reset {"RESET"};
     ang::Scale map;
+    int lowFade = 4, highFade = 4;
     int lowEdge = 48, highEdge = 72;
     int selected = -1, targetNote = -1;
 };

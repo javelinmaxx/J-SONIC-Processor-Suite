@@ -50,8 +50,8 @@ int Scale::nearest (float midi, int previous) const
 
 float Engine::morph (float midi, const Settings& s)
 {
-    constexpr float width = 4.f;
-    return s.lowMorph * fade ((s.low-midi)/width) + s.highMorph * fade ((midi-s.high)/width);
+    return s.lowMorph * fade ((s.low-midi)/s.lowFade)
+         + s.highMorph * fade ((midi-s.high)/s.highFade);
 }
 
 // Integrate a variable retune rate over this hop. At a new target the
