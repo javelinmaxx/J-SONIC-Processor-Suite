@@ -57,6 +57,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout ANGProcessor::createParamete
                 juce::ParameterID {ruleId (bank,degree),1},
                 "Bank "+juce::String (bank+1)+" root +"+juce::String (degree),
                 juce::StringArray {"Scale","On","Off","Tune down","Tune up"},0));
+    add ("curve", "Correction onset curve", -100,100,1,0,"%");
     return result;
 }
 ANGProcessor::ANGProcessor()
@@ -67,7 +68,7 @@ ANGProcessor::ANGProcessor()
     size_t i = 0;
     for (const char* id : {"amount","speed","separation","transient","phase","preserve","low","lowMorph",
                           "high","highMorph","mix","output","bank","root1","scale1","root2","scale2",
-                          "root3","scale3","root4","scale4","bypass"})
+                          "root3","scale3","root4","scale4","bypass","curve"})
         controls[i++] = parameters.getRawParameterValue (id);
     for (int bank = 0; bank < 4; ++bank)
         for (int degree = 0; degree < 12; ++degree)
@@ -133,7 +134,7 @@ juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new ANGProcess
 
 void ANGProcessor::prepareToPlay (double rate, int)
 {
-    setLatencySamples (engine.prepare (std::isfinite (rate) && rate >= 8000 && rate <= 384000 ? rate : 48000));
+    setLatencySamples (engine.prepare (std::isfinite (rate) && rate >= 8000 && rate <= 384000 ? rate : 48000,!isNonRealtime()));
 }
 bool ANGProcessor::isBusesLayoutSupported (const BusesLayout& layout) const
 {
@@ -152,5 +153,7 @@ void ANGProcessor::process (juce::AudioBuffer<float>& buffer, bool hostBypass)
     s.transient = read (3); s.phase = read (4); s.preserve = read (5);
     s.low = read (6); s.lowMorph = read (7); s.high = read (8); s.highMorph = read (9);
     s.mix = read (10); s.output = read (11); s.bypass = hostBypass || read (21) > .5f;
+    s.curve = read (22);
+    engine.setOffline (isNonRealtime());
     engine.process (buffer,s);
 }

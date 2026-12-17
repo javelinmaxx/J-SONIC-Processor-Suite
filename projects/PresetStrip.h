@@ -47,8 +47,8 @@ public:
             auto* parameter = state.getParameter (id);
             if (parameter == nullptr || id == "bypass") continue;
             const auto item = incoming.getChildWithProperty ("id", id);
-            // ANG presets saved before editable scales inherit the bank scale.
-            if (! item.isValid() && type == "ANGState" && id.startsWith ("noteRule"))
+            // Older ANG presets inherit the scale and original retune response.
+            if (! item.isValid() && type == "ANGState" && (id.startsWith ("noteRule") || id == "curve"))
             { child.setProperty ("value", 0, nullptr); continue; }
             if (! item.hasProperty ("value")) return false;
             const auto value = item["value"].toString();

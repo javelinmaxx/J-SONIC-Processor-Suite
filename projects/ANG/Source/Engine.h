@@ -17,7 +17,7 @@ struct Scale
 
 struct Settings : Scale
 {
-    float amount = 100, speed = 35, separation = 55, transient = 70, phase = 20;
+    float amount = 100, speed = 35, curve = 0, separation = 55, transient = 70, phase = 20;
     float preserve = 100, low = 48, high = 72, lowMorph = 0, highMorph = 0;
     float mix = 100, output = 0;
     bool bypass = false;
@@ -26,7 +26,10 @@ struct Settings : Scale
 class Engine
 {
 public:
-    int prepare (double rate);
+    int prepare (double rate, bool threaded = false);
+    void release() { tracker.release(); }
+    void setOffline (bool value) { tracker.setOffline (value); }
+    static float onsetStep (float age, float step, float curve);
     void process (juce::AudioBuffer<float>&, const Settings&);
     static float morph (float midi, const Settings&);
     std::atomic<float> detected {0}, correction {0}, guard {0};
@@ -50,6 +53,7 @@ private:
     Tracker tracker;
     kuo::VelvetStage detector;
     juce::SmoothedValue<float> wet, gain;
+    float targetAge = 0;
     float rate = 48000, delta = 0, rotation = 0, protection = 0;
     int n = 0, hop = 0, pos = 0, remaining = 0, onsetAge = 0, locked = -1;
     int traceSamples = 0;

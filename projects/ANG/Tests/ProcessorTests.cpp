@@ -2,6 +2,10 @@
 #include "../../ParameterRetentionTests.h"
 #include "../../StreamStabilityTests.h"
 #include <iostream>
+#include <chrono>
+#include <ctime>
+#include <thread>
+#include <numeric>
 
 namespace
 {
@@ -89,6 +93,65 @@ void tuning (ANGProcessor& p)
         std::cout << "Noise residual " << std::sqrt (error/power) << std::endl;
         require (error < .12*power,"Broadband noise should remain aligned");
     }
+}
+
+void verifyOnsetsAndWorkers()
+{
+    const float fast = ang::Engine::onsetStep (0,.1f,-100);
+    const float original = ang::Engine::onsetStep (0,.1f,0);
+    const float slow = ang::Engine::onsetStep (0,.1f,100);
+    require (fast > original && original > slow && slow > 0
+             && std::abs (original-(1-std::exp (-.1f))) < 1.e-6f,"Curve changes attack order");
+    for (float shape : {-100.f,0.f,100.f})
+    {
+        float residual = 1;
+        for (int i = 0; i < 120; ++i)
+            residual *= 1-ang::Engine::onsetStep (float (i)*.1f,.1f,shape);
+        require (residual < .0001f,"Curve must settle at the same pitch");
+    }
+
+    ang::Tracker live, offline;
+    live.prepare (48000,true);
+    offline.prepare (48000);
+    for (int i = 0; i < 4500; ++i)
+    {
+        const float x = float (.25*std::sin (juce::MathConstants<double>::twoPi*i*225/48000));
+        live.push (x);
+        offline.push (x);
+        if (i == 3200) juce::Thread::sleep (150);
+    }
+    require (offline.confidence > .5f && std::abs (live.neuralHz-offline.neuralHz)<.001f
+             && std::abs (live.confidence-offline.confidence)<.00001f,"Worker and serial pitch disagree");
+
+    ANGProcessor p;
+    const auto render = [&] (bool prepareOffline)
+    {
+        p.setNonRealtime (prepareOffline);
+        p.prepareToPlay (48000,128);
+        p.setNonRealtime (true);
+        juce::MidiBuffer midi;
+        juce::AudioBuffer<float> audio (2,128);
+        std::vector<float> output;
+        for (int b = 0; b < 80; ++b)
+        {
+            for (int i = 0; i < 128; ++i)
+            {
+                const float x = .25f*std::sin (.029f*float (128*b+i));
+                audio.setSample (0,i,x);
+                audio.setSample (1,i,0);
+            }
+            p.processBlock (audio,midi);
+            for (int i = 0; i < 128; ++i)
+            {
+                require (std::abs (audio.getSample (1,i)) < 1.e-6f,"Packed FFT stereo leakage");
+                output.push_back (audio.getSample (0,i));
+            }
+        }
+        p.releaseResources();
+        return output;
+    };
+    const auto reference = render (true);
+    require (reference == render (false),"Switching to offline after prepare must reproduce offline output");
 }
 
 void verifyTracker()
@@ -224,6 +287,38 @@ void verifyCustomScales()
     require (empty.nearest (59)==62,"Up must skip disabled notes across octaves");
 }
 
+// Pace the callbacks so background analysis has the same deadline as in a host.
+void benchmark()
+{
+    using Clock = std::chrono::steady_clock;
+    ANGProcessor processor;
+    processor.prepareToPlay (48000,128);
+    juce::MidiBuffer midi;
+    juce::AudioBuffer<float> audio (2,128);
+    std::vector<double> times;
+    const auto start = Clock::now();
+    const auto cpu = std::clock();
+    for (int b = 0; b < 1125; ++b)
+    {
+        for (int i = 0; i < 128; ++i)
+        {
+            const double t = (b*128+i)/48000.;
+            const double phase = 2*juce::MathConstants<double>::pi*225*t+.6*std::sin (31*t);
+            audio.setSample (0,i,float (.25*std::sin (phase)+.1*std::sin (2*phase)));
+            audio.setSample (1,i,float (.21*std::sin (phase)+.075*std::sin (3*phase)));
+        }
+        const auto begin = Clock::now();
+        processor.processBlock (audio,midi);
+        times.push_back (std::chrono::duration<double,std::micro> (Clock::now()-begin).count());
+        std::this_thread::sleep_until (start+std::chrono::nanoseconds ((b+1)*128000000000LL/48000));
+    }
+    const double busy = double (std::clock()-cpu)/CLOCKS_PER_SEC;
+    std::sort (times.begin(),times.end());
+    std::cout << "Total CPU " << busy*100/3 << "% of one core, callback mean "
+              << std::accumulate (times.begin(),times.end(),0.)/1125 << " us, p99 "
+              << times[1113] << " us\n";
+}
+
 void verifyBypass()
 {
     ANGProcessor p;
@@ -243,6 +338,8 @@ int main (int argc, char** argv)
     juce::ScopedJuceInitialiser_GUI init;
     try
     {
+        if (argc > 1 && juce::String (argv[1]) == "--benchmark") { benchmark(); return 0; }
+        verifyOnsetsAndWorkers();
         verifyTracker();
         verifyBypass();
         verifyCustomScales();
@@ -263,16 +360,17 @@ int main (int argc, char** argv)
                 editor->mouseDown ({juce::Desktop::getInstance().getMainMouseSource(),pos,
                     juce::ModifierKeys::leftButtonModifier,1,0,0,0,0,editor.get(),editor.get(),now,pos,now,1,false});
             };
-            editor->setSize (336,315);
+            const int height = editor->getHeight();
+            editor->setSize (336,height/2);
             click (43,300);
             require (p.bankScale (1).rule (61)==ang::Rule::off,"Hit the black key at half size");
-            editor->setSize (806,756);
+            editor->setSize (806,height*6/5);
             click (43,300);
             click (50,330);
             click (50,330);
             require (p.bankScale (1).rule (61)==ang::Rule::down && p.bankScale (1).rule (62)==ang::Rule::up,
                      "Hit black and white keys at full zoom");
-            editor->setSize (672,630);
+            editor->setSize (672,height);
             auto image = editor->createComponentSnapshot (editor->getLocalBounds());
             juce::FileOutputStream stream {juce::File (argv[1])};
             stream.setPosition (0);
@@ -291,6 +389,12 @@ int main (int argc, char** argv)
                 }
                 return editor->createComponentSnapshot (editor->getLocalBounds());
             };
+            const auto bass = image.getPixelAt (152,327), treble = image.getPixelAt (548,327);
+            set (p,"low",28);
+            set (p,"high",96);
+            image = refresh();
+            require (bass != image.getPixelAt (152,327) && treble != image.getPixelAt (548,327),
+                     "Both morph ranges must follow automated edges");
             set (p,"bank",0);
             image = refresh();
             require (image.getPixelAt (35,300)==root && image.getPixelAt (64,278)==allowed,

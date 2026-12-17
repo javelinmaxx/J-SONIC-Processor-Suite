@@ -15,10 +15,19 @@ juce::Rectangle<float> pianoKey (int note)
     return {centre-w*.5f,285,w,black ? 32.f : 56.f};
 }
 
+juce::Rectangle<int> knobCell (int index, int y)
+{
+    const int columns = index < 7 ? 7 : 6;
+    const int col = index < 7 ? index : index-7;
+    const int start = 624*col/columns;
+    return {24+start,y+(index < 7 ? 0 : 130),624*(col+1)/columns-start,78};
+}
+
 struct Control { const char* id; const char* label; const char* suffix; const char* hint; };
 constexpr Control controls[] {
     {"amount","TUNE"," %","Sets how far voiced notes move toward the active scale."},
     {"speed","RETUNE"," ms","Sets how quickly pitch correction follows a new target."},
+    {"curve","CURVE"," %","Turn left for immediate correction or right for a gentle onset at each new target."},
     {"separation","HARMONICS"," %","Raise selectivity to tune only narrower, more persistent spectrogram trails and leave noise untouched."},
     {"transient","TRANSIENT"," %","Reduces tuning and morphing at detected attacks."},
     {"phase","PHASE"," %","Aligns phase across transient bands using Xuan's timing analysis."},
@@ -57,14 +66,14 @@ ANGEditor::ANGEditor (ANGProcessor& p) : AudioProcessorEditor (&p), owner (p)
         const auto& spec = controls[i];
         knob.setName (spec.label);
         knob.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-        knob.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 94, 19);
+        knob.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 19);
         knob.setColour (juce::Slider::textBoxTextColourId, ink);
         knob.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
         editorTooltips::setHint (knob,spec.hint);
         knob.setTextValueSuffix (spec.suffix);
         addAndMakeVisible (knob);
         knobLinks[i] = std::make_unique<State::SliderAttachment> (p.parameters,spec.id,knob);
-        if (i == 6 || i == 8)
+        if (i == 7 || i == 9)
         {
             knob.textFromValueFunction = [] (double v) { return ANGProcessor::noteName (juce::roundToInt (v)); };
             knob.setTextBoxIsEditable (false);
@@ -120,8 +129,12 @@ void ANGEditor::updateBank()
     const auto current = std::clamp (juce::roundToInt (owner.parameters.getRawParameterValue ("bank")->load()),0,3);
     const auto notes = owner.bankScale (current);
     const int target = owner.engine.target.load();
-    if (current == selected && notes.key == map.key && notes.scale == map.scale
+    const int low = juce::roundToInt (owner.parameters.getRawParameterValue ("low")->load());
+    const int high = juce::roundToInt (owner.parameters.getRawParameterValue ("high")->load());
+    if (low == lowEdge && high == highEdge && current == selected && notes.key == map.key && notes.scale == map.scale
         && notes.edits == map.edits && target == targetNote) return;
+    lowEdge = low;
+    highEdge = high;
     selected = current;
     map = notes;
     reset.setVisible (map.edits != ang::Scale{}.edits);
@@ -189,6 +202,23 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
 
     g.setColour (ink);
     g.fillRoundedRectangle (28,272,616,70,4);
+    // Show the available morph depth even when the amount is set to zero.
+    ang::Settings range;
+    range.low = float (lowEdge);
+    range.high = float (highEdge);
+    range.lowMorph = range.highMorph = 1;
+    const juce::Colour bass (0xff087f93), treble (0xff774bc3);
+    for (bool low : {true,false})
+    {
+        const int edge = low ? lowEdge : highEdge;
+        const float x = std::min (643.f,pianoKey (edge).getCentreX());
+        g.setColour (low ? bass : treble);
+        g.fillRect (low ? 28.f : x,344.f,low ? x-28 : 644-x,2.f);
+        g.fillRect (x-1,342.f,2.f,7.f);
+        g.setFont (juce::FontOptions (10.f).withStyle ("bold"));
+        g.drawText ((low ? "LOW MORPH  <  " : "HIGH MORPH  >  ")+ANGProcessor::noteName (edge),
+                    28,348,616,15,low ? juce::Justification::centredLeft : juce::Justification::centredRight);
+    }
     // Six octaves cover the detector range. Draw accidentals last so they
     // overlap the natural keys, keeping both rows of note markers aligned.
     for (const bool black : {false,true})
@@ -217,7 +247,9 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
                 g.fillRoundedRectangle (centre-2.5f,276,5,5,1.5f);
             }
             const auto face = black ? ink : juce::Colour (0xfff7faff);
-            g.setColour (active ? targetGreen : tonic ? blue : face);
+            const auto shade = note < lowEdge ? bass : treble;
+            const float depth = ang::Engine::morph (float (note),range);
+            g.setColour (active ? targetGreen : tonic ? blue : face.interpolatedWith (shade,depth*(black ? .6f : .32f)));
             g.fillRoundedRectangle (key,1.5f);
             if (note%12 == 0)
             {
@@ -254,8 +286,12 @@ void ANGEditor::resized()
         place (choices[size_t (2*i)],x,224,48,24);
         place (choices[size_t (2*i+1)],x+50,224,98,24);
     }
-    for (int i = 0; i < 12; ++i)
-        place (knobs[size_t (i)],24+104*(i%6),305+keyboardHeight+130*(i/6),104,78);
+    for (size_t i = 0; i < knobs.size(); ++i)
+    {
+        auto cell = knobCell (int (i),305+keyboardHeight);
+        place (knobs[i],cell.getX(),cell.getY(),cell.getWidth(),cell.getHeight());
+    }
+
 }
 
 void ANGEditor::paint (juce::Graphics& g)
@@ -311,6 +347,9 @@ void ANGEditor::paint (juce::Graphics& g)
     text ("PITCH & ARTICULATION",30,271+keyboardHeight,300,16,10,blue);
     text ("REGISTER MORPH",30,401+keyboardHeight,240,16,10,blue);
     text ("OUTPUT",445,401+keyboardHeight,150,16,10,blue);
-    for (int i = 0; i < 12; ++i)
-        text (controls[i].label,24+104*(i%6),288+keyboardHeight+130*(i/6),104,15,10,slate,juce::Justification::centred);
+    for (size_t i = 0; i < knobs.size(); ++i)
+    {
+        auto cell = knobCell (int (i),288+keyboardHeight);
+        text (controls[i].label,cell.getX(),cell.getY(),cell.getWidth(),15,10,slate,juce::Justification::centred);
+    }
 }

@@ -7,7 +7,7 @@ class ANGProcessor final : public juce::AudioProcessor
 public:
     ANGProcessor();
     void prepareToPlay (double, int) override;
-    void releaseResources() override {}
+    void releaseResources() override { engine.release(); }
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     void processBlockBypassed (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
@@ -40,6 +40,6 @@ private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     void process (juce::AudioBuffer<float>&, bool hostBypass);
     std::array<std::array<juce::AudioParameterChoice*,12>,4> noteRules {};
-    std::array<std::atomic<float>*, 22> controls {};
+    std::array<std::atomic<float>*, 23> controls {};
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ANGProcessor)
 };

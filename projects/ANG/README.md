@@ -8,6 +8,8 @@ ANG tunes one vocal melody in real time. Insert it on a mono or stereo voice tra
 
 Start with **Utility → Chromatic Start**. Tune sets the strength of correction. Retune sets how quickly the note moves toward the target. Try 60–120 ms for exposed vocals and 5–20 ms for tighter tuning. The display shows the detected frequency, target note and four seconds of correction history. Positive cents raise the pitch. The graph spans ±100 cents and the readout shows the full value. Middle C is labeled C3.
 
+**Curve** shapes the start of each correction when ANG acquires a new target. Turn left toward −100% for a quicker catch or right toward +100% for a softer glide. Zero keeps the original exponential response. Retune controls the time scale and Tune controls the final pitch.
+
 ## Key changes
 
 The six-octave piano beneath the banks shows the active scale. Blue keys mark the root in each octave, pale blue markers show the other allowed notes, and mint highlights the current tuning target. Click a key or its marker to change that pitch class in every octave. Each click advances from **On → Off → Tune Down → Tune Up → On**.
@@ -34,13 +36,13 @@ Set the root and scale under each of the four numbered buttons. Edit an inactive
 
 ## Register morph
 
-Low Edge and High Edge define the neutral range. Below Low Edge or above High Edge, the corresponding Morph smoothly fades in over seven semitones. A positive value raises the spectral envelope for a brighter sound, and a negative value lowers it for a darker sound. These shifts leave the target note in place. Try **Showcase → Round the Edges** or **Utility → Morph Only**.
+Low Edge and High Edge define the neutral range. The keyboard shades the low range in teal and the high range in violet. The shading deepens over the seven-semitone transition and stays visible at zero morph so you can set the boundaries first. Below Low Edge or above High Edge, the corresponding Morph smoothly fades in over seven semitones. A positive value raises the spectral envelope for a brighter sound, and a negative value lowers it for a darker sound. These shifts leave the target note in place. Try **Showcase → Round the Edges** or **Utility → Morph Only**.
 
 Mix blends against the time-aligned original. Output adjusts both paths. The bypassed signal keeps the same latency and the detector continues to run.
 
 ## Signal path and latency
 
-The stereo tuning engine runs at **4× the host rate** using two FIR half-band stages. The tracker resamples a filtered mid signal to the 16 kHz input expected by [CREPE Tiny](https://github.com/marl/crepe). A normalized periodicity estimator with parabolic interpolation refines the pitch on each hop. The neural pitch prior helps resolve ambiguous periods. Inference is distributed across incoming samples with no network or Python runtime.
+The stereo tuning engine runs at **4× the host rate** using two FIR half-band stages. The tracker resamples a filtered mid signal to the 16 kHz input expected by [CREPE Tiny](https://github.com/marl/crepe). A normalized periodicity estimator with parabolic interpolation refines the pitch on each hop. The neural pitch prior helps resolve ambiguous periods. Two worker threads split the heaviest neural layers during real-time playback. ANG checks each result 22 ms after submitting the analysis window. When a result arrives late, periodicity tracking continues on its own. Offline bounces compute the same model synchronously and apply its results at the same sample positions. All inference runs locally.
 
 At 48 kHz, ANG analyses an 8,192-sample Hann window at 192 kHz with a 1,024-sample hop. It follows narrow spectrogram peaks over successive frames, allowing one bin of movement per hop. The linked mask controls phase alignment, harmonic translation and envelope shaping. Only the correction signal is downsampled and added to a delayed copy of the original vocal. This keeps unprocessed noise out of the resynthesis path.
 

@@ -53,7 +53,15 @@ float Engine::morph (float midi, const Settings& s)
     return s.lowMorph * fade ((s.low-midi)/7) + s.highMorph * fade ((midi-s.high)/7);
 }
 
-int Engine::prepare (double sampleRate)
+// Integrate a variable retune rate over this hop. At a new target the
+// rate starts between 2x and zero, then returns to the normal tracking rate.
+float Engine::onsetStep (float age, float step, float curve)
+{
+    const float elapsed = step - .01f*curve*std::exp (-age)*(1-std::exp (-step));
+    return 1-std::exp (-elapsed);
+}
+
+int Engine::prepare (double sampleRate, bool threaded)
 {
     oversampling = std::make_unique<Oversampling> (2,2,Oversampling::filterHalfBandFIREquiripple,true,true);
     oversampling->initProcessing (chunk);
@@ -64,7 +72,8 @@ int Engine::prepare (double sampleRate)
     n = 1 << order;
     hop = n / 8;
     fft = std::make_unique<juce::dsp::FFT> (order);
-    tracker.prepare (rate);
+    tracker.prepare (rate,threaded);
+    targetAge = 0;
     detector.prepare (rate, {}, false);
     detector.setParameters (0, 0, 0, {});
     pos = traceSamples = 0;
@@ -251,10 +260,13 @@ void Engine::frame (int count, const Settings& s)
     const float midi = hz > 0 ? 69 + 12*std::log2 (hz/440) : 0;
     detected = hz;
     const int goal = hz > 0 ? s.nearest (midi,locked) : -1;
+    if (goal != locked) targetAge = 0;
     target = locked = goal;
     const float seconds = float (hop)/rate;
     const float amount = goal >= 0 ? (float (goal)-midi)*s.amount*.01f : 0;
-    delta += (amount-delta)*(1-std::exp (-seconds*1000/std::max (1.f,s.speed)));
+    const float duration = seconds*1000/std::max (1.f,s.speed);
+    delta += (amount-delta)*onsetStep (targetAge,duration,s.curve);
+    targetAge = std::min (16.f,targetAge+duration);
     if (goal < 0) delta = rotation = 0;
     correction = delta*100;
     traceSamples += hop;
@@ -275,13 +287,24 @@ void Engine::frame (int count, const Settings& s)
     else protection *= std::exp (-seconds/.024f);
     guard = protection*s.transient*.01f;
     const float blend = fade ((tracker.periodicity-.58f)/.24f)*(1-guard.load());
-    for (int ch = 0; ch < count; ++ch)
+    // Two real signals share one complex FFT. Recover their positive
+    // spectra using conjugate symmetry before applying linked processing.
+    auto& left = channels[0];
+    auto& right = channels[1];
+    for (int i = 0; i < n; ++i)
     {
-        auto& c = channels[size_t (ch)];
-        for (int i = 0; i < n; ++i)
-            scratch[size_t (i)] = c.dry[size_t ((pos+i)%n)] * window[size_t (i)];
-        fft->perform (scratch.data(), c.bins.data(), false);
+        const auto j = size_t ((pos+i)&(n-1));
+        scratch[size_t (i)] = Complex (left.dry[j],count == 2 ? right.dry[j] : 0.f)*window[size_t (i)];
     }
+    fft->perform (scratch.data(),left.bins.data(),false);
+    if (count == 2)
+        for (int i = 0; i <= half+5; ++i)
+        {
+            const auto k = size_t (i);
+            const auto x = left.bins[k], y = std::conj (left.bins[size_t ((n-i)&(n-1))]);
+            left.bins[k] = (x+y)*.5f;
+            right.bins[k] = (x-y)*Complex (0,-.5f);
+        }
     // One linked spectral envelope keeps the stereo image intact. Integrate
     // energy over roughly one harmonic spacing to suppress individual partials.
     energy[0] = 0;
@@ -307,6 +330,7 @@ void Engine::frame (int count, const Settings& s)
         const auto k = size_t (i);
         const float frequency = float (i)*step;
         const float harmonicWeight = mask[k];
+        if (harmonicWeight <= 0) continue;
         const int harmonic = hz > 0 ? juce::roundToInt (frequency/hz) : 0;
         if (harmonic != last)
         {
@@ -338,13 +362,20 @@ void Engine::frame (int count, const Settings& s)
             if (tuned > 0) c.shifted[size_t (dest)] += value*phasor*(tuned*colour);
         }
     }
-    for (int ch = 0; ch < count; ++ch)
+    for (int i = 1; i <= half; ++i)
     {
-        auto& c = channels[size_t (ch)];
-        for (int i = 1; i <= half; ++i) c.shifted[size_t (n-i)] = std::conj (c.shifted[size_t (i)]);
-        fft->perform (c.shifted.data(),scratch.data(),true);
-        for (int i = 0; i < n; ++i)
-            c.ola[size_t ((pos+i)%n)] += scratch[size_t (i)].real()*window[size_t (i)]/3;
+        const auto k = size_t (i);
+        const auto r = count == 2 ? Complex (0,1)*right.shifted[k] : Complex {};
+        left.shifted[size_t (n-i)] = std::conj (left.shifted[k]-r);
+        left.shifted[k] += r;
+    }
+    fft->perform (left.shifted.data(),scratch.data(),true);
+    for (int i = 0; i < n; ++i)
+    {
+        const auto j = size_t ((pos+i)&(n-1));
+        const auto value = scratch[size_t (i)]*(window[size_t (i)]/3);
+        left.ola[j] += value.real();
+        if (count == 2) right.ola[j] += value.imag();
     }
 }
 }
