@@ -30,6 +30,7 @@ public:
     void changeProgramName (int, const juce::String&) override {}
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
+    std::atomic<bool> tapsOpen {true};
     lan::Settings settings() const;
     bool readAnalysis (lan::Analysis& a) const { return engine.readAnalysis(a); }
     void setSpectrumMonitor (bool enabled) noexcept { engine.setSpectrumMonitor(enabled); }

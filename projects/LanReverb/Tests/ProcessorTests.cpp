@@ -1319,7 +1319,7 @@ void editorTests (const juce::File& destination)
     std::unique_ptr<juce::AudioProcessorEditor> editor(p.createEditor());
     if(juce::SystemStats::getEnvironmentVariable("J_SONIC_SOFTWARE_UI","")!="1") editor->addToDesktop(0);
     editor->setVisible(true);
-    check(editor->getWidth() == 740 && editor->getHeight() == 808,"editor includes the three-second tap display");
+    check(editor->getWidth() == 740 && editor->getHeight() == 828,"editor includes the three-second tap display");
     int sliders = 0;
     constexpr std::array<const char*,13> ids {"time","decay","predelay","scatter","diffusion","width","tap","phase","tame","shimmer","wetTame","mix","output"};
     for (auto* child : editor->getChildren())
@@ -1343,18 +1343,30 @@ void editorTests (const juce::File& destination)
     for (auto* child : editor->getChildren())
     {
         if (auto* slider = dynamic_cast<juce::Slider*>(child)) if (slider->getName() == "TIME") timeControl = slider;
-        if (auto* button = dynamic_cast<juce::TextButton*>(child)) if (button->getButtonText() == "SYNC") syncControl = button;
+        if (auto* button = dynamic_cast<juce::Button*>(child)) if (button->getButtonText() == "TIME") syncControl = button;
     }
-    check(timeControl != nullptr && syncControl != nullptr,"Time knob has a Sync button");
+    check(timeControl != nullptr && syncControl != nullptr && editor->getComponentAt(171,321)==syncControl,
+          "Time caption toggles sync");
+    auto* tapTitle = dynamic_cast<juce::Button*>(editor->getComponentAt(80,574));
+    check(tapTitle && tapTitle->getName()=="Tap Distribution","Tap distribution heading is clickable");
+    tapTitle->onClick();
+    check(editor->getHeight()==610 && editor->getWidth()==740,"Retract tap distribution");
+    juce::MemoryBlock layout;
+    p.getStateInformation(layout);
+    LanReverbProcessor restored;
+    restored.setStateInformation(layout.getData(),int(layout.getSize()));
+    std::unique_ptr<juce::AudioProcessorEditor> reopened(restored.createEditor());
+    check(reopened->getHeight()==610,"Recall collapsed tap display");
+    tapTitle->onClick();
     const auto pump = [] { for (int i = 0; i < 4; ++i) { juce::Thread::sleep(20); juce::Timer::callPendingTimersSynchronously(); } };
     set(p,"plate",1); pump();
     bool plateActive = false;
     for (auto* child : editor->getChildren())
-        if (auto* button = dynamic_cast<juce::TextButton*>(child))
+        if (auto* button = dynamic_cast<juce::Button*>(child))
             if (button->getButtonText() == "PLATE") plateActive = button->getToggleState();
     check(plateActive,"Plate follows automation");
     const auto freeTime = p.parameters.getRawParameterValue("time")->load();
-    set(p,"sync",1); pump();
+    syncControl->setToggleState(true,juce::sendNotificationSync); pump();
     timeControl->setValue(15,juce::sendNotificationSync);
     check(std::abs(p.parameters.getRawParameterValue("note")->load()-15) < .01,"synced Time knob edits the host note parameter");
     check(timeControl->getTextFromValue(timeControl->getValue()) == "1/4 D","synced Time shows a note label rather than milliseconds");
@@ -1426,7 +1438,11 @@ void editorTests (const juce::File& destination)
     destination.getParentDirectory().createDirectory(); check(juce::PNGImageFormat().writeImageToStream(snapshot,png) && destination.replaceWithData(png.getData(),png.getDataSize()),"native preview is saved");
     for (float factor : {.5f,1.2f})
     {
-        editor->setSize(juce::roundToInt(740*factor),juce::roundToInt(808*factor));
+        editor->setSize(juce::roundToInt(740*factor),juce::roundToInt(828*factor));
+        tapTitle->onClick();
+        check(editor->getHeight()==juce::roundToInt(610*factor),"Collapsed panel keeps zoom");
+        tapTitle->onClick();
+        check(editor->getHeight()==juce::roundToInt(828*factor),"Expanded panel keeps zoom");
         for (auto* child : editor->getChildren())
             if (dynamic_cast<juce::Slider*>(child) != nullptr || dynamic_cast<juce::Button*>(child) != nullptr || dynamic_cast<SpectrumShelfHandle*>(child) != nullptr)
             {

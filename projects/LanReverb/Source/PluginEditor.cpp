@@ -1,4 +1,5 @@
 #include "../../DisplaySmoothing.h"
+#include "../../AnalogToggleHardware.h"
 #include "../../PanelSurface.h"
 #include "PluginEditor.h"
 #include "../../EditorScaling.h"
@@ -24,6 +25,27 @@ constexpr std::array<const char*,13> hints {
     "Blends the immediate dry signal with the reverb and reaches a fully wet output at one hundred percent.",
     "Adjusts the final output level after the dry and wet signals are mixed." };
 }
+void LanReverbEditor::StyleSwitch::paintButton(juce::Graphics& g,bool hover,bool down)
+{
+    const bool on = getToggleState();
+    const float cx = getWidth()*.5f;
+    g.setFont(juce::FontOptions(10.f).withStyle("bold"));
+    g.setColour(on ? amber : secondary);
+    g.drawText("PLATE",0,10,getWidth(),14,juce::Justification::centred);
+    g.setColour(on ? secondary : amber);
+    g.drawText("CLASSIC",0,66,getWidth(),14,juce::Justification::centred);
+    const auto ring = analogToggleHardware::draw(g,cx,45.f,on ? 36.5f : 53.5f,16.f,12.f,4.4f,
+                                                  amber,secondary,perceptualPanel::lan,on,hover,down);
+    if (hasKeyboardFocus(true)) { g.setColour(amber); g.drawEllipse(ring.expanded(3,4),1); }
+}
+
+void LanReverbEditor::TimeLabel::paintButton(juce::Graphics& g,bool hover,bool down)
+{
+    g.setFont(juce::FontOptions(10.f));
+    g.setColour(getToggleState() || hover || down || hasKeyboardFocus(true) ? amber : secondary);
+    g.drawText(getToggleState() ? "TIME SYNC" : "TIME",getLocalBounds(),juce::Justification::centred);
+}
+
 LanReverbEditor::LanReverbEditor (LanReverbProcessor& p) : AudioProcessorEditor(&p), processor(p)
 {
     setOpaque(true); setLookAndFeel(&look);
@@ -34,13 +56,12 @@ LanReverbEditor::LanReverbEditor (LanReverbProcessor& p) : AudioProcessorEditor(
     addAndMakeVisible(titleHint); addAndMakeVisible(bypass); addAndMakeVisible(automatic); addAndMakeVisible(sync);
     addAndMakeVisible(plate);
     plate.setClickingTogglesState(true);
-    plate.setColour(juce::TextButton::buttonColourId,inset);
-    plate.setColour(juce::TextButton::buttonOnColourId,amber.darker(.6f));
+    plate.setMouseCursor(juce::MouseCursor::PointingHandCursor);
     plate.setTooltip("Engages dense, dispersive plate reflections as Scatter rises above zero.");
     plateAttachment = std::make_unique<State::ButtonAttachment>(p.parameters,"plate",plate);
     sync.setClickingTogglesState(true);
-    sync.setColour(juce::TextButton::buttonColourId,inset); sync.setColour(juce::TextButton::buttonOnColourId,amber.darker(.6f));
-    sync.setTooltip("Synchronizes Time to the DAW tempo using straight, dotted or triplet note lengths.");
+    sync.setMouseCursor(juce::MouseCursor::PointingHandCursor);
+    sync.setTooltip("Click Time to switch between milliseconds and tempo-synced note lengths.");
     syncAttachment = std::make_unique<State::ButtonAttachment>(p.parameters,"sync",sync);
     sync.onClick = [this] { updateTimeMode(); };
     automatic.setClickingTogglesState(true);
@@ -86,11 +107,34 @@ LanReverbEditor::LanReverbEditor (LanReverbProcessor& p) : AudioProcessorEditor(
     }
     sliders[9].textFromValueFunction = [] (double value) { return value < .05 ? juce::String("OFF") : juce::String(value,1)+" %"; };
     sliders[9].setTextValueSuffix("");
+    labels[0].setVisible(false);
+    addAndMakeVisible(tapTitle);
+    tapTitle.setTooltip("Click to expand or collapse Tap Distribution.");
+    tapTitle.setMouseCursor(juce::MouseCursor::PointingHandCursor);
+    tapTitle.onClick = [this]
+    {
+        processor.tapsOpen = !tapsOpen;
+        updateTapLayout();
+        processor.updateHostDisplay(juce::AudioProcessor::ChangeDetails().withNonParameterStateChanged(true));
+    };
+    updateTapLayout();
     updateTimeMode();
     processor.setSpectrumMonitor(true);
     editorScaling::enable(*this,designWidth,designHeight); gpu.attach(*this); startTimerHz(20);
     dimmer.attach(*this,p.parameters,&bypass);
 }
+void LanReverbEditor::updateTapLayout()
+{
+    tapsOpen = processor.tapsOpen.load();
+    designHeight = tapsOpen ? 828 : 610;
+    if (getWidth() == 0) return;
+    const int w = getWidth();
+    getConstrainer()->setFixedAspectRatio(double(designWidth)/designHeight);
+    setResizeLimits(designWidth/2,designHeight/2,888,juce::roundToInt(designHeight*1.2));
+    setSize(w,juce::roundToInt(double(designHeight)*w/designWidth));
+    repaint();
+}
+
 void LanReverbEditor::updateTimeMode()
 {
     const auto enabled = processor.parameters.getRawParameterValue("sync")->load() >= .5f;
@@ -131,19 +175,22 @@ void LanReverbEditor::updateShelves()
 }
 void LanReverbEditor::resized()
 {
-    titleHint.layoutHeading (JucePlugin_Name, 24, 390); plate.setBounds(432,10,78,26); automatic.setBounds(526,10,78,26); bypass.setBounds(620,10,96,26);
+    titleHint.layoutHeading (JucePlugin_Name, 24, 390); plate.setBounds(32,313,92,94); automatic.setBounds(526,10,78,26); bypass.setBounds(620,10,96,26);
     for (size_t i = 0; i < sliders.size(); ++i)
     {
-        const auto top = i < 7;
-        const auto x = top ? 36+int(i)*96 : 45+int(i-7)*110;
-        const auto y = top ? 310 : 422, controlWidth = top ? 88 : 100;
+        const int slot = int(i)+1;
+        const int column = slot%7;
+        const int x = column < 4 ? 32+column*93 : 432+(column-4)*93;
+        const int y = slot < 7 ? 313 : 445, controlWidth = 92;
         labels[i].setBounds(x,y,controlWidth,16); sliders[i].setBounds(x,y+20,controlWidth,76);
     }
     updateShelves();
-    labels[0].setBounds(36,310,46,16); sync.setBounds(88,307,47,20);
+    sync.setBounds(labels[0].getBounds());
+    tapTitle.setBounds(24,558,692,32);
     const auto transform = editorScaling::transform(*this,designWidth,designHeight);
     comparison.setBounds (24, 54, designWidth - 48, suitePresets::Strip::barHeight);
     comparison.setTransform (transform);
+    tapTitle.setTransform(transform);
     titleHint.setTransform(transform); automatic.setTransform(transform); bypass.setTransform(transform); sync.setTransform(transform); plate.setTransform(transform);
     for (auto& slider : sliders) slider.setTransform(transform);
     for (auto& label : labels) label.setTransform(transform);
@@ -151,6 +198,7 @@ void LanReverbEditor::resized()
 }
 void LanReverbEditor::timerCallback()
 {
+    if (processor.tapsOpen.load() != tapsOpen) updateTapLayout();
     updateTimeMode(); updateShelves();
     if (!isShowing()) { spectrumDisplay.reset(); lastSpectrumTick=0; return; }
     const auto now=juce::Time::getMillisecondCounterHiRes()*.001;
@@ -161,6 +209,9 @@ void LanReverbEditor::timerCallback()
     // A worker publication can briefly make a nonblocking read fail. Keep
     // the last valid frame instead of flashing an empty plot on that tick.
     spectrumDisplay.update(analysis,elapsed);
+    reduction = processor.reductionDb(); outputPeak = processor.peakLevel();
+    repaint(editorScaling::repaintArea(*this,designWidth,designHeight,{24,92,692,180}));
+    if (!tapsOpen) return;
     auto taps=processor.readTapDisplay();
     if (tapDisplay.valid && taps.valid)
         for (auto field : {&lan::TapDisplay::wetSeconds, &lan::TapDisplay::feedbackFromSeconds,
@@ -169,9 +220,7 @@ void LanReverbEditor::timerCallback()
             for (size_t i=0; i<(taps.*field).size(); ++i)
                 (taps.*field)[i]=displaySmoothing::follow ((tapDisplay.*field)[i],(taps.*field)[i],elapsed);
     tapDisplay=taps;
-    reduction = processor.reductionDb(); outputPeak = processor.peakLevel();
-    repaint(editorScaling::repaintArea(*this,designWidth,designHeight,{24,92,692,180}));
-    repaint(editorScaling::repaintArea(*this,designWidth,designHeight,{24,538,692,250}));
+    repaint(editorScaling::repaintArea(*this,designWidth,designHeight,{24,558,692,250}));
 }
 void LanReverbEditor::paint (juce::Graphics& g)
 {
@@ -179,8 +228,16 @@ void LanReverbEditor::paint (juce::Graphics& g)
     g.setGradientFill(juce::ColourGradient(background.brighter(.015f),0,0,background.darker(.06f),0,designHeight,false)); g.fillRect(0,0,designWidth,designHeight);
     titleHint.drawHeading (g, secondary, foreground);
     const auto magentaPanel=perceptualPanel::lan;
-    drawPanel(g,{24,88,692,190},magentaPanel); drawPanel(g,{24,292,692,232},magentaPanel);
-    drawPanel(g,{24,538,692,250},magentaPanel);
+    drawPanel(g,{24,88,692,190},magentaPanel);
+    const char* headings[] {"TIMING","SPACE","FEEDBACK","OUTPUT"};
+    for (int i=0; i<4; ++i)
+    {
+        const int x = i%2 ? 424 : 24, y = i<2 ? 292 : 424;
+        drawPanel(g,{float(x),float(y),i%2 ? 292.f : 388.f,120},magentaPanel);
+        g.setColour(foreground); g.setFont(juce::FontOptions(10.f).withStyle("bold"));
+        g.drawText(headings[i],x+12,y+4,180,14,juce::Justification::centredLeft);
+    }
+    drawPanel(g,{24,558,692,tapsOpen ? 250.f : 32.f},magentaPanel);
     g.setColour(foreground); g.setFont(juce::FontOptions(12.f).withStyle("bold"));
     g.drawText("FEEDBACK FIELD",40,100,230,20,juce::Justification::centredLeft);
     const auto settings = processor.settings(); const auto active = settings.automatic;
@@ -281,9 +338,12 @@ void LanReverbEditor::paint (juce::Graphics& g)
     g.drawText("INPUT / GOLD: FEEDBACK / CYAN: WET EQ",40,258,310,16,juce::Justification::centredLeft);
     g.drawText("OUT "+juce::String(juce::Decibels::gainToDecibels(outputPeak,-100.f),1)+" dBFS",500,258,198,16,juce::Justification::centredRight);
     g.setColour(foreground); g.setFont(juce::FontOptions(12.f).withStyle("bold"));
-    g.drawText("TAP DISTRIBUTION",40,550,230,18,juce::Justification::centredLeft);
+    g.addTransform(juce::AffineTransform::translation(0,20));
+    g.drawText("TAP DISTRIBUTION",40,545,230,18,juce::Justification::centredLeft);
+    g.fillRect(686,553,10,2);
+    if (!tapsOpen) { g.fillRect(690,549,2,10); g.restoreState(); return; }
     g.setColour(secondary); g.setFont(juce::FontOptions(9.f));
-    g.drawText("FIRST 3 SECONDS  /  NOMINAL REPEAT LEVEL",384,552,314,14,juce::Justification::centredRight);
+    g.drawText("FIRST 3 SECONDS  /  NOMINAL REPEAT LEVEL",360,547,314,14,juce::Justification::centredRight);
     constexpr float axisLeft=100.f, axisWidth=464.f, rowStart=613.f, rowStep=18.f;
     const auto timeX=[&] (float seconds) { return axisLeft+axisWidth*seconds/3.f; };
     const auto cyan=juce::Colour(0xff86c8de);

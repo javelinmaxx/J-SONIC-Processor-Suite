@@ -60,11 +60,22 @@ lan::Settings LanReverbProcessor::settings() const
 juce::AudioProcessorParameter* LanReverbProcessor::getBypassParameter() const { return parameters.getParameter("bypass"); }
 juce::AudioProcessorEditor* LanReverbProcessor::createEditor() { return new LanReverbEditor(*this); }
 void LanReverbProcessor::getStateInformation (juce::MemoryBlock& data)
-{ if (auto xml = parameters.copyState().createXml()) copyXmlToBinary(*xml,data); }
+{
+    if (auto xml = parameters.copyState().createXml())
+    {
+        xml->setAttribute("tapsOpen",tapsOpen.load());
+        copyXmlToBinary(*xml,data);
+    }
+}
 void LanReverbProcessor::setStateInformation (const void* data, int size)
 {
     if (auto xml = getXmlFromBinary(data,size))
-        if (xml->hasTagName(parameters.state.getType())) parameters.replaceState(juce::ValueTree::fromXml(*xml));
+        if (xml->hasTagName(parameters.state.getType()))
+        {
+            tapsOpen = xml->getBoolAttribute("tapsOpen",true);
+            xml->removeAttribute("tapsOpen");
+            parameters.replaceState(juce::ValueTree::fromXml(*xml));
+        }
 }
 void LanReverbProcessor::prepareToPlay (double rate, int) { engine.prepare(rate); setLatencySamples(0); }
 bool LanReverbProcessor::isBusesLayoutSupported (const BusesLayout& layout) const

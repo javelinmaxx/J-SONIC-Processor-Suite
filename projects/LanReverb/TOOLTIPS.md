@@ -4,7 +4,8 @@
 |---|---|
 | Time | Sets the repeat time or room size in milliseconds, or selects a musical note length when Sync is on. |
 | Plate | Engages dense, dispersive plate reflections as Scatter rises above zero. |
-| Sync | Synchronizes Time to the DAW tempo using straight, dotted or triplet note lengths. |
+| Time label | Click Time to switch between milliseconds and tempo-synced note lengths. |
+| Tap Distribution | Click to expand or collapse Tap Distribution. |
 | Decay | Sets the nominal feedback decay time, with positive shelf gain capped to the available loop headroom. |
 | Pre-delay | Delays the signal entering the reverb while leaving the dry signal immediate. |
 | Scatter | Morphs aligned delay repeats at zero into a dense stereo reverb at full. |

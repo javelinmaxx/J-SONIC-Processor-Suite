@@ -20,14 +20,28 @@ private:
     void updateTimeMode();
     void updateShelves();
     void moveShelf (int, juce::Point<float>);
-    static constexpr int designWidth = 740, designHeight = 808;
+    static constexpr int designWidth = 740;
+    int designHeight = 828;
+    bool tapsOpen = true;
+    void updateTapLayout();
+    juce::DrawableButton tapTitle {"Tap Distribution",juce::DrawableButton::ImageFitted};
     LanReverbProcessor& processor;
     StageLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };
     suitePresets::Strip comparison { 436, 244 }; // Xuan’s 25:14 split with a 12 px gap.
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     StageBypassButton bypass;
-    juce::TextButton automatic { "AUTO" }, sync { "SYNC" }, plate { "PLATE" };
+    juce::TextButton automatic { "AUTO" };
+    struct StyleSwitch final : juce::ToggleButton
+    {
+        StyleSwitch() : ToggleButton("PLATE") {}
+        void paintButton(juce::Graphics&,bool,bool) override;
+    } plate;
+    struct TimeLabel final : juce::TextButton
+    {
+        TimeLabel() : TextButton("TIME") {}
+        void paintButton(juce::Graphics&,bool,bool) override;
+    } sync;
     bool timeSynced = false;
     std::array<juce::Slider,13> sliders;
     std::array<juce::Label,13> labels;

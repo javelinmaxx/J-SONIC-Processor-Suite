@@ -7,7 +7,7 @@ feedback resonance control. Version **0.8.1**, by **J-Sonic Team**, **2026**.
 
 ## Plate
 
-Click **Plate** beside Auto for a faster buildup and a dense, dispersive tail.
+Flip the switch at the left of **Timing** from Classic to Plate for a faster buildup and a dense, dispersive tail.
 For a vocal send, try Time 90 ms, Pre-delay 20 ms, Decay 2.5 s, Scatter 100%,
 Diffusion 85%, Width 125% and Dry / Wet 100%. Reduce Tame to retain more ringing.
 
@@ -72,6 +72,8 @@ stops spectrum capture when Auto and Wet Tame are off.
 A pale target EQ curve combines the narrow feedback tamer filters with the capped feedback shelves; a cyan curve overlays the wet-output EQ. The reduction readout shows the deepest
 requested EQ cut, not a broadband gain-reduction meter.
 
+Click **Tap Distribution** to collapse or expand the display without changing zoom. Each instance remembers the layout when reopened.
+
 The tap display below the controls shows all eight wet pickups (cyan) and
 feedback read taps (gold) over the first three seconds. Gold tracks show the
 active crossfade movement and a faint outline marks a queued destination.
@@ -81,8 +83,8 @@ nominal amplitudes, since mixing, EQ and limiting alter real tail levels.
 
 ## Tempo-synchronized Time
 
-Enable **Sync** beside the Time label to select musical note lengths with the
-same knob: 1/64 through 1/1, including triplet (**T**) and dotted (**D**) values.
+Click **Time** above the knob to switch between milliseconds and **Time Sync**.
+The synced knob selects 1/64 through 1/1, including triplet (**T**) and dotted (**D**) values.
 The choices increase in duration around the knob; the default synced value is
 1/8. With Sync off, Time returns to its stored 20–500 ms value. The free time,
 note selection and Sync state are separately automated and saved in sessions.
