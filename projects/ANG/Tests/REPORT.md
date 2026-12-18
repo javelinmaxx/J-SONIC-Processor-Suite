@@ -187,3 +187,21 @@ The following table measures median distance to the nearest semitone in cents, r
 For a direct comparison, the summary graph uses only frames shared across all eleven signals per clip. On those matched frames the median across clips ranged from 4.6 to 5.4 cents at 1 ms, versus 15.2 to 19.4 cents at 35 ms. Inertia had little effect on this pitch metric at 1 ms. Low coverage for vocal fry and forte limits interpretation. This metric does not establish audible quality.
 
 Run `ANGTests --vocals-inertia-fast *.raw` then `python3 plot_inertia.py --fast *.raw`. To generate the matched comparison, also render the 35 ms sweep and use `--paired` instead of `--fast`.
+
+## Harmonic tracking and phase integration comparison
+
+[Pitch traces for all ten vocals](ANG-revisions.pdf) · [Matched scores and coverage](ANG-revisions.csv)
+
+The baseline is `d3c4f2c68d`. Revision `de68dcc1b5` adds fundamental-guided harmonic tracking and integrates the correction ratio over eight intervals per hop. Both changes are active together, so this test cannot separate their effects.
+
+Both builds rendered the ten VocalSet inputs listed above offline at 48 kHz mono with 256-sample blocks, default chromatic tuning, 1 and 35 ms Retune, and five Inertia settings. The independent pitch estimator uses 60 ms windows every 20 ms after removing 2,109 samples of latency. Each clip contributes the same frames across **all 21 signals** including the dry input. This stricter intersection can change the baseline relative to the previous tables.
+
+Each score measures median absolute distance to the nearest chromatic semitone in cents. Summary points are medians of the ten clip scores. Lower values indicate tighter tuning. They cannot establish intended note choice, naturalness, harmonic coherence or absence of artifacts. The PDF shows a 1.5-second excerpt per clip with full-clip scores. The CSV includes usable frame counts.
+
+![Median pitch distances before and after](ANG-revisions.png)
+
+![Per-clip changes by Retune and Inertia](ANG-changes.png)
+
+The dry median was 24.03 cents. After the update, median distance increased at every setting. At 1 ms it increased by 0.08–0.84 cents and at 35 ms by 0.55–2.08 cents. Individual clips moved closer in 14 of 50 comparisons at 1 ms and 3 of 50 at 35 ms. Interpret vocal fry and forte cautiously because shared coverage was only 17% and 27%, respectively.
+
+To reproduce, place identical copies of the ten raw inputs in two directories. In each directory run the corresponding revision’s ANGTests executable with both `--vocals-inertia *.raw` and `--vocals-inertia-fast *.raw` in separate invocations. From this Tests folder run `python3 plot_revisions.py /path/to/before /path/to/after`.
