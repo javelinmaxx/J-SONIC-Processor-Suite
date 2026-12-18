@@ -8,6 +8,35 @@
 #include <thread>
 #include <numeric>
 
+namespace ang
+{
+// Supply exact spectral peaks to isolate tracking from pitch estimator errors.
+struct RidgeTest
+{
+    static bool run()
+    {
+        Engine engine;
+        engine.prepare (48000);
+        auto frame = [&] (float spacing, size_t peak)
+        {
+            std::fill (engine.magnitudes.begin(),engine.magnitudes.end(),0.f);
+            engine.magnitudes[peak] = engine.magnitudes[55] = 1;
+            engine.separate (256,spacing,.55f);
+        };
+        for (int i = 0; i < 9; ++i) frame (10,160);
+        if (engine.mask[160] < .99f || engine.mask[55] > .3f) return false;
+        // The 16th harmonic travels four bins each way in one hop.
+        frame (10.25f,164);
+        if (engine.mask[164] < .99f) return false;
+        frame (10,160);
+        if (engine.mask[160] < .99f) return false;
+        frame (0,160);
+        frame (10,160);
+        return engine.mask[160] < 1.e-6f;
+    }
+};
+}
+
 namespace
 {
 void require (bool condition, const char* message)
@@ -103,6 +132,13 @@ void tuning (ANGProcessor& p)
 
 void verifyOnsetsAndWorkers()
 {
+    require (ang::RidgeTest::run(),"Guided harmonic motion, off-grid rejection and silence reset");
+    ang::PitchController quick, gentle;
+    const float quickRatio = quick.meanRatio (1,0,256.f/48,-100,50);
+    const float gentleRatio = gentle.meanRatio (1,0,256.f/48,100,50);
+    require (quickRatio > gentleRatio && gentleRatio > 1 && quickRatio < std::exp2 (1.f/12)
+             && std::abs (quick.position-gentle.position)<.01f,
+             "Fast curves must advance phase differently even with similar endpoints");
     for (float damping : {0.f,25.f,50.f,75.f,100.f})
     for (float speed : {35.f,1.f})
     {

@@ -105,6 +105,26 @@ float PitchController::advance (float goal, float duration, float inertia)
     return position;
 }
 
+// Phase is the integral of frequency. Sample the controller in real time
+// within the hop, including the changing onset rate, then use the mean
+// frequency ratio for phase advance and the endpoint for bin placement.
+float PitchController::meanRatio (float goal, float age, float duration, float curve, float inertia)
+{
+    constexpr int slices = 8;
+    const float step = duration/slices;
+    float previous = std::exp2 (position/12);
+    float sum = 0;
+    for (int i = 0; i < slices; ++i)
+    {
+        const float response = Engine::onsetStep (age + float (i)*step,step,curve);
+        advance (goal,-std::log1p (-response),inertia);
+        const float current = std::exp2 (position/12);
+        sum += (previous+current)*.5f;
+        previous = current;
+    }
+    return sum/slices;
+}
+
 int Engine::prepare (double sampleRate, bool threaded)
 {
     oversampling = std::make_unique<Oversampling> (2,2,Oversampling::filterHalfBandFIREquiripple,true,true);
@@ -135,6 +155,7 @@ int Engine::prepare (double sampleRate, bool threaded)
     detected = correction = guard = 0;
     target = locked = -1;
     const int latency = n/4 + juce::roundToInt (oversampling->getLatencyInSamples());
+    previousSpacing = 0;
     trail.assign (size_t (n),0);
     nextTrail.resize (size_t (n));
     mask.resize (size_t (n));
@@ -225,12 +246,16 @@ void Engine::process (juce::AudioBuffer<float>& audio, const Settings& s)
 }
 
 // A ridge must be both narrow across frequency and persistent across time.
-// Follow a peak by up to one bin per hop so vibrato can bend a horizontal
-// trail. Broadband consonants lack the frequency contrast even in low bins.
+// Project each ridge back to the previous F0 grid, allowing one bin
+// of residual drift. Do not carry history through silence or large jumps.
 void Engine::separate (int top, float spacing, float selectivity)
 {
     std::fill (mask.begin(),mask.end(),0.f);
     std::fill (nextTrail.begin(),nextTrail.end(),0.f);
+    const bool continuous = spacing > 0 && std::abs (previousSpacing-spacing) < .12f*spacing;
+    const float movement = continuous ? spacing-previousSpacing : 0;
+    previousSpacing = spacing;
+    if (spacing <= 0) { trail.swap (nextTrail); return; }
     const int flank = std::clamp (juce::roundToInt (spacing*.46f),2,5);
     const float floor = 1.e-7f * std::sqrt (energy[size_t (top+1)]) + 1.e-9f;
     for (int i = 2; i < top; ++i)
@@ -248,14 +273,29 @@ void Engine::separate (int top, float spacing, float selectivity)
         const float contrast = peak / (sides+floor);
         const float narrow = fade ((contrast - 1.3f - 2.f*selectivity)/(1.f+selectivity));
         if (narrow <= 0) continue;
-        const float history = std::max ({trail[k-1],trail[k],trail[k+1]});
+        // Interpolate the peak of a Hann-windowed tone between FFT bins.
+        const float centre = float (i) + 2*(magnitudes[k+1]-magnitudes[k-1])
+            / (magnitudes[k-1]+2*peak+magnitudes[k+1]);
+        const int order = juce::roundToInt (centre/spacing);
+        if (order < 1) continue;
+        const float distance = std::abs (centre-float (order)*spacing);
+        // Soften the grid for low fundamentals and pitch estimation error.
+        const float tolerance = std::max (.65f, .10f*spacing + .002f*centre);
+        const float agreement = 1-fade ((distance-tolerance)/std::max (.7f,.32f*spacing));
+        const int prior = juce::roundToInt (centre-float (order)*movement);
+        float history = 0;
+        if (continuous && prior > 0 && prior < top)
+        {
+            const auto j = size_t (prior);
+            history = std::max ({trail[j-1],trail[j],trail[j+1]});
+        }
         nextTrail[k] = std::min (8.f,history+1)*narrow;
         const float persistent = fade ((nextTrail[k] - 1.f - 2.f*selectivity)/(1.f+3.f*selectivity));
         for (int j = -2; j <= 2; ++j)
         {
             const size_t bin = size_t (i+j);
             const float local = fade (magnitudes[bin]/(sides+floor));
-            mask[bin] = std::max (mask[bin], persistent*local);
+            mask[bin] = std::max (mask[bin], persistent*local*(1-(.5f+.5f*selectivity)*(1-agreement)));
         }
     }
     trail.swap (nextTrail);
@@ -325,9 +365,9 @@ void Engine::frame (int count, const Settings& s)
     activeMs = effectiveMs;
     const float amount = goal >= 0 ? (float (goal)-midi)*s.amount*.01f : 0;
     const float duration = seconds*1000/effectiveMs;
-    const float response = onsetStep (targetAge,duration,s.curve);
+    float phaseRatio = 1;
     if (goal < 0) controller = {};
-    else controller.advance (amount,-std::log (std::max (1.e-6f,1-response)),s.inertia);
+    else phaseRatio = controller.meanRatio (amount,targetAge,duration,s.curve,s.inertia);
     delta = hz > 0 ? controller.position+s.pitchShift : 0;
     targetAge = std::min (16.f,targetAge+duration);
     if (hz <= 0) rotation = 0;
@@ -359,7 +399,8 @@ void Engine::frame (int count, const Settings& s)
     const float formant = std::exp2 ((3*gender + s.formantShift + morph (midi,s) + delta*(1-s.preserve*.01f))/12);
     const float step = rate/float (n);
     const float shift = hz*(ratio-1)/step;
-    rotation = std::remainder (rotation + 2*pi*shift*float (hop)/float (n),2*pi);
+    const float phaseHz = hz*(phaseRatio*std::exp2 (s.pitchShift/12)-1);
+    rotation = std::remainder (rotation + 2*pi*phaseHz*seconds,2*pi);
     if (s.amount <= 0 && std::abs (delta)<.0001f) rotation = 0;
     if (onsetAge >= hop && onsetAge < n-hop) protection = 1;
     else protection *= std::exp (-seconds/.024f);

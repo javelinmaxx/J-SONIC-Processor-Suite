@@ -28,6 +28,7 @@ struct Settings : Scale
 struct PitchController
 {
     float position = 0, velocity = 0, integral = 0;
+    float meanRatio (float goal, float age, float duration, float curve, float inertia);
     float advance (float goal, float duration, float inertia);
 };
 
@@ -53,6 +54,7 @@ public:
     std::array<std::atomic<float>,120> trace {};
     Engine() { for (auto& point : trace) point = -9999; }
 private:
+    friend struct RidgeTest;
     using Complex = std::complex<float>;
     static constexpr int chunk = 512;
     using Oversampling = juce::dsp::Oversampling<float>;
@@ -82,6 +84,7 @@ private:
     bool wasOnset = false;
     std::vector<float> window, envelope, energy, magnitudes, phaseCorrection;
     std::vector<Complex> scratch;
+    float previousSpacing = 0;
     std::vector<float> trail, nextTrail, mask;
     void separate (int, float, float);
     void frame (int count, const Settings&);
