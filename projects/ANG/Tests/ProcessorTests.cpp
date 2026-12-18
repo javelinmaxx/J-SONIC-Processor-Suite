@@ -607,7 +607,21 @@ int main (int argc, char** argv)
                 return juce::roundToInt (p.parameters.getRawParameterValue (id)->load());
             };
             const int height = editor->getHeight();
+            editor->setVisible (true);
+            auto* heading = dynamic_cast<juce::Button*> (editor->getComponentAt (50,675));
+            auto* warp = editor->getComponentAt (76,726);
+            require (heading && heading->getName()=="Bender Detail" && warp && !warp->isEnabled(),
+                     "Inactive detail controls retain a clickable title");
+            heading->onClick();
+            require (editor->getHeight()==height-96 && !warp->isVisible(),"Collapse Bender Detail");
+            set (p,"gender",50);
+            heading->onClick();
+            require (warp->isEnabled() && warp->isVisible(),"Enable Bender Detail from automation");
+            set (p,"gender",0);
             editor->setSize (336,height/2);
+            heading->onClick();
+            require (editor->getHeight()==(height-96)/2 && editor->getWidth()==336,"Preserve detail zoom");
+            heading->onClick();
             click (43,300);
             require (p.bankScale (1).rule (61)==ang::Rule::off,"Hit the black key at half size");
             editor->setSize (806,height*6/5);

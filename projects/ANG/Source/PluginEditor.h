@@ -22,7 +22,11 @@ private:
     void updateBank();
     void drawKeyboard (juce::Graphics&);
     static constexpr int keyboardHeight = 138;
-    static constexpr int width = 672, height = 666 + keyboardHeight;
+    static constexpr int width = 672, expandedHeight = 666 + keyboardHeight;
+    int height = expandedHeight;
+    bool detailsOpen = true;
+    juce::DrawableButton detailTitle {"Bender Detail", juce::DrawableButton::ImageFitted};
+    void updateDetails();
     ANGProcessor& owner;
     struct Look final : StageLookAndFeel
     {

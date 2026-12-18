@@ -159,11 +159,38 @@ ANGEditor::ANGEditor (ANGProcessor& p) : AudioProcessorEditor (&p), owner (p)
     reset.setColour (juce::TextButton::textColourOffId,juce::Colours::white);
     reset.onClick = [this] { updateBank(); owner.resetNotes (selected); updateBank(); };
     addAndMakeVisible (reset);
+    detailTitle.setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    detailTitle.setTooltip ("Click to expand or collapse Bender Detail.");
+    detailTitle.onClick = [this]
+    {
+        detailsOpen = !detailsOpen;
+        height = expandedHeight - (detailsOpen ? 0 : 96);
+        const int currentWidth = getWidth();
+        getConstrainer()->setFixedAspectRatio (double (width)/height);
+        setResizeLimits (width/2,height/2,juce::roundToInt (width*1.2),juce::roundToInt (height*1.2));
+        setSize (currentWidth,juce::roundToInt (double (height)*currentWidth/width));
+        updateDetails();
+    };
+    addAndMakeVisible (detailTitle);
+    knobs[14].onValueChange = [this] { updateDetails(); };
+    updateDetails();
     updateBank();
     editorScaling::enable (*this,width,height);
     gpu.attach (*this);
     dimmer.attach (*this,p.parameters,&bypass);
     startTimerHz (30);
+}
+
+void ANGEditor::updateDetails()
+{
+    const bool active = std::abs (knobs[14].getValue()) >= .5;
+    for (size_t i = 16; i < knobs.size(); ++i)
+    {
+        knobs[i].setVisible (detailsOpen);
+        knobs[i].setEnabled (active);
+        knobs[i].setAlpha (active ? 1.f : .42f);
+    }
+    repaint (editorScaling::repaintArea (*this,width,height,{18,528+keyboardHeight,636,120}));
 }
 
 void ANGEditor::updateBank()
@@ -449,6 +476,7 @@ void ANGEditor::resized()
         item.setBounds (x,y,w,h);
         item.setTransform (scale);
     };
+    place (detailTitle,18,528+keyboardHeight,636,detailsOpen ? 20 : 24);
     place (reset,579,252,65,17);
     title.layoutHeading (JucePlugin_Name, 18, 300);
     title.setTransform (scale);
@@ -508,9 +536,10 @@ void ANGEditor::paint (juce::Graphics& g)
     }
     g.setColour (mint);
     g.strokePath (path,juce::PathStrokeType (1.6f));
-    for (const auto& rect : {juce::Rectangle<float> (18,180,636,78+keyboardHeight),{18,268+keyboardHeight,314,120},{340,268+keyboardHeight,314,120},{18,398+keyboardHeight,314,120},{340,398+keyboardHeight,314,120},{18,528+keyboardHeight,636,120}})
+    for (const auto& rect : {juce::Rectangle<float> (18,180,636,78+keyboardHeight),{18,268+keyboardHeight,314,120},{340,268+keyboardHeight,314,120},{18,398+keyboardHeight,314,120},{340,398+keyboardHeight,314,120},{18,528+keyboardHeight,636,detailsOpen ? 120.f : 24.f}})
     {
-        g.setColour (juce::Colours::white);
+        const bool inactive = rect.getY() >= 528+keyboardHeight && !knobs[16].isEnabled();
+        g.setColour (inactive ? juce::Colour (0xffe1e6eb) : juce::Colours::white);
         g.fillRoundedRectangle (rect,9);
         g.setColour (juce::Colour (0xffcedae6));
         g.drawRoundedRectangle (rect,9,1);
@@ -520,11 +549,16 @@ void ANGEditor::paint (juce::Graphics& g)
     text ("SOUND",352,271+keyboardHeight,240,16,10,blue);
     text ("PITCH",30,271+keyboardHeight,300,16,10,blue);
     text ("FORMANT MORPH",30,401+keyboardHeight,240,16,10,blue);
-    text ("BENDER DETAIL",30,531+keyboardHeight,300,16,10,blue);
+    const auto detailColour = knobs[16].isEnabled() ? blue : slate;
+    text ("BENDER DETAIL",30,531+keyboardHeight,300,16,10,detailColour);
+    g.setColour (detailColour);
+    g.fillRect (632,538+keyboardHeight,10,2);
+    if (!detailsOpen) g.fillRect (636,534+keyboardHeight,2,10);
     text ("GLOBAL",352,401+keyboardHeight,100,16,10,blue);
     for (size_t i = 0; i < knobs.size(); ++i)
     {
+        if (i >= 16 && !detailsOpen) break;
         auto cell = knobCell (int (i),288+keyboardHeight);
-        text (controls[i].label,cell.getX(),cell.getY(),cell.getWidth(),15,10,slate,juce::Justification::centred);
+        text (controls[i].label,cell.getX(),cell.getY(),cell.getWidth(),15,10,i >= 16 && !knobs[i].isEnabled() ? slate.withAlpha (.6f) : slate,juce::Justification::centred);
     }
 }
