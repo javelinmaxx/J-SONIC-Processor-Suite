@@ -58,7 +58,7 @@ constexpr Control controls[] {
     {"highMorph","HIGH MORPH"," st","Shifts the high-register formants above the edge."},
     {"pitchShift","PITCH"," st","Transposes the corrected harmonics across all registers."},
     {"formantShift","FORMANT"," st","Shifts formants across all registers in addition to both morphs without changing pitch."},
-    {"gender","GENDER","","Turn left for male or right for female coloration, with processing off at zero to save CPU."},
+    {"gender","BENDER","","Turn left for male or right for female coloration, with processing off at zero to save CPU."},
     {"mix","MIX"," %","Blends the tuned vocal with the latency-aligned input."},
 
 };
@@ -96,7 +96,7 @@ ANGEditor::ANGEditor (ANGProcessor& p) : AudioProcessorEditor (&p), owner (p)
         knob.setTextValueSuffix (spec.suffix);
         addAndMakeVisible (knob);
         knobLinks[i] = std::make_unique<State::SliderAttachment> (p.parameters,spec.id,knob);
-        if (knob.getName() == "GENDER")
+        if (knob.getName() == "BENDER")
         {
             knob.textFromValueFunction = [] (double value)
             {

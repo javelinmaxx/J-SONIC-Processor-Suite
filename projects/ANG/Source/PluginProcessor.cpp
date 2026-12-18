@@ -63,7 +63,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout ANGProcessor::createParamete
     add ("highFade", "High morph fade range", 1,24,1,4,"st");
     add ("inertia", "Inertia", 0,100,1,50,"%");
     add ("pitchShift", "Global pitch shift", -12,12,.01f,0,"st");
-    add ("gender", "Gender", -100,100,1,0,"%");
+    add ("gender", "Bender", -100,100,1,0,"%");
     return result;
 }
 ANGProcessor::ANGProcessor()

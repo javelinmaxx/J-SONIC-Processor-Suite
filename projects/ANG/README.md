@@ -50,7 +50,7 @@ Existing presets and saved states store note numbers. Check previously recorded 
 
 ## Global
 
-**Gender** changes the tone of voiced harmonics. Turn left for lower formants and a darker tone (e.g. 40%M), or right for higher formants and a brighter tone (40%F). The center reads Off. The endpoints add ±3 semitones of formant shift and approximately ±0.9 dB per octave around 1 kHz. Zero skips the extra spectral shaping. Fundamental pitch is controlled separately.
+**Bender** changes the tone of voiced harmonics. Turn left for lower formants and a darker tone (e.g. 40%M), or right for higher formants and a brighter tone (40%F). The center reads Off. The endpoints add ±3 semitones of formant shift and approximately ±0.9 dB per octave around 1 kHz. Zero skips the extra spectral shaping. Fundamental pitch is controlled separately.
 
 **Pitch** adds up to ±12 semitones to the tuned harmonics, even with Tune at zero. **Formant** shifts the spectral envelope independently. **Mix** blends against the time-aligned original. The old output gain remains available to existing host automation and sessions. The bypassed signal keeps the same latency and the detector continues to run.
 

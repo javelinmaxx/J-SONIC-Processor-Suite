@@ -71,11 +71,11 @@ Cents are the median absolute distance to the nearest equal-tempered semitone, A
 
 To reproduce, download the listed train rows from the mirror, converting each audio file with `ffmpeg -i input.wav -ar 48000 -ac 1 -f f32le clip.raw`. Run `ANGTests --vocals *.raw`, then `python3 vocal_metrics.py *.raw` with NumPy and SciPy installed.
 
-## Automatic PID and gender morph
+## Automatic PID and Bender morph
 
-The automated test uses a 220 Hz carrier with ±5 Hz vibrato at 5 Hz. Background adaptation must increase a 12 ms baseline beyond 25 ms and follow a doubling of the baseline. Synthetic vowels test both Gender extremes with Tune disabled, checking increased upper partial energy for positive values and increased lower partial energy for negative values.
+The automated test uses a 220 Hz carrier with ±5 Hz vibrato at 5 Hz. Background adaptation must increase a 12 ms baseline beyond 25 ms and follow a doubling of the baseline. Synthetic vowels test both Bender extremes with Tune disabled, checking increased upper partial energy for positive values and increased lower partial energy for negative values.
 
-The same ten recordings were rendered again with background adaptation at the default 35 ms baseline and Gender off. The metric and column definitions match the fixed 35 ms table above. Auto PID allowed more deviation than fixed Retune on all ten recordings. Nine showed a smaller median deviation than dry. Slow piano increased by 0.7 cents. This measures pitch quantization, not perceived naturalness. Frame inclusion depends on both dry and processed periodicity, so the dry medians can vary slightly between tables.
+The same ten recordings were rendered again with background adaptation at the default 35 ms baseline and Bender off. The metric and column definitions match the fixed 35 ms table above. Auto PID allowed more deviation than fixed Retune on all ten recordings. Nine showed a smaller median deviation than dry. Slow piano increased by 0.7 cents. This measures pitch quantization, not perceived naturalness. Frame inclusion depends on both dry and processed periodicity, so the dry medians can vary slightly between tables.
 
 | Clip | Seconds | Paired frames | Dry cents | Auto cents | Peak dBFS |
 |---|---:|---:|---:|---:|---:|
