@@ -385,14 +385,9 @@ void YinyangCompressorEditor::paint (juce::Graphics& g)
         static_cast<float> (designWidth) * 0.5f, static_cast<float> (designHeight) * 0.45f,
         juce::Colours::black.withAlpha (0.08f), 670, 430, true));
     g.fillAll();
+    titleHint.drawHeading (g, theme.background.getPerceivedBrightness() > 0.7f ? theme.text : theme.control, theme.text);
     g.saveState();
     g.addTransform (juce::AffineTransform::translation (0.0f, -30.0f));
-    g.setColour (theme.background.getPerceivedBrightness() > 0.7f ? theme.text : theme.control);
-    g.setFont (juce::FontOptions (12.0f));
-    g.drawText ("J-SONIC", 24, 30, 500, 12, juce::Justification::centredLeft);
-    g.setColour (theme.text);
-    g.setFont (juce::FontOptions (29.0f));
-    g.drawText ("YINYANG COMPRESSOR", 24, 40, 420, 30, juce::Justification::centredLeft);
     drawAnalogPanel (g, { 24, 140, 300, 342 }, 10, theme.card, theme.grid);
     drawAnalogPanel (g, { 24, 494, 300, 116 }, 10, theme.card, theme.grid);
     drawAnalogPanel (g, { 24, 622, 300, 116 }, 10, theme.card, theme.grid);
@@ -553,7 +548,7 @@ void YinyangCompressorEditor::paintMeter (juce::Graphics& g)
 
 void YinyangCompressorEditor::resized()
 {
-    titleHint.setBounds (24, 10, 420, 30);
+    titleHint.layoutHeading (JucePlugin_Name, 24, 420);
     historyToggle.setBounds (406,172,106,340);
     const auto up = [] (int y) { return y - 30; };
     model.setBounds (24, 71, 500, 31);

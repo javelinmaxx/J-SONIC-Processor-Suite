@@ -76,7 +76,7 @@ NianSaturatorEditor::NianSaturatorEditor (NianSaturatorProcessor& p) : AudioProc
 }
 void NianSaturatorEditor::resized()
 {
-    titleHint.setBounds (16, 14, 310, 30);
+    titleHint.layoutHeading (JucePlugin_Name, 16, 310);
     bypass.setBounds (346, 10, 82, 28);
     mode.setBounds (260, 94, 150, 26);
     for (size_t i = 0; i < sliders.size(); ++i)
@@ -104,10 +104,7 @@ void NianSaturatorEditor::paint (juce::Graphics& g)
     g.setGradientFill (juce::ColourGradient (background.brighter (0.015f), 0, 0,
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
-    g.setColour (secondary); g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC", 16, 3, 310, 12, juce::Justification::centredLeft);
-    g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
-    g.drawText ("NIAN SATURATOR", 16, 14, 310, 30, juce::Justification::centredLeft);
+    titleHint.drawHeading (g, secondary, foreground);
     drawPanel (g, { 16, 82, 412, 162 }, nianPanel);
     g.setColour (foreground); g.setFont (juce::FontOptions (13.0f).withStyle ("bold"));
     g.drawText ("SATURATION", 28, 94, 380, 20, juce::Justification::centredLeft);

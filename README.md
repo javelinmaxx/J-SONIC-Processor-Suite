@@ -61,7 +61,7 @@ Use **Copy** and **Paste** to transfer the active sound between instances of
 the same plugin using the system clipboard. Paste changes only the selected
 slot. Bypass stays local to the instance.
 
-[Updated editor previews](docs/ui-refresh/)
+[Updated editor previews](docs/ui-refresh/) · [Suite title comparison](docs/ui-refresh/suite-titles.png)
 
 ## Plugin collection
 

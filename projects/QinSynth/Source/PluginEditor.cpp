@@ -1546,7 +1546,7 @@ void QinSynthEditor::updateVisibility()
 }
 void QinSynthEditor::resized()
 {
-    titleHint.setBounds(16,14, 195, 30);
+    titleHint.layoutHeading (JucePlugin_Name, 16, 195);
     constexpr int barHeight=suitePresets::Strip::barHeight;
     auto presetsBar=juce::Rectangle<int>(16,55,420,barHeight);
     presetMenuButton.setBounds(presetsBar.removeFromLeft(50));
@@ -1713,10 +1713,7 @@ void QinSynthEditor::paint(juce::Graphics& g)
     g.setGradientFill(juce::ColourGradient(backgroundBlack.brighter(.08f),0,0,
                                            backgroundBlack,0,designHeight,false));
     g.fillRect(0,0,designWidth,designHeight);
-    g.setColour(plotRed); g.setFont(juce::FontOptions(10.f));
-    g.drawText("J-SONIC / VIRTUAL ANALOG INSTRUMENT",16,3, 500, 12,juce::Justification::centredLeft);
-    g.setColour(stageStyle::foreground); g.setFont(juce::FontOptions(25.f));
-    g.drawText("QIN SYNTH",16,14, 360, 30,juce::Justification::centredLeft);
+    titleHint.drawHeading (g, plotRed, stageStyle::foreground);
 
     g.setColour(highlightRed); g.setFont(juce::FontOptions(12.f).withStyle("bold"));
     stageStyle::drawPanel(g,{16,90,420,398},panelRed);

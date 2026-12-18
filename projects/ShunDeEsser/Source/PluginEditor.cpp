@@ -413,12 +413,7 @@ void ShunDeEsserEditor::paint (juce::Graphics& g)
     g.setGradientFill (juce::ColourGradient (theme.background.brighter (0.015f), 0, 0,
         theme.background.darker (0.06f), 0, static_cast<float> (designHeight), false));
     g.fillRect (0, 0, designWidth, designHeight);
-    g.setColour (theme.secondary);
-    g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC", 24, 3, 240, 12, juce::Justification::centredLeft);
-    g.setColour (theme.text);
-    g.setFont (juce::FontOptions (27.0f));
-    g.drawText ("SHUN DE-ESSER", 24, 14, 410, 30, juce::Justification::centredLeft);
+    titleHint.drawHeading (g, theme.secondary, theme.text);
     g.saveState();
     g.addTransform (juce::AffineTransform::translation (0.0f, -50.0f));
     drawBrushedMetalPanel (g, { 24, 140, 300, 252 }, 10, theme.card, theme.grid);
@@ -729,7 +724,7 @@ void ShunDeEsserEditor::paintMeter (juce::Graphics& g)
 
 void ShunDeEsserEditor::resized()
 {
-    titleHint.setBounds (24, 14, 410, 30);
+    titleHint.layoutHeading (JucePlugin_Name, 24, 410);
     const auto up = [] (int y) { return y - 80; };
     bypass.setBounds (450, 10, 74, 28);
     deltaHistory.setBounds (meterBounds.withHeight (460));

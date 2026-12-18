@@ -30,12 +30,36 @@ public:
             startTimer (1500);
     }
 
+    // Use editor design coordinates so the heading, hover area and update
+    // button scale together. Reserve a gap after the measured product name.
+    void layoutHeading (const juce::String& product, int left, int availableWidth)
+    {
+        heading = product.toUpperCase();
+        const int textWidth = juce::GlyphArrangement::getStringWidthInt (headingFont(), heading);
+        setBounds (left, 14, juce::jmin (availableWidth, textWidth + badgeSpace), 30);
+    }
+
+    void drawHeading (juce::Graphics& g, juce::Colour brand, juce::Colour nameColour) const
+    {
+        juce::Graphics::ScopedSaveState state (g);
+        g.setColour (brand);
+        g.setFont (juce::FontOptions (10.f));
+        g.drawText ("J-SONIC", getX(), 3, getWidth(), 12, juce::Justification::centredLeft);
+        g.setColour (nameColour);
+        g.setFont (headingFont());
+        g.drawText (heading, getBounds().withTrimmedRight (badgeSpace), juce::Justification::centredLeft);
+    }
+
     void resized() override
     {
         update.setBounds (getWidth() - 53, (getHeight() - 21) / 2, 52, 21);
     }
 
 private:
+    static constexpr int badgeSpace = 63;
+    static juce::Font headingFont() { return juce::FontOptions (25.f); }
+    juce::String heading;
+
     void timerCallback() override
     {
         if (! isShowing()) return;

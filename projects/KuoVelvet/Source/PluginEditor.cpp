@@ -91,7 +91,7 @@ KuoVelvetEditor::KuoVelvetEditor (KuoVelvetProcessor& p) : AudioProcessorEditor 
 }
 void KuoVelvetEditor::resized()
 {
-    titleHint.setBounds (16, 14, 310, 30);
+    titleHint.layoutHeading (JucePlugin_Name, 16, 310);
     bypass.setBounds (346, 10, 82, 28);
     for (size_t i = 0; i < sliders.size(); ++i)
     {
@@ -123,10 +123,7 @@ void KuoVelvetEditor::paint (juce::Graphics& g)
     g.setGradientFill (juce::ColourGradient (background.brighter (0.015f), 0, 0,
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
-    g.setColour (kuoPalette::header); g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC", 16, 3, 310, 12, juce::Justification::centredLeft);
-    g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
-    g.drawText ("KUO VELVET", 16, 14, 310, 30, juce::Justification::centredLeft);
+    titleHint.drawHeading (g, kuoPalette::header, foreground);
     drawPanel (g, { 16, 82, 412, 153 }, kuoPalette::panel);
     drawPanel (g, { 16, 244, 412, 122 }, kuoPalette::panel);
     g.setColour (kuoPalette::label); g.setFont (juce::FontOptions (13.0f).withStyle ("bold"));

@@ -190,7 +190,7 @@ KuoStereoEditor::KuoStereoEditor (KuoStereoProcessor& p)
 
 void KuoStereoEditor::resized()
 {
-    titleHint.setBounds (24, 14, 410, 30);
+    titleHint.layoutHeading (JucePlugin_Name, 24, 410);
     bypass.setBounds (450, 10, 74, 28);
     const std::array<juce::Rectangle<int>, 8> positions {
         juce::Rectangle<int> (55, 158, 82, 76),
@@ -250,12 +250,7 @@ void KuoStereoEditor::paint (juce::Graphics& g)
     g.setGradientFill (juce::ColourGradient (background.brighter (0.015f), 0, 0,
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
-    g.setColour (headerSecondary);
-    g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC", 24, 3, 260, 12, juce::Justification::centredLeft);
-    g.setColour (foreground);
-    g.setFont (juce::FontOptions (27.0f));
-    g.drawText ("KUO STEREO", 24, 14, 410, 30, juce::Justification::centredLeft);
+    titleHint.drawHeading (g, headerSecondary, foreground);
     drawPanel (g, { 24, 90, 500, 150 });
     drawPanel (g, { 24, 250, 500, 150 });
     drawPanel (g, { 24, 410, 500, 224 });

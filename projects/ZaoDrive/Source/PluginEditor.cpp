@@ -278,10 +278,7 @@ void ZaoDriveEditor::paint (juce::Graphics& g)
     g.setGradientFill (juce::ColourGradient (background.brighter (0.02f), 0, 0,
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
-    g.setColour (secondary); g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("J-SONIC", 24, 3, 350, 12, juce::Justification::centredLeft);
-    g.setColour (foreground); g.setFont (juce::FontOptions (25.0f));
-    g.drawText ("ZAO DRIVE", 24, 14, 350, 30, juce::Justification::centredLeft);
+    titleHint.drawHeading (g, secondary, foreground);
     for (const auto bounds : { juce::Rectangle<float> (24, 90, 500, 188),
                               juce::Rectangle<float> (24, 292, 500, 208),
                               juce::Rectangle<float> (24, 514, 300, 152),
@@ -295,7 +292,7 @@ void ZaoDriveEditor::paint (juce::Graphics& g)
 
 void ZaoDriveEditor::resized()
 {
-    titleHint.setBounds (24, 14, 350, 30);
+    titleHint.layoutHeading (JucePlugin_Name, 24, 350);
     smart.setBounds (205, 98, 64, 24);
     clear.setBounds (277, 98, 64, 24);
     autoCompensate.setBounds (450, 523, 60, 24);

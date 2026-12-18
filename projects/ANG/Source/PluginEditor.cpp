@@ -443,7 +443,8 @@ void ANGEditor::resized()
         item.setTransform (scale);
     };
     place (reset,579,252,65,17);
-    place (title,18,12,119,32);
+    title.layoutHeading (JucePlugin_Name, 18, 300);
+    title.setTransform (scale);
     place (bypass,572,11,82,28);
     place (strip,18,54,636,20);
     for (int i = 0; i < 4; ++i)
@@ -472,9 +473,7 @@ void ANGEditor::paint (juce::Graphics& g)
         g.setFont (juce::FontOptions (size).withStyle ("bold"));
         g.drawText (label,x,y,w,h,alignment);
     };
-    text ("J-SONIC",18,3,150,12,10,blue);
-    text ("ANG",18,13,110,32,28,ink);
-    text ("VOCAL TUNER",147,22,190,18,11,slate);
+    title.drawHeading (g, blue, ink);
     g.setColour (ink);
     g.fillRoundedRectangle (18,86,636,84,9);
     const float hz = staleTicks >= 6 ? 0 : owner.engine.detected.load();
