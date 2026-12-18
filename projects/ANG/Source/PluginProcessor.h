@@ -29,6 +29,7 @@ public:
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
     juce::AudioProcessorValueTreeState parameters;
+    std::atomic<bool> benderDetailsOpen {false};
     ang::Engine engine;
     ang::Scale bankScale (int bank) const;
     void cycleNote (int bank, int note);

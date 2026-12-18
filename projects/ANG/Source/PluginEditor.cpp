@@ -163,22 +163,32 @@ ANGEditor::ANGEditor (ANGProcessor& p) : AudioProcessorEditor (&p), owner (p)
     detailTitle.setTooltip ("Click to expand or collapse Bender Detail.");
     detailTitle.onClick = [this]
     {
-        detailsOpen = !detailsOpen;
-        height = expandedHeight - (detailsOpen ? 0 : 96);
-        const int currentWidth = getWidth();
-        getConstrainer()->setFixedAspectRatio (double (width)/height);
-        setResizeLimits (width/2,height/2,juce::roundToInt (width*1.2),juce::roundToInt (height*1.2));
-        setSize (currentWidth,juce::roundToInt (double (height)*currentWidth/width));
-        updateDetails();
+        owner.benderDetailsOpen = !detailsOpen;
+        syncDetailLayout();
+        owner.updateHostDisplay (juce::AudioProcessor::ChangeDetails().withNonParameterStateChanged (true));
     };
     addAndMakeVisible (detailTitle);
     knobs[14].onValueChange = [this] { updateDetails(); };
-    updateDetails();
+    syncDetailLayout();
     updateBank();
     editorScaling::enable (*this,width,height);
     gpu.attach (*this);
     dimmer.attach (*this,p.parameters,&bypass);
     startTimerHz (30);
+}
+
+void ANGEditor::syncDetailLayout()
+{
+    detailsOpen = owner.benderDetailsOpen.load();
+    height = expandedHeight - (detailsOpen ? 0 : 96);
+    if (getWidth() > 0)
+    {
+        const int currentWidth = getWidth();
+        getConstrainer()->setFixedAspectRatio (double (width)/height);
+        setResizeLimits (width/2,height/2,juce::roundToInt (width*1.2),juce::roundToInt (height*1.2));
+        setSize (currentWidth,juce::roundToInt (double (height)*currentWidth/width));
+    }
+    updateDetails();
 }
 
 void ANGEditor::updateDetails()
@@ -452,6 +462,7 @@ void ANGEditor::drawKeyboard (juce::Graphics& g)
 
 void ANGEditor::timerCallback()
 {
+    if (detailsOpen != owner.benderDetailsOpen.load()) syncDetailLayout();
     const auto frame = owner.engine.frames.load();
     staleTicks = frame == lastFrame ? std::min (6,staleTicks+1) : 0;
     lastFrame = frame;

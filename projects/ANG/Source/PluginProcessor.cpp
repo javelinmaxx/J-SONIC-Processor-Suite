@@ -135,13 +135,21 @@ juce::AudioProcessorParameter* ANGProcessor::getBypassParameter() const { return
 juce::AudioProcessorEditor* ANGProcessor::createEditor() { return new ANGEditor (*this); }
 void ANGProcessor::getStateInformation (juce::MemoryBlock& data)
 {
-    if (auto xml = parameters.copyState().createXml()) copyXmlToBinary (*xml, data);
+    if (auto xml = parameters.copyState().createXml())
+    {
+        xml->setAttribute ("benderDetailsOpen", benderDetailsOpen.load());
+        copyXmlToBinary (*xml, data);
+    }
 }
 void ANGProcessor::setStateInformation (const void* data, int size)
 {
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (parameters.state.getType()))
+        {
+            benderDetailsOpen = xml->getBoolAttribute ("benderDetailsOpen", false);
+            xml->removeAttribute ("benderDetailsOpen");
             parameters.replaceState (juce::ValueTree::fromXml (*xml));
+        }
 }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new ANGProcessor(); }
 

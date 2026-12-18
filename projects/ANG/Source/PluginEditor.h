@@ -24,7 +24,8 @@ private:
     static constexpr int keyboardHeight = 138;
     static constexpr int width = 672, expandedHeight = 666 + keyboardHeight;
     int height = expandedHeight;
-    bool detailsOpen = true;
+    bool detailsOpen = false;
+    void syncDetailLayout();
     juce::DrawableButton detailTitle {"Bender Detail", juce::DrawableButton::ImageFitted};
     void updateDetails();
     ANGProcessor& owner;

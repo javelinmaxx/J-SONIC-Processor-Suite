@@ -56,7 +56,7 @@ Existing presets and saved states store note numbers. Check previously recorded 
 
 ## Bender Detail
 
-**Bender** in the Global panel shifts the resonances of voiced harmonics down toward M or up toward F. The center bypasses and greys out the detail controls. Click the Bender Detail title to collapse or expand the panel at any setting. Pitch remains independent. Older presets with Bender engaged will sound different with the new defaults.
+**Bender** in the Global panel shifts the resonances of voiced harmonics down toward M or up toward F. The center bypasses and greys out the detail controls. Bender Detail starts collapsed. Each instance remembers its layout when you reopen the editor or reload the session. Click the Bender Detail title to collapse or expand the panel at any setting. Pitch remains independent. Older presets with Bender engaged will sound different with the new defaults.
 
 | Control | What to listen for |
 | --- | --- |
