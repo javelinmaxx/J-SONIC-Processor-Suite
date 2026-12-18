@@ -52,9 +52,34 @@ Existing presets and saved states store note numbers. Check previously recorded 
 
 ## Global
 
-**Bender** changes the tone of voiced harmonics. Turn left for lower formants and a darker tone (e.g. 40%M), or right for higher formants and a brighter tone (40%F). The center reads Off. The endpoints add ±3 semitones of formant shift and approximately ±0.9 dB per octave around 1 kHz. Zero skips the extra spectral shaping. Fundamental pitch is controlled separately.
-
 **Pitch** adds up to ±12 semitones to the tuned harmonics, even with Tune at zero. **Formant** shifts the spectral envelope independently. **Mix** blends against the time-aligned original. The old output gain remains available to existing host automation and sessions. The bypassed signal keeps the same latency and the detector continues to run.
+
+## Bender Detail
+
+**Bender** shifts the resonances of voiced harmonics down toward M or up toward F. The center bypasses the whole panel. Pitch remains independent. Older presets with Bender engaged will sound different with the new defaults.
+
+| Control | What to listen for |
+| --- | --- |
+| Warp | At zero the maximum shift is three semitones across the spectrum before register compensation. At 100%, the low, middle and high regions shift by up to 2.91, 2.57 and 2.20 semitones respectively. |
+| Width | Negative settings sharpen envelope peaks. Positive settings broaden them by blending adjacent envelope samples. Zero keeps the original width treatment. |
+| Source | Changes the glottal spectral slope using a variable low-pass corner and adjusts the fundamental relative to upper harmonics. Reduce it to isolate the resonance changes. |
+| Register | Gradually protects low resonances as the input rises from 250 to 750 Hz. At maximum it leaves the lowest region unchanged above 750 Hz. |
+| Breath | Adjusts the existing nonharmonic component during voiced frames. The effect fades in from 1.2 to 3 kHz and tapers out below 8 kHz. Full Bender allows approximately ±6 dB. |
+| Match | Smooths a stereo-linked estimate of the harmonic energy change over 45 ms and compensates by up to about ±6 dB. The reference includes your other formant settings. Breath remains independent. This is an energy estimate, not a LUFS meter. |
+
+### Research and model limits
+
+I calculated median F1, F2 and F3 for each adult group and vowel from the [Hillenbrand et al. (1995) data distributed with Praat](https://github.com/praat/praat/blob/master/dwtools/Table_dataSets.cpp) ([paper](https://doi.org/10.1121/1.411872)). The calculation used 1,116 adult tokens and ignored zero entries for missing formants. For each of the 12 vowels I converted the women-to-men median ratio to semitones using 12 log2(ratio). The median and range across vowels were as follows.
+
+| Resonance | Median | Range in semitones |
+| --- | ---: | ---: |
+| F1 | 2.91 | 1.05–4.41 |
+| F2 | 2.57 | 1.25–3.24 |
+| F3 | 2.20 | 1.95–2.56 |
+
+These are speech group averages with substantial vowel dependence. They cannot predict an individual singer’s anatomy or gender. ANG interpolates across frequency regions as a proxy for the first three resonances. It does not identify vowels or directly measure individual formant centers and bandwidths.
+
+[UNSW singing research](https://newt.phys.unsw.edu.au/jw/soprane.html) reports that high sopranos often align the first resonance with the fundamental and some belters align it with the second harmonic. Register reduces displacement where a fixed shift could disrupt that tuning. It does not classify singing techniques. [UNSW’s source-filter overview](https://newt.phys.unsw.edu.au/jw/voice.html) motivates separate control of excitation and resonance. [Csound’s vowel tables](https://csound.com/docs/manual/MiscFormants.html) illustrate how bandwidth varies by vowel and voice. The register thresholds, width, source, noise and compensation settings are engineering choices. Perceptual realism on individual singers remains unvalidated.
 
 ## Signal path and latency
 

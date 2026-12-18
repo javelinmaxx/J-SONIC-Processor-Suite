@@ -170,6 +170,8 @@ int Engine::prepare (double sampleRate, bool threaded)
     scratch.resize (size_t (n));
     window.resize (size_t (n));
     energy.resize (size_t (n));
+    matchGain = 1;
+    benderGain.resize (size_t (n));
     envelope.resize (size_t (n));
     magnitudes.resize (size_t (n));
     phaseCorrection.assign (size_t (n), 0);
@@ -396,7 +398,7 @@ void Engine::frame (int count, const Settings& s)
     const float ratio = std::exp2 (delta/12);
     // Reuse the formant resampler. Only nonzero morph needs a tilt curve.
     const float gender = s.gender*.01f;
-    const float formant = std::exp2 ((3*gender + s.formantShift + morph (midi,s) + delta*(1-s.preserve*.01f))/12);
+    const float formant = std::exp2 ((s.formantShift + morph (midi,s) + delta*(1-s.preserve*.01f))/12);
     const float step = rate/float (n);
     const float shift = hz*(ratio-1)/step;
     const float phaseHz = hz*(phaseRatio*std::exp2 (s.pitchShift/12)-1);
@@ -448,6 +450,59 @@ void Engine::frame (int count, const Settings& s)
     {
         return fade ((8000.f-float (bin)*step)/(3*step));
     };
+    const auto sampleEnvelope = [&] (float bin)
+    {
+        const float x = std::clamp (bin,0.f,float (half-1));
+        const auto j = size_t (x);
+        return envelope[j]+(x-float (j))*(envelope[j+1]-envelope[j]);
+    };
+    const bool bending = std::abs (gender) > 0 && blend > 0;
+    float breathGain = 0;
+    if (bending)
+    {
+        const float depth = std::abs (gender);
+        const float width = depth*s.bandwidth*.01f;
+        const float follow = s.registerFollow*.01f*fade ((hz-250)/500);
+        const float voice = gender*s.glottal*.01f;
+        const float corner = 700*std::exp2 (voice);
+        const float knee = std::max (hz*ratio,80.f);
+        breathGain = blend*(std::exp2 (depth*s.breath*.01f)-1);
+        float before = 0, after = 0;
+        for (int i = 1; i < half && float (i)*step < 8000; ++i)
+        {
+            const auto k = size_t (i);
+            if (mask[k] <= 0) continue;
+            const float f = float (i)*step*ratio;
+            // Smooth frequency regions approximate F1, F2 and F3. Reduce
+            // lower-resonance displacement as harmonics become sparse.
+            const float low = 1-fade ((f-700)/800);
+            const float high = fade ((f-1700)/1100);
+            const float warp = 3 + s.warp*.01f*(-.43f+.34f*low-.37f*high);
+            const float source = float (i)*ratio/formant;
+            const float x = source*std::exp2 (-gender*warp*(1-low*follow)/12);
+            float desired = sampleEnvelope (x);
+            if (std::abs (width) > 0)
+            {
+                const float span = std::max (float (radius),(.04f*f+60)/step);
+                const float neighbours = .5f*(sampleEnvelope (x-span)+sampleEnvelope (x+span));
+                desired += .5f*width*(neighbours-desired);
+            }
+            // Ratio of two glottal low-pass envelopes, plus independent
+            // first-harmonic emphasis relative to the rest of the source.
+            const float roll = std::sqrt ((1+f*f/490000)/(1+f*f/(corner*corner)));
+            const float h1 = 1-fade ((f/knee-1)/.8f);
+            const float colourGain = std::clamp (desired/envelope[k]*roll*std::exp2 (-.45f*voice*h1),.25f,4.f);
+            benderGain[k] = colourGain;
+            const float base = std::clamp (sampleEnvelope (source)/envelope[k],.25f,4.f);
+            const float weight = mask[k]*tuningWeight (i)*fade ((8000-f)/(3*step));
+            const float power = magnitudes[k]*magnitudes[k]*weight*f*f/(f*f+40000);
+            before += power*base*base;
+            after += power*colourGain*colourGain;
+        }
+        const float compensation = std::clamp (std::sqrt ((before+1.e-12f)/(after+1.e-12f)),.5f,2.f);
+        matchGain += (compensation-matchGain)*(1-std::exp (-seconds/.045f));
+    }
+    else matchGain = 1;
     int last = -1, offset = 0;
     Complex phasor {};
     for (int i = 0; i <= half; ++i)
@@ -455,6 +510,15 @@ void Engine::frame (int count, const Settings& s)
         const auto k = size_t (i);
         const float frequency = float (i)*step;
         const float harmonicWeight = mask[k]*tuningWeight (i);
+        if (std::abs (breathGain) > 0 && frequency > 1200 && frequency < 8000)
+        {
+            const float noiseGain = breathGain*(1-mask[k])*tuningWeight (i)*fade ((frequency-1200)/1800);
+            for (int ch = 0; ch < count; ++ch)
+            {
+                auto& c = channels[size_t (ch)];
+                c.shifted[k] += c.bins[k]*noiseGain;
+            }
+        }
         if (harmonicWeight <= 0) continue;
         const int harmonic = hz > 0 ? juce::roundToInt (frequency/hz) : 0;
         if (harmonic != last)
@@ -472,15 +536,8 @@ void Engine::frame (int count, const Settings& s)
             // If the destination crosses the ceiling, retain the original
             // partial instead of subtracting it without a replacement.
             tuned = blend*harmonicWeight*tuningWeight (dest);
-            const float source = std::clamp (float (i)*ratio/formant,0.f,float (half-1));
-            const auto j = size_t (source);
-            const float desired = envelope[j]+(source-float (j))*(envelope[j+1]-envelope[j]);
-            colour = desired/envelope[k];
-            if (std::abs (gender) > 0)
-            {
-                const float octaves = std::clamp (std::log2 (float (dest)*step/1000.f),-3.f,3.f);
-                colour *= std::exp2 (gender*octaves*.15f);
-            }
+            colour = bending ? benderGain[k]*(1+(matchGain-1)*s.levelMatch*.01f)
+                             : sampleEnvelope (float (i)*ratio/formant)/envelope[k];
             colour = std::clamp (colour,.25f,4.f);
         }
         const float angle = phaseCorrection[k]*s.phase*.01f;

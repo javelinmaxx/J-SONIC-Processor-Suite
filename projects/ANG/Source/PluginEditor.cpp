@@ -37,7 +37,8 @@ int nearestNote (float x)
 
 juce::Rectangle<int> knobCell (int index, int y)
 {
-    constexpr int cols = 4;
+    if (index >= 15) return {28+88*(index-15),y+260,88,78};
+    const int cols = index >= 12 ? 3 : 4;
     const int col = index%4;
     return {24+322*((index/4)%2)+302*col/cols,y+(index < 8 ? 0 : 130),302/cols,78};
 }
@@ -58,8 +59,14 @@ constexpr Control controls[] {
     {"highMorph","HIGH MORPH"," st","Shifts the high-register formants above the edge."},
     {"pitchShift","PITCH"," st","Transposes the corrected harmonics across all registers."},
     {"formantShift","FORMANT"," st","Shifts formants across all registers in addition to both morphs without changing pitch."},
-    {"gender","BENDER","","Turn left for male or right for female coloration, with processing off at zero to save CPU."},
     {"mix","MIX"," %","Blends the tuned vocal with the latency-aligned input."},
+    {"gender","BENDER","","Turn toward M for lower resonances or F for higher ones, with all Bender processing off at zero."},
+    {"warp","WARP"," %","Blends uniform shift into different shifts for low, middle and upper resonances."},
+    {"bandwidth","WIDTH"," %","Turn left to sharpen resonance peaks or right to broaden them."},
+    {"glottal","SOURCE"," %","Changes glottal spectral roll-off and the strength of the first harmonic."},
+    {"registerFollow","REGISTER"," %","Reduces low resonance movement as sung pitch rises."},
+    {"breath","BREATH"," %","Cuts or lifts existing breath noise below 8 kHz during voiced passages."},
+    {"levelMatch","MATCH"," %","Compensates for Bender changes in weighted harmonic energy."},
 
 };
 }
@@ -501,7 +508,7 @@ void ANGEditor::paint (juce::Graphics& g)
     }
     g.setColour (mint);
     g.strokePath (path,juce::PathStrokeType (1.6f));
-    for (const auto& rect : {juce::Rectangle<float> (18,180,636,78+keyboardHeight),{18,268+keyboardHeight,314,120},{340,268+keyboardHeight,314,120},{18,398+keyboardHeight,314,120},{340,398+keyboardHeight,314,120}})
+    for (const auto& rect : {juce::Rectangle<float> (18,180,636,78+keyboardHeight),{18,268+keyboardHeight,314,120},{340,268+keyboardHeight,314,120},{18,398+keyboardHeight,314,120},{340,398+keyboardHeight,314,120},{18,528+keyboardHeight,636,120}})
     {
         g.setColour (juce::Colours::white);
         g.fillRoundedRectangle (rect,9);
@@ -513,6 +520,7 @@ void ANGEditor::paint (juce::Graphics& g)
     text ("SOUND",352,271+keyboardHeight,240,16,10,blue);
     text ("PITCH",30,271+keyboardHeight,300,16,10,blue);
     text ("FORMANT MORPH",30,401+keyboardHeight,240,16,10,blue);
+    text ("BENDER DETAIL",30,531+keyboardHeight,300,16,10,blue);
     text ("GLOBAL",352,401+keyboardHeight,100,16,10,blue);
     for (size_t i = 0; i < knobs.size(); ++i)
     {

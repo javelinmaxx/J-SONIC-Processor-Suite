@@ -64,6 +64,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout ANGProcessor::createParamete
     add ("inertia", "Inertia", 0,100,1,50,"%");
     add ("pitchShift", "Global pitch shift", -12,12,.01f,0,"st");
     add ("gender", "Bender", -100,100,1,0,"%");
+    add ("warp", "Bender Warp", 0,100,1,100,"%");
+    add ("bandwidth", "Bender Width", -100,100,1,0,"%");
+    add ("glottal", "Bender Source", 0,100,1,60,"%");
+    add ("registerFollow", "Bender Register", 0,100,1,75,"%");
+    add ("breath", "Bender Breath", -100,100,1,0,"%");
+    add ("levelMatch", "Bender Match", 0,100,1,100,"%");
     return result;
 }
 ANGProcessor::ANGProcessor()
@@ -74,7 +80,8 @@ ANGProcessor::ANGProcessor()
     size_t i = 0;
     for (const char* id : {"amount","speed","separation","transient","phase","preserve","low","lowMorph",
                           "high","highMorph","mix","output","bank","root1","scale1","root2","scale2",
-                          "root3","scale3","root4","scale4","bypass","curve","formantShift","lowFade","highFade","inertia","pitchShift","gender"})
+                          "root3","scale3","root4","scale4","bypass","curve","formantShift","lowFade","highFade","inertia","pitchShift","gender",
+                          "warp","bandwidth","glottal","registerFollow","breath","levelMatch"})
         controls[i++] = parameters.getRawParameterValue (id);
     for (int bank = 0; bank < 4; ++bank)
         for (int degree = 0; degree < 12; ++degree)
@@ -162,6 +169,12 @@ void ANGProcessor::process (juce::AudioBuffer<float>& buffer, bool hostBypass)
     s.curve = read (22); s.formantShift = read (23);
     s.lowFade = read (24); s.highFade = read (25);
     s.inertia = read (26); s.pitchShift = read (27); s.gender = read (28);
+    s.warp = read (29);
+    s.bandwidth = read (30);
+    s.glottal = read (31);
+    s.registerFollow = read (32);
+    s.breath = read (33);
+    s.levelMatch = read (34);
     engine.setOffline (isNonRealtime());
     engine.process (buffer,s);
 }

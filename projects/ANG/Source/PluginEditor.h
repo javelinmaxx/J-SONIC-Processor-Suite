@@ -22,7 +22,7 @@ private:
     void updateBank();
     void drawKeyboard (juce::Graphics&);
     static constexpr int keyboardHeight = 138;
-    static constexpr int width = 672, height = 536 + keyboardHeight;
+    static constexpr int width = 672, height = 666 + keyboardHeight;
     ANGProcessor& owner;
     struct Look final : StageLookAndFeel
     {
@@ -38,11 +38,11 @@ private:
     suitePresets::Strip strip {392,232};
     editorTooltips::TitleHint title {JucePlugin_VersionString};
     StageBypassButton bypass;
-    std::array<juce::Slider,16> knobs;
+    std::array<juce::Slider,22> knobs;
     std::array<juce::ComboBox,8> choices;
     std::array<juce::TextButton,4> banks;
     using State = juce::AudioProcessorValueTreeState;
-    std::array<std::unique_ptr<State::SliderAttachment>,16> knobLinks;
+    std::array<std::unique_ptr<State::SliderAttachment>,22> knobLinks;
     std::array<std::unique_ptr<State::ComboBoxAttachment>,8> choiceLinks;
     std::unique_ptr<State::ButtonAttachment> bypassLink;
     editorDimming::Overlay dimmer;

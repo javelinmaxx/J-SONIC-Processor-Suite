@@ -21,6 +21,7 @@ struct Settings : Scale
     float preserve = 100, formantShift = 0, low = 48, high = 72, lowMorph = 0, highMorph = 0;
     float lowFade = 4, highFade = 4;
     float inertia = 50, pitchShift = 0, gender = 0;
+    float warp = 100, bandwidth = 0, glottal = 60, registerFollow = 75, breath = 0, levelMatch = 100;
     float mix = 100, output = 0;
     bool bypass = false;
 };
@@ -84,6 +85,8 @@ private:
     bool wasOnset = false;
     std::vector<float> window, envelope, energy, magnitudes, phaseCorrection;
     std::vector<Complex> scratch;
+    float matchGain = 1;
+    std::vector<float> benderGain;
     float previousSpacing = 0;
     std::vector<float> trail, nextTrail, mask;
     void separate (int, float, float);

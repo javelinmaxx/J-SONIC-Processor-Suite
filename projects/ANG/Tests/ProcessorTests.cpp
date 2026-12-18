@@ -310,6 +310,25 @@ void checkVowels()
     require (level (female,2112)>1.2*level (low,2112) && level (male,1320)>1.2*level (high,1320),
              "Bender coloration must shift the envelope in both directions");
     s.gender = 0;
+    auto details = s;
+    details.bandwidth = details.breath = 100;
+    details.glottal = details.warp = details.registerFollow = details.levelMatch = 0;
+    require (vowel (132,details) == low,"Bender off must skip all detail processing");
+    for (auto field : {&ang::Settings::warp,&ang::Settings::bandwidth,&ang::Settings::glottal,
+                       &ang::Settings::registerFollow,&ang::Settings::breath,&ang::Settings::levelMatch})
+    {
+        auto changed = s;
+        changed.gender = -100;
+        changed.*field = details.*field;
+        const auto audio = vowel (330,changed);
+        float difference = 0;
+        for (size_t i = 0; i < audio.size(); ++i)
+        {
+            require (std::isfinite (audio[i]),"Nonfinite Bender output");
+            difference += std::abs (audio[i]-male[i]);
+        }
+        require (difference > .001f,"Each Bender detail must affect voiced audio");
+    }
     s.pitchShift = 12;
     const auto octave = vowel (132,s);
     require (level (octave,132) < .3*level (low,132) && level (octave,264)>.001,

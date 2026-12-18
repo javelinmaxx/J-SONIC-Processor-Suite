@@ -40,6 +40,6 @@ private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     void process (juce::AudioBuffer<float>&, bool hostBypass);
     std::array<std::array<juce::AudioParameterChoice*,12>,4> noteRules {};
-    std::array<std::atomic<float>*, 29> controls {};
+    std::array<std::atomic<float>*, 35> controls {};
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ANGProcessor)
 };
