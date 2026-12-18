@@ -50,7 +50,7 @@ Total CPU fell by 42% and mean callback time fell by 75%. The new 99th percentil
 
 ## Public solo vocal recordings
 
-Ten solo excerpts from [VocalSet](https://doi.org/10.5281/zenodo.1442513) by Julia Wilkins, Prem Seetharaman, Alison Sevier and Bryan Pardo, accessed through the [CC BY 4.0 mirror](https://huggingface.co/datasets/Bill13579/vocalset-mirror). The number after v identifies the train row. These are isolated voice samples without an added effects chain. Room acoustics were not independently measured. No audio is redistributed here.
+Ten solo excerpts from [VocalSet](https://doi.org/10.5281/zenodo.1442513) by Julia Wilkins, Prem Seetharaman, Alison Sevier and Bryan Pardo, accessed through the [CC BY 4.0 mirror](https://huggingface.co/datasets/Bill13579/vocalset-mirror). The number after v identifies the train row. These are isolated voice samples without an added effects chain. Room acoustics were not independently measured. The [listening files](Audio/) include the ten dry vocals and 200 aligned ANG renders.
 
 ANG rendered each recording offline with fixed 35 ms Retune and chromatic settings, 48 kHz mono, 256 samples per block. All outputs were finite and adding silence after each clip left the plot position unchanged. The editor snapshot test checks that plotted pixels persist while the live target clears.
 
