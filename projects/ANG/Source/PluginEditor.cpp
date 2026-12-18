@@ -37,8 +37,8 @@ int nearestNote (float x)
 
 juce::Rectangle<int> knobCell (int index, int y)
 {
-    if (index >= 15) return {28+88*(index-15),y+260,88,78};
-    const int cols = index >= 12 ? 3 : 4;
+    if (index >= 16) return {24+104*(index-16),y+260,104,78};
+    constexpr int cols = 4;
     const int col = index%4;
     return {24+322*((index/4)%2)+302*col/cols,y+(index < 8 ? 0 : 130),302/cols,78};
 }
@@ -59,8 +59,8 @@ constexpr Control controls[] {
     {"highMorph","HIGH MORPH"," st","Shifts the high-register formants above the edge."},
     {"pitchShift","PITCH"," st","Transposes the corrected harmonics across all registers."},
     {"formantShift","FORMANT"," st","Shifts formants across all registers in addition to both morphs without changing pitch."},
-    {"mix","MIX"," %","Blends the tuned vocal with the latency-aligned input."},
     {"gender","BENDER","","Turn toward M for lower resonances or F for higher ones, with all Bender processing off at zero."},
+    {"mix","MIX"," %","Blends the tuned vocal with the latency-aligned input."},
     {"warp","WARP"," %","Blends uniform shift into different shifts for low, middle and upper resonances."},
     {"bandwidth","WIDTH"," %","Turn left to sharpen resonance peaks or right to broaden them."},
     {"glottal","SOURCE"," %","Changes glottal spectral roll-off and the strength of the first harmonic."},

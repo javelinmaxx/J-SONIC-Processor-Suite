@@ -56,7 +56,7 @@ Existing presets and saved states store note numbers. Check previously recorded 
 
 ## Bender Detail
 
-**Bender** shifts the resonances of voiced harmonics down toward M or up toward F. The center bypasses the whole panel. Pitch remains independent. Older presets with Bender engaged will sound different with the new defaults.
+**Bender** in the Global panel shifts the resonances of voiced harmonics down toward M or up toward F. The center bypasses the whole panel. Pitch remains independent. Older presets with Bender engaged will sound different with the new defaults.
 
 | Control | What to listen for |
 | --- | --- |
