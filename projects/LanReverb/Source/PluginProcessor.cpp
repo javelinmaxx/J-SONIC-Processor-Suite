@@ -35,6 +35,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout LanReverbProcessor::createPa
     add("wetHighShelfHz","Wet high shelf frequency",lan::shelfMinHz,lan::shelfMaxHz,0,12000,"Hz",.6f);
     add("wetHighShelfDb","Wet high shelf gain",-12,lan::wetShelfMaxBoostDb,.1f,0,"dB");
     add("wetTame","Wet tame",0,100,.1f,0,"%");
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"plate",1},"Plate",false));
     return result;
 }
 LanReverbProcessor::LanReverbProcessor()
@@ -53,6 +54,7 @@ lan::Settings LanReverbProcessor::settings() const
     s.wetLowShelfHz = get("wetLowShelfHz"); s.wetLowShelfDb = std::clamp(get("wetLowShelfDb"),-12.f,lan::wetShelfMaxBoostDb);
     s.wetHighShelfHz = get("wetHighShelfHz"); s.wetHighShelfDb = std::clamp(get("wetHighShelfDb"),-12.f,lan::wetShelfMaxBoostDb);
     s.wetTame = get("wetTame")*.01f;
+    s.plate = get("plate") >= .5f;
     s.automatic = get("automatic") >= .5f; s.bypass = get("bypass") >= .5f; return s;
 }
 juce::AudioProcessorParameter* LanReverbProcessor::getBypassParameter() const { return parameters.getParameter("bypass"); }

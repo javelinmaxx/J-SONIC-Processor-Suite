@@ -8,6 +8,12 @@ namespace
 constexpr double pi = juce::MathConstants<double>::pi;
 float smooth (float t) noexcept { return t*t*t*(t*(t*6-15)+10); }
 float finite (float x) noexcept { return std::isfinite(x) ? std::clamp(x,-16.f,16.f) : 0.f; }
+float timeRatio(const Settings& s, size_t line)
+{
+    // Keep the regular delay endpoint and shorten the scattered pickups.
+    constexpr float ratios[] {.1031f,.1423f,.1879f,.2273f,.2837f,.3319f,.3877f,.4513f};
+    return s.plate ? ratios[line] : tapRatios[line];
+}
 float feedbackBoostLimitDb (const Settings& s, double rate) noexcept
 {
     // Use the shortest possible read interval and omit the positive phase-path
@@ -19,7 +25,7 @@ float feedbackBoostLimitDb (const Settings& s, double rate) noexcept
     for (size_t i = 0; i < tapRatios.size(); ++i)
     {
         const auto wet = std::clamp(double(s.timeMs),1.,double(maximumTimeMs))*.001
-            *(1+scatter*(double(tapRatios[i])-1));
+            *(1+scatter*(double(timeRatio(s,i))-1));
         const auto seconds = wet*(1+tap*.3*(1+scatter*(double(tapPattern[i])-1)))
             -scatter*std::clamp(double(s.phase),0.,1.)*phaseAccessoryBudget(rate);
         shortest = std::min(shortest,std::max(0.,seconds));
@@ -624,6 +630,7 @@ void ReverbEngine::prepare (double rate, bool worker)
     { predelay[ch].assign(size_t(std::ceil(sampleRate*.25))+4,0); predelayTap[ch].prepare(sampleRate,float(sampleRate*.02)); }
     predelayPosition = 0;
     for (auto* control : {&mix,&outputGain,&width,&diffusion,&phaseMix,&bypass,&scatterMix}) control->reset(sampleRate,.02);
+    plate.prepare(sampleRate); plateMix.reset(sampleRate,transitionSeconds);
     scatterMix.reset(sampleRate,.05); phaseMix.reset(sampleRate,transitionSeconds);
     lowCoefficient = float(1-std::exp(-2*pi*std::min(16000.,sampleRate*.4)/sampleRate));
     dcCoefficient = float(1-std::exp(-2*pi*18/sampleRate));
@@ -661,13 +668,14 @@ void ReverbEngine::update (const Settings& s)
     // Width is a mid/side rotation whose normalization keeps maximum singular
     // gain <=1; 200% cannot make the internal feedback loop hotter.
     set(width,std::clamp(s.width,0.f,2.f)); set(diffusion,std::clamp(s.diffusion,0.f,1.f)); set(phaseMix,std::clamp(s.phase,0.f,1.f));
+    set(plateMix,s.plate ? 1.f : 0.f);
     set(scatterMix,s.scatter); set(shimmerMix,s.shimmer);
     updatePhaseBands(active,s.phase);
     for (size_t i = 0; i < lines.size(); ++i)
     {
         auto& line = lines[i];
 
-        const auto wetSeconds = std::clamp(s.timeMs,1.f,maximumTimeMs)*.001f*(1+s.scatter*(tapRatios[i]-1));
+        const auto wetSeconds = std::clamp(s.timeMs,1.f,maximumTimeMs)*.001f*(1+s.scatter*(timeRatio(s,i)-1));
         const auto autoShift = active ? latest.strength*s.phase*float(std::min(phaseAccessoryBudget(sampleRate),double(wetSeconds)*.09))
             *std::sin(latest.frequency*.017f+float(i)*2.399963f) : 0.f;
         const auto seconds = wetSeconds*(1+std::clamp(s.tap,-1.f,1.f)*.3f*(1+s.scatter*(tapPattern[i]-1)))+s.scatter*autoShift;
@@ -677,8 +685,10 @@ void ReverbEngine::update (const Settings& s)
         if (first) line.tap.prepare(sampleRate,delaySamples); else line.tap.target(delaySamples);
         // Nominal RT60 gain. Positive shelves receive only the remaining
         // headroom, while Diffusion's tap motion remains independent.
-        set(feedbackGain[i],std::min(.9995f,float(std::pow(10.,-3*(seconds+s.scatter*(line.phaseMemory.size()+2*maxBands)/sampleRate)/std::clamp(s.decaySeconds,.3f,40.f)))));
-        const auto sourceGain = std::pow(10.,-3*(wetSeconds+s.scatter*(line.phaseMemory.size()+2*maxBands)/sampleRate)/std::clamp(s.decaySeconds,.3f,40.f));
+        const double loopOverhead = s.scatter*(line.phaseMemory.size()+2*maxBands)/sampleRate
+            + (s.plate ? s.scatter*plate.delay(i)/sampleRate : 0.);
+        set(feedbackGain[i],std::min(.9995f,float(std::pow(10.,-3*(seconds+loopOverhead)/std::clamp(s.decaySeconds,.3f,40.f)))));
+        const auto sourceGain = std::pow(10.,-3*(wetSeconds+loopOverhead)/std::clamp(s.decaySeconds,.3f,40.f));
         set(injectionGain[i],.35355339f*float(std::sqrt(std::max(0.,1-sourceGain*sourceGain))));
 
     }
@@ -791,10 +801,17 @@ void ReverbEngine::process (juce::AudioBuffer<float>& buffer, const Settings& se
         predelayPosition = (predelayPosition+1)%predelay[0].size();
         const auto shimmerAmount = shimmerMix.getNextValue();
         const auto shifted = shimmer.process(inputLeft,inputRight,shimmerAmount > 1e-6f || shimmerMix.getTargetValue() > 1e-6f);
-        const auto sourceLeft = inputLeft+shimmerAmount*shifted[0], sourceRight = inputRight+shimmerAmount*shifted[1];
+        auto sourceLeft = inputLeft+shimmerAmount*shifted[0], sourceRight = inputRight+shimmerAmount*shifted[1];
         std::array<float,8> raw {}, nodes {}, scattered {};
         float wetLeft = 0, wetRight = 0, probeLeft = 0, probeRight = 0;
         const auto scatterAmount = scatterMix.getNextValue();
+        const float plateAmount = plateMix.getNextValue()*scatterAmount;
+        if (plateAmount > 0)
+        {
+            sourceLeft += plateAmount*(plate.excite(0,sourceLeft)-sourceLeft);
+            sourceRight += plateAmount*(plate.excite(1,sourceRight)-sourceRight);
+        }
+        else plate.stop();
         if (!juce::exactlyEqual(scatterAmount,lastScatter))
         {
             // Rotate between the input-aligned delay pickups and the reverb
@@ -823,6 +840,7 @@ void ReverbEngine::process (juce::AudioBuffer<float>& buffer, const Settings& se
             for (auto& band : memory.phaseBands) phased = band.process(phased);
             value += scatterAmount*(phased-value); // exact phase bypass at the delay endpoint
 
+            if (plateAmount > 0) value += plateAmount*(plate.reflect(line,value)-value);
             // Fixed bass/DC and ultrasonic damping remain below unity; they
             // also keep very long tails away from numerical/DC accumulation.
             memory.dc += dcCoefficient*(value-memory.dc); value -= memory.dc;
@@ -845,7 +863,7 @@ void ReverbEngine::process (juce::AudioBuffer<float>& buffer, const Settings& se
         // A nonzero density floor makes full Scatter a reverb even when the
         // finer Diffusion control is at minimum; zero Scatter is identity.
         const auto diffusionAmount=diffusion.getNextValue();
-        const auto diffuse = scatterAmount*(.25f+.75f*diffusionAmount);
+        const auto diffuse = scatterAmount*(.25f+.75f*diffusionAmount)+plateAmount*.45f*(1-diffusionAmount);
         if (!juce::exactlyEqual(diffuse,lastDiffusion))
         { matrixCos = std::cos(diffuse*float(pi/4)); matrixSin = std::sin(diffuse*float(pi/4)); lastDiffusion = diffuse; }
         for (size_t stride = 1; stride < 8; stride *= 2)
@@ -861,7 +879,7 @@ void ReverbEngine::process (juce::AudioBuffer<float>& buffer, const Settings& se
             // loop multiplier until the capped shelf bank finishes its fade.
             effectiveLoopGain[line] = std::min(feedbackGain[line].getNextValue(),1.f/maximumBoost);
             scattered[line] *= effectiveLoopGain[line]
-                *tapGainMotion[line].process(diffusionAmount*scatterAmount,safeSettings.timeMs);
+                *tapGainMotion[line].process(diffusionAmount*scatterAmount*(1-.85f*plateAmount),safeSettings.timeMs);
         }
         // Bound only the returning feedback, with a shared gain for all lines.
         // Diffusion's temporary gain motion may still bring a tap above unity.

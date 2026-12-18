@@ -5,11 +5,42 @@ feedback resonance control. Version **0.8.1**, by **J-Sonic Team**, **2026**.
 
 ![Native editor](Previews/lan-reverb.png)
 
+## Plate
+
+Click **Plate** beside Auto for a faster buildup and a dense, dispersive tail.
+For a vocal send, try Time 90 ms, Pre-delay 20 ms, Decay 2.5 s, Scatter 100%,
+Diffusion 85%, Width 125% and Dry / Wet 100%. Reduce Tame to retain more ringing.
+
+Plate defaults off. Switching modes crossfades the pickups and plate processing
+over 250 ms while keeping the existing tail in the same delay buffers. Scatter
+at zero retains the regular delay in both modes. At full Scatter, Time scales
+the eight pickups from 10.31% to 45.13% of its value, including when synced.
+
+Five short allpass diffusers per input feed the existing eight-line orthogonal
+network. Each return adds a short recirculating allpass delay and six first-order
+allpasses that delay bass more than treble. Bass and treble lose energy on each
+pass. This gives 16 delay sections with eight main pickups in the tap display.
+Plate uses a higher minimum mixing density and reduces random gain motion to
+±0.45 dB at full Scatter and Diffusion. The nominal Decay includes the extra
+delay sections. Frequency-dependent damping can shorten the audible tail.
+
+Both modes share Pre-delay, Shimmer, Tap Shift, resonance analysis, feedback
+protection, stereo pickups, Width, output EQ and Wet Tame. Plate is an
+algorithmic approximation of a vibrating plate.
+
+Compare the [original impulse](Previews/original-impulse.wav) and
+[Plate impulse](Previews/plate-impulse.wav) at 48 kHz with the settings above,
+except Pre-delay is zero and Auto is off. The first wet arrivals occur at
+41.7 ms and 9.3 ms respectively. In the first 100 ms, 10% of original and
+86% of Plate left-channel samples exceeded an absolute amplitude of 0.00001
+in the floating-point render before WAV export.
+
 ## Controls
 
 | Control | Range / default | Function |
 |---|---|---|
 | Time | 20–500 ms / 90 ms; note lengths with Sync | Repeat time at zero Scatter; reference room size at full Scatter |
+| Plate | Off | Switches between the original network and the dispersive plate sound |
 | Sync | Off | Switches Time between milliseconds and DAW-synchronized note lengths |
 | Decay | 0.3–40 s / 10 s | Nominal RT60, with further loss from damping, interpolation and automatic EQ |
 | Pre-delay | 0–200 ms / 20 ms | Delay before the wet network; dry remains immediate |

@@ -843,7 +843,7 @@ void tempoSyncTests (const juce::File& directory)
 }
 void processorTests()
 {
-    stateTests<LanReverbProcessor>(25);
+    stateTests<LanReverbProcessor>(26);
     LanReverbProcessor p; set(p,"mix",0); set(p,"automatic",0); p.prepareToPlay(48000,128);
     check(std::isfinite(p.getTailLengthSeconds()) && p.getTailLengthSeconds() > 0,
           "AU host tail property is finite at startup");
@@ -898,6 +898,55 @@ std::vector<double> spectrum (const Audio& audio)
         }
     for (auto& p : power) p /= frames;
     return power;
+}
+void plateTests(const juce::File& directory)
+{
+    for (double rate : {44100.,48000.,96000.})
+    {
+        lan::Settings s;
+        s.mix = 1; s.automatic = false; s.predelayMs = 0; s.decaySeconds = 2.5f;
+        s.scatter = 0;
+        const auto delay = render(s,.4,rate,0);
+        s.plate = true;
+        const auto same = render(s,.4,rate,0);
+        check(delay.left == same.left && delay.right == same.right,"Plate preserves pure delay");
+        s.scatter = 1;
+        const auto plate = render(s,2,rate,0);
+        s.plate = false;
+        const auto room = render(s,2,rate,0);
+        if (juce::roundToInt(rate) == 48000)
+        {
+            writeWav(directory.getChildFile("original-impulse.wav"),room,rate,96000);
+            writeWav(directory.getChildFile("plate-impulse.wav"),plate,rate,96000);
+        }
+        const auto density = [rate](const Audio& audio)
+        {
+            int active = 0;
+            for (size_t i = 0; i < size_t(rate*.1); ++i)
+                if (std::abs(audio.left[i]) > 1.e-5f) ++active;
+            return active/(rate*.1);
+        };
+        std::cout << rate << " Hz early density original " << density(room)
+                  << " plate " << density(plate) << " side/mid " << ratio(plate,.1,.6,rate) << std::endl;
+        check(density(plate) > density(room)+.3,"Plate builds dense early reflections");
+        check(ratio(plate,.1,.6,rate) > .25,"Plate decorrelates a mono impulse");
+        check(energy(plate,.2,.4,rate) > 10*energy(plate,1.6,1.9,rate),"Plate tail decays");
+    }
+    lan::ReverbEngine engine;
+    engine.prepare(48000,false);
+    lan::Settings s;
+    s.automatic = false; s.mix = 1; s.decaySeconds = 40;
+    juce::AudioBuffer<float> block(2,128);
+    for (int n = 0; n < 800; ++n)
+    {
+        block.clear();
+        if (!n) block.setSample(0,0,.5f);
+        s.plate = (n/120)%2 != 0;
+        engine.process(block,s);
+        for (int i=0; i<128; ++i)
+            for (int ch=0; ch<2; ++ch)
+                check(std::abs(block.getSample(ch,i)) < 1,"Plate changes keep the live tail bounded");
+    }
 }
 void scatterTests (const juce::File& directory)
 {
@@ -1298,6 +1347,12 @@ void editorTests (const juce::File& destination)
     }
     check(timeControl != nullptr && syncControl != nullptr,"Time knob has a Sync button");
     const auto pump = [] { for (int i = 0; i < 4; ++i) { juce::Thread::sleep(20); juce::Timer::callPendingTimersSynchronously(); } };
+    set(p,"plate",1); pump();
+    bool plateActive = false;
+    for (auto* child : editor->getChildren())
+        if (auto* button = dynamic_cast<juce::TextButton*>(child))
+            if (button->getButtonText() == "PLATE") plateActive = button->getToggleState();
+    check(plateActive,"Plate follows automation");
     const auto freeTime = p.parameters.getRawParameterValue("time")->load();
     set(p,"sync",1); pump();
     timeControl->setValue(15,juce::sendNotificationSync);
@@ -1402,7 +1457,7 @@ int main (int argc, char** argv)
         directory.createDirectory();
         if (argc > 2 && juce::String(argv[1]) == "--editor") editorTests(juce::File(argv[2]));
         else if (argc > 2 && juce::String(argv[1]) == "--shimmer") shimmerTests(directory);
-        else { analyserTests(directory); inputProtectionTests(directory); relativeDecayTests(directory); feedbackRoutingTests(directory); lan::ReverbEngineTestAccess::multiPhaseTests(directory); tapTests(); tempoSyncTests(directory); processorTests(); scatterTests(directory); measurements(directory); lan::ReverbEngineTestAccess::eqTests(directory); lan::ReverbEngineTestAccess::wetTameTests(); lan::ReverbEngineTestAccess::wetRoutingTests(); shimmerTests(directory); lan::ReverbEngineTestAccess::feedbackLimiterTests(directory); sustainedFeedbackTests(directory); }
+        else { analyserTests(directory); inputProtectionTests(directory); relativeDecayTests(directory); feedbackRoutingTests(directory); lan::ReverbEngineTestAccess::multiPhaseTests(directory); tapTests(); tempoSyncTests(directory); processorTests(); plateTests(directory); scatterTests(directory); measurements(directory); lan::ReverbEngineTestAccess::eqTests(directory); lan::ReverbEngineTestAccess::wetTameTests(); lan::ReverbEngineTestAccess::wetRoutingTests(); shimmerTests(directory); lan::ReverbEngineTestAccess::feedbackLimiterTests(directory); sustainedFeedbackTests(directory); }
         std::cout << checks << " Lan Reverb checks passed\n"; return 0;
     }
     catch (const std::exception& error) { std::cerr << "FAIL: " << error.what() << '\n'; return 1; }

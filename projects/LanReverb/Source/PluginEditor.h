@@ -27,13 +27,13 @@ private:
     suitePresets::Strip comparison { 436, 244 }; // Xuan’s 25:14 split with a 12 px gap.
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     StageBypassButton bypass;
-    juce::TextButton automatic { "AUTO" }, sync { "SYNC" };
+    juce::TextButton automatic { "AUTO" }, sync { "SYNC" }, plate { "PLATE" };
     bool timeSynced = false;
     std::array<juce::Slider,13> sliders;
     std::array<juce::Label,13> labels;
     using State = juce::AudioProcessorValueTreeState;
     std::array<std::unique_ptr<State::SliderAttachment>,13> attachments;
-    std::unique_ptr<State::ButtonAttachment> autoAttachment, bypassAttachment, syncAttachment;
+    std::unique_ptr<State::ButtonAttachment> plateAttachment, autoAttachment, bypassAttachment, syncAttachment;
     std::array<SpectrumShelfHandle,4> shelfHandles {
         SpectrumShelfHandle(false),SpectrumShelfHandle(true),
         SpectrumShelfHandle(false,true),SpectrumShelfHandle(true,true)};

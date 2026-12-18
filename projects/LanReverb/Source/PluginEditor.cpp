@@ -32,6 +32,12 @@ LanReverbEditor::LanReverbEditor (LanReverbProcessor& p) : AudioProcessorEditor(
     comparison.attach (p.parameters, [this] { repaint(); });
     addAndMakeVisible (comparison);
     addAndMakeVisible(titleHint); addAndMakeVisible(bypass); addAndMakeVisible(automatic); addAndMakeVisible(sync);
+    addAndMakeVisible(plate);
+    plate.setClickingTogglesState(true);
+    plate.setColour(juce::TextButton::buttonColourId,inset);
+    plate.setColour(juce::TextButton::buttonOnColourId,amber.darker(.6f));
+    plate.setTooltip("Engages dense, dispersive plate reflections as Scatter rises above zero.");
+    plateAttachment = std::make_unique<State::ButtonAttachment>(p.parameters,"plate",plate);
     sync.setClickingTogglesState(true);
     sync.setColour(juce::TextButton::buttonColourId,inset); sync.setColour(juce::TextButton::buttonOnColourId,amber.darker(.6f));
     sync.setTooltip("Synchronizes Time to the DAW tempo using straight, dotted or triplet note lengths.");
@@ -125,7 +131,7 @@ void LanReverbEditor::updateShelves()
 }
 void LanReverbEditor::resized()
 {
-    titleHint.layoutHeading (JucePlugin_Name, 24, 420); automatic.setBounds(526,10,78,26); bypass.setBounds(620,10,96,26);
+    titleHint.layoutHeading (JucePlugin_Name, 24, 390); plate.setBounds(432,10,78,26); automatic.setBounds(526,10,78,26); bypass.setBounds(620,10,96,26);
     for (size_t i = 0; i < sliders.size(); ++i)
     {
         const auto top = i < 7;
@@ -138,7 +144,7 @@ void LanReverbEditor::resized()
     const auto transform = editorScaling::transform(*this,designWidth,designHeight);
     comparison.setBounds (24, 54, designWidth - 48, suitePresets::Strip::barHeight);
     comparison.setTransform (transform);
-    titleHint.setTransform(transform); automatic.setTransform(transform); bypass.setTransform(transform); sync.setTransform(transform);
+    titleHint.setTransform(transform); automatic.setTransform(transform); bypass.setTransform(transform); sync.setTransform(transform); plate.setTransform(transform);
     for (auto& slider : sliders) slider.setTransform(transform);
     for (auto& label : labels) label.setTransform(transform);
     for (auto& handle : shelfHandles) handle.setTransform(transform);

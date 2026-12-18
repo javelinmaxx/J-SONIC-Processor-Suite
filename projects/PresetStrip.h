@@ -47,12 +47,13 @@ public:
             auto* parameter = state.getParameter (id);
             if (parameter == nullptr || id == "bypass") continue;
             const auto item = incoming.getChildWithProperty ("id", id);
-            // Supply the original defaults for controls added after older ANG presets were saved.
-            if (! item.isValid() && type == "ANGState"
+            // Supply the original defaults for controls added after older presets were saved.
+            if (! item.isValid() && ((type == "LanReverbState" && id == "plate")
+                || (type == "ANGState"
                 && (id.startsWith ("noteRule") || id == "curve" || id == "formantShift"
                     || id == "lowFade" || id == "highFade" || id == "inertia" || id == "pitchShift" || id == "gender"
                     || id == "warp" || id == "bandwidth" || id == "glottal" || id == "registerFollow"
-                    || id == "breath" || id == "levelMatch"))
+                    || id == "breath" || id == "levelMatch"))))
             {
                 child.setProperty ("value", parameter->convertFrom0to1 (parameter->getDefaultValue()), nullptr);
                 continue;
