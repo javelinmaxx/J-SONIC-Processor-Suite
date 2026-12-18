@@ -117,3 +117,37 @@ Median absolute distance to the nearest semitone in cents, using the same measur
 The 1 ms pass produced tighter quantization on every clip. Vocal fry and forte have especially low common coverage. Results only describe measurable portions and cannot establish correct note choice or naturalness. The 60 ms analysis window cannot resolve 1 ms settling times.
 
 Run `ANGTests --vocals *.raw` and `ANGTests --vocals-fast *.raw` on the original ten clips, then `python3 plot_vocals.py *.raw` with NumPy, SciPy and Matplotlib.
+
+## Inertia sweep at 35 ms Retune
+
+[All ten pitch graphs](VocalInertia.pdf) · [Belt](v0-inertia.png) · [Straight](v1250-inertia.png) · [Vibrato](v700-inertia.png) · [Controller step graph](Inertia.png)
+
+The controller test applies a +100-cent step with zero Curve at 48 kHz, sampled once per 256-sample hop. Settling is the first hop after which the controller stays within ±2 cents for the remainder of the 150-hop test. These times exclude tracking, resynthesis and host latency.
+
+| Inertia | Peak overshoot | Settling time |
+|---:|---:|---:|
+| 0% | 30.5 ct | 192 ms |
+| 25% | 9.4 ct | 101 ms |
+| 50% | 0 ct | 107 ms |
+| 75% | 0 ct | 213 ms |
+| 100% | 0 ct | 373 ms |
+
+The vocal sweep renders each of the ten VocalSet clips five times with default chromatic tuning and adaptive timing enabled. Only Inertia changes. Values below are median distances to the nearest semitone in cents, measured from latency-aligned audio. Each row uses the intersection of valid pitch frames across dry and all five outputs. This stricter frame selection can change scores relative to the Retune comparison. The shaded detail shows the first 1.5-second interval with maximal common coverage.
+
+| Clip | Common frames | Dry | 0% | 25% | 50% | 75% | 100% |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 · Belt | 78% | 23.5 | 12.4 | 12.6 | 14.7 | 16.5 | 17.5 |
+| 65 · Vocal Fry | 20% | 28.0 | 17.7 | 18.6 | 19.0 | 21.9 | 23.5 |
+| 160 · Slow Piano | 89% | 25.4 | 23.0 | 24.4 | 24.6 | 24.9 | 25.7 |
+| 410 · Slow Forte | 88% | 26.3 | 21.3 | 20.1 | 21.0 | 22.5 | 23.8 |
+| 560 · Breathy | 81% | 23.2 | 4.7 | 4.4 | 5.2 | 6.8 | 8.2 |
+| 700 · Vibrato | 83% | 24.8 | 24.5 | 24.1 | 22.4 | 23.2 | 23.7 |
+| 1020 · Fast Forte | 75% | 23.4 | 18.2 | 17.3 | 17.1 | 18.2 | 20.0 |
+| 1250 · Straight | 89% | 31.0 | 4.7 | 4.9 | 6.3 | 8.1 | 10.3 |
+| 1400 · Fast Piano | 80% | 23.7 | 18.3 | 17.6 | 18.0 | 19.6 | 19.9 |
+| 1700 · Forte | 33% | 21.8 | 12.6 | 11.6 | 13.6 | 15.9 | 18.1 |
+| Median across clips | | 24.2 | 18.0 | 17.4 | 17.6 | 18.9 | 20.0 |
+
+At 25% the median across clips was just 0.2 cents lower than at 50%, while 50% avoided overshoot on the step. This small difference cannot establish an audible preference. Coverage was particularly low for vocal fry and forte. The distance metric cannot distinguish intentional vibrato from tuning errors or detect incorrect note choices.
+
+To reproduce, run `ANGTests --vocals-inertia *.raw` followed by `python3 plot_inertia.py *.raw` using the same input files and Python dependencies as the Retune comparison.
