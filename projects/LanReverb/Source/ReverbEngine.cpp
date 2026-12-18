@@ -630,6 +630,8 @@ void ReverbEngine::prepare (double rate, bool worker)
     { predelay[ch].assign(size_t(std::ceil(sampleRate*.25))+4,0); predelayTap[ch].prepare(sampleRate,float(sampleRate*.02)); }
     predelayPosition = 0;
     for (auto* control : {&mix,&outputGain,&width,&diffusion,&phaseMix,&bypass,&scatterMix}) control->reset(sampleRate,.02);
+    grains = {}; grainSeed = 0x31ace5u; untilGrain = 0;
+    grainMix.reset(sampleRate,.03);
     bloomMix.reset(sampleRate,transitionSeconds);
     bloomDrain = 0;
     for (auto& stage : bloomStages)
@@ -675,6 +677,7 @@ void ReverbEngine::update (const Settings& s)
     // Width is a mid/side rotation whose normalization keeps maximum singular
     // gain <=1; 200% cannot make the internal feedback loop hotter.
     set(width,std::clamp(s.width,0.f,2.f)); set(diffusion,std::clamp(s.diffusion,0.f,1.f)); set(phaseMix,std::clamp(s.phase,0.f,1.f));
+    set(grainMix,std::clamp(s.grain,0.f,1.f));
     set(plateMix,s.plate ? 1.f : 0.f);
     set(bloomMix,s.bloom ? 1.f : 0.f);
     updateBloom(s.timeMs);
@@ -757,6 +760,73 @@ void ReverbEngine::update (const Settings& s)
     }
     first = false;
 }
+// Share one window clock across all eight lines. Each grain holds its
+// own read positions so automation never jumps a live read head.
+void ReverbEngine::granulate(std::array<float,8>& taps,float amount)
+{
+    if (--untilGrain <= 0)
+    {
+        const auto random = [this]
+        {
+            grainSeed ^= grainSeed << 13;
+            grainSeed ^= grainSeed >> 17;
+            grainSeed ^= grainSeed << 5;
+            return float(grainSeed >> 8)*(1.f/16777216.f);
+        };
+        const auto curve = [amount](std::array<float,5> values)
+        {
+            const auto i = std::min(size_t(amount*4),size_t(3));
+            return values[i]+(amount*4-float(i))*(values[i+1]-values[i]);
+        };
+        const float rate = float(sampleRate);
+        const float length = rate*.001f*curve({140,120,80,45,20});
+        const float spread = rate*.001f*curve({0,10,40,100,200});
+        const float stereo = curve({0,.15f,.35f,.65f,1});
+        const float cents = curve({0,2,5,12,25});
+        untilGrain = std::max(1,juce::roundToInt(length/curve({4,4,6,8,12})));
+        for (auto& grain : grains)
+        {
+            if (grain.phase < 1) continue;
+            grain.phase = 0;
+            grain.step = 1/length;
+            grain.drift = length*(1-std::exp2((2*random()-1)*cents/1200));
+            const float common = random();
+            for (size_t i=0; i<lines.size(); ++i)
+            {
+                const auto& tap = lines[i].tap;
+                const float base = random() < smooth(tap.fadeProgress()) ? tap.nextPosition() : tap.current();
+                grain.delay[i] = base+spread*((1-stereo)*common+stereo*random());
+            }
+            break;
+        }
+    }
+    std::array<float,8> sum {};
+    float power = 0, weight = 0, inputEnergy = 0;
+    for (auto& grain : grains)
+    {
+        if (grain.phase >= 1) continue;
+        const float w = .5f-.5f*std::cos(float(2*pi)*grain.phase);
+        power += w*w;
+        weight += w;
+        for (size_t i=0; i<lines.size(); ++i)
+        {
+            const auto value = interpolate(lines[i].delay,lines[i].position,grain.delay[i]+grain.phase*grain.drift);
+            sum[i] += w*value;
+            inputEnergy += w*value*value;
+        }
+        grain.phase += grain.step;
+    }
+    // Ease into an incomplete bank, then normalize overlapping Hann windows.
+    const float mixAmount = amount*std::min(1.f,power);
+    // Cap constructive overlap for correlated material (especially bass).
+    float outputEnergy = 0;
+    for (const auto x : sum) outputEnergy += x*x;
+    const float coherent = outputEnergy*weight/std::max(1.e-20f,inputEnergy);
+    const float scale = mixAmount/std::sqrt(std::max({1.f,power,coherent}));
+    for (size_t i=0; i<lines.size(); ++i)
+        taps[i] = (1-mixAmount)*taps[i]+scale*sum[i];
+}
+
 void ReverbEngine::updateBloom(float timeMs)
 {
     // Ten binary splits create up to 1024 arrival paths. Their mean
@@ -818,7 +888,7 @@ void ReverbEngine::process (juce::AudioBuffer<float>& buffer, const Settings& se
                       {&safeSettings.predelayMs,defaults.predelayMs}, {&safeSettings.diffusion,defaults.diffusion}, {&safeSettings.width,defaults.width},
                       {&safeSettings.tap,defaults.tap}, {&safeSettings.phase,defaults.phase}, {&safeSettings.tame,defaults.tame},
                       {&safeSettings.wetTame,defaults.wetTame},
-                      {&safeSettings.mix,defaults.mix}, {&safeSettings.outputDb,defaults.outputDb}, {&safeSettings.scatter,defaults.scatter},
+                      {&safeSettings.grain,0.f}, {&safeSettings.mix,defaults.mix}, {&safeSettings.outputDb,defaults.outputDb}, {&safeSettings.scatter,defaults.scatter},
                       {&safeSettings.lowShelfHz,defaults.lowShelfHz}, {&safeSettings.lowShelfDb,defaults.lowShelfDb},
                       {&safeSettings.highShelfHz,defaults.highShelfHz}, {&safeSettings.highShelfDb,defaults.highShelfDb}, {&safeSettings.shimmer,defaults.shimmer},
                       {&safeSettings.wetLowShelfHz,defaults.wetLowShelfHz}, {&safeSettings.wetLowShelfDb,defaults.wetLowShelfDb},
@@ -869,12 +939,17 @@ void ReverbEngine::process (juce::AudioBuffer<float>& buffer, const Settings& se
         }
         const auto phaseAmount = phaseMix.getNextValue();
         const auto transition = smooth(bankFade);
+        for (size_t i=0; i<lines.size(); ++i)
+            raw[i] = lines[i].tap.read(lines[i].delay,lines[i].position);
+        const bool endingGrains = grainMix.isSmoothing();
+        const float grainAmount = grainMix.getNextValue();
+        if (grainAmount > 0) granulate(raw,grainAmount);
+        else if (endingGrains) { grains = {}; untilGrain = 0; }
         for (size_t line = 0; line < 8; ++line)
         {
             auto& memory = lines[line];
             const auto wetSample = memory.wetTap.read(memory.delay,memory.position);
-            const auto x = memory.tap.read(memory.delay,memory.position);
-            raw[line] = x;
+            const auto x = raw[line];
             auto value = banks[size_t(activeBank)].process(x,line);
             if (bankFade < 1 || warm > 0)
             {

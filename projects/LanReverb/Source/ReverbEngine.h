@@ -16,6 +16,7 @@ struct Settings
     float tap = 0, phase = .6f, tame = .75f, wetTame = 0, mix = .8f, outputDb = 0, scatter = 1;
     float lowShelfHz = 200, lowShelfDb = 0, highShelfHz = 8000, highShelfDb = 0, shimmer = 0;
     float wetLowShelfHz = 120, wetLowShelfDb = 0, wetHighShelfHz = 12000, wetHighShelfDb = 0;
+    float grain = 0;
     bool automatic = true, bypass = false, plate = false, bloom = false;
 };
 inline constexpr std::array<float,8> tapRatios { .46375f,.54625f,.66625f,.77125f,.89875f,1.04875f,1.21625f,1.42375f };
@@ -222,6 +223,16 @@ private:
     Analysis latest;
     Shimmer shimmer;
     Plate plate;
+    struct Grain
+    {
+        std::array<float,8> delay {};
+        float drift = 0, step = 0, phase = 1;
+    };
+    std::array<Grain,12> grains;
+    juce::SmoothedValue<float> grainMix;
+    uint32_t grainSeed = 0;
+    int untilGrain = 0;
+    void granulate(std::array<float,8>&, float amount);
     // Feed-forward stereo lattice on the wet pickups, outside the feedback loop.
     struct BloomStage
     {

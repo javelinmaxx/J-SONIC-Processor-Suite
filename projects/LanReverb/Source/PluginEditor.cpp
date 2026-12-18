@@ -7,10 +7,10 @@
 using namespace stageStyle;
 namespace
 {
-constexpr std::array<const char*,13> ids {"time","decay","predelay","scatter","diffusion","width","tap","phase","tame","shimmer","wetTame","mix","output"};
-constexpr std::array<const char*,13> names {"TIME","DECAY","PRE-DELAY","SCATTER","DIFFUSION","WIDTH","TAP SHIFT","PHASE","TAME","SHIMMER","WET TAME","DRY / WET","OUTPUT"};
-constexpr std::array<const char*,13> units {" ms"," s"," ms"," %"," %"," %"," %"," %"," %"," %"," %"," %"," dB"};
-constexpr std::array<const char*,13> hints {
+constexpr std::array<const char*,14> ids {"time","decay","predelay","scatter","diffusion","width","tap","phase","tame","shimmer","wetTame","mix","output","grain"};
+constexpr std::array<const char*,14> names {"TIME","DECAY","PRE-DELAY","SCATTER","DIFFUSION","WIDTH","TAP SHIFT","PHASE","TAME","SHIMMER","WET TAME","DRY / WET","OUTPUT","GRAIN"};
+constexpr std::array<const char*,14> units {" ms"," s"," ms"," %"," %"," %"," %"," %"," %"," %"," %"," %"," dB"," %"};
+constexpr std::array<const char*,14> hints {
     "Sets the repeat time or room size in milliseconds, or selects a musical note length when Sync is on.",
     "Sets the nominal feedback decay time, with positive shelf gain capped to the available loop headroom.",
     "Delays the signal entering the reverb while leaving the dry signal immediate.",
@@ -23,7 +23,8 @@ constexpr std::array<const char*,13> hints {
     "Adds a softly faded octave-up layer to the feedback-loop injection using a twice-oversampled grain shifter; Saves CPU when Off.",
     "Cuts wet-output peaks above a pink-noise target shaped by the wet EQ, by up to three decibels per band.",
     "Blends the immediate dry signal with the reverb and reaches a fully wet output at one hundred percent.",
-    "Adjusts the final output level after the dry and wet signals are mixed." };
+    "Adjusts the final output level after the dry and wet signals are mixed.",
+    "Granulates feedback into overlapping fragments for evolving textures and saves CPU when Off." };
 }
 void LanReverbEditor::StyleSwitch::paint(juce::Graphics& g)
 {
@@ -108,8 +109,9 @@ LanReverbEditor::LanReverbEditor (LanReverbProcessor& p) : AudioProcessorEditor(
             updateShelves(); repaint();
         };
     }
-    sliders[9].textFromValueFunction = [] (double value) { return value < .05 ? juce::String("OFF") : juce::String(value,1)+" %"; };
+    sliders[13].textFromValueFunction = sliders[9].textFromValueFunction = [] (double value) { return value < .05 ? juce::String("OFF") : juce::String(value,1)+" %"; };
     sliders[9].setTextValueSuffix("");
+    sliders[13].setTextValueSuffix("");
     labels[0].setVisible(false);
     addAndMakeVisible(tapTitle);
     tapTitle.setTooltip("Click to expand or collapse Tap Distribution.");
@@ -178,13 +180,16 @@ void LanReverbEditor::updateShelves()
 }
 void LanReverbEditor::resized()
 {
-    titleHint.layoutHeading (JucePlugin_Name, 24, 390); style.setBounds(32,313,92,94); automatic.setBounds(526,10,78,26); bypass.setBounds(620,10,96,26);
+    titleHint.layoutHeading (JucePlugin_Name, 24, 390); style.setBounds(26,313,84,94); automatic.setBounds(526,10,78,26); bypass.setBounds(620,10,96,26);
     for (size_t i = 0; i < sliders.size(); ++i)
     {
-        const int slot = int(i)+1;
-        const int column = slot%7;
-        const int x = column < 4 ? 32+column*93 : 432+(column-4)*93;
-        const int y = slot < 7 ? 313 : 445, controlWidth = 92;
+        // Preserve parameter order while placing Grain after Width.
+        const int slot = i == 13 ? 7 : int(i)+(i < 6 ? 1 : 2);
+        const int column = slot%4;
+        const int panelX = (slot/4)%2 ? 376 : 24;
+        const int controlWidth = slot >= 12 ? 110 : 84;
+        const int x = panelX+(slot >= 12 ? 5 : 2)+column*controlWidth;
+        const int y = slot < 8 ? 313 : 445;
         labels[i].setBounds(x,y,controlWidth,16); sliders[i].setBounds(x,y+20,controlWidth,76);
     }
     updateShelves();
@@ -235,8 +240,8 @@ void LanReverbEditor::paint (juce::Graphics& g)
     const char* headings[] {"TIMING","SPACE","FEEDBACK","OUTPUT"};
     for (int i=0; i<4; ++i)
     {
-        const int x = i%2 ? 424 : 24, y = i<2 ? 292 : 424;
-        drawPanel(g,{float(x),float(y),i%2 ? 292.f : 388.f,120},magentaPanel);
+        const int x = i%2 ? 376 : 24, y = i<2 ? 292 : 424;
+        drawPanel(g,{float(x),float(y),340.f,120},magentaPanel);
         g.setColour(foreground); g.setFont(juce::FontOptions(10.f).withStyle("bold"));
         g.drawText(headings[i],x+12,y+4,180,14,juce::Justification::centredLeft);
     }

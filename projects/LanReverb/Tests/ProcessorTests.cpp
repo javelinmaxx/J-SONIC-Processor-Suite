@@ -10,6 +10,7 @@ namespace lan
 {
 struct ReverbEngineTestAccess
 {
+    static uint32_t grainSeed(const ReverbEngine& e) { return e.grainSeed; }
     static void forceCorrection (ReverbEngine& engine)
     {
         engine.latest = {}; engine.latest.count = maxBands; engine.latest.frequency = 1100; engine.latest.strength = 1; engine.latest.revision = 2;
@@ -843,7 +844,7 @@ void tempoSyncTests (const juce::File& directory)
 }
 void processorTests()
 {
-    stateTests<LanReverbProcessor>(26);
+    stateTests<LanReverbProcessor>(27);
     LanReverbProcessor p; set(p,"mix",0); set(p,"automatic",0); p.prepareToPlay(48000,128);
     check(std::isfinite(p.getTailLengthSeconds()) && p.getTailLengthSeconds() > 0,
           "AU host tail property is finite at startup");
@@ -898,6 +899,50 @@ std::vector<double> spectrum (const Audio& audio)
         }
     for (auto& p : power) p /= frames;
     return power;
+}
+void grainTests()
+{
+    constexpr double rate = 48000;
+    for (int mode=0; mode<3; ++mode)
+    {
+        lan::Settings s;
+        s.plate = mode==2; s.bloom = mode==1;
+        s.automatic = false; s.predelayMs = 0; s.mix = 1; s.decaySeconds = 2.5f;
+        const auto off = render(s,1,rate,0);
+        s.grain = 1;
+        const auto on = render(s,1,rate,0);
+        const auto repeated = render(s,1,rate,0,257);
+        check(on.left==repeated.left && on.right==repeated.right,"Deterministic grains across block sizes");
+        check(on.left!=off.left && on.right!=off.right,"Grain affects every reverb style");
+        check(energy(on,.2,.6,rate)>1.e-12,"Grain retains the wet tail");
+        const auto first = std::find_if(off.left.begin(),off.left.end(),[](float x){return std::abs(x)>1.e-8f;});
+        check(first!=off.left.end() && std::equal(off.left.begin(),first+1,on.left.begin()),"Grain preserves initial pickup");
+    }
+    lan::ReverbEngine engine;
+    engine.prepare(rate,false);
+    lan::Settings s;
+    s.automatic = false; s.mix = 1;
+    juce::AudioBuffer<float> block(2,256);
+    for (float amount : {0.f,.25f,.5f,.75f,1.f,0.f})
+    {
+        s.grain = amount;
+        const auto start = juce::Time::getMillisecondCounterHiRes();
+        for (int n=0; n<200; ++n)
+        {
+            block.clear();
+            if (n%20==0) block.setSample(0,0,.5f);
+            engine.process(block,s);
+            check(block.getMagnitude(0,256)<2,"Grain automation stays bounded");
+        }
+        std::cout << "Grain " << amount*100 << "%: "
+                  << juce::Time::getMillisecondCounterHiRes()-start << " ms for 51200 samples" << std::endl;
+        if (amount<=0)
+        {
+            const auto seed = lan::ReverbEngineTestAccess::grainSeed(engine);
+            engine.process(block,s);
+            check(seed == lan::ReverbEngineTestAccess::grainSeed(engine),"Off suspends grain spawning");
+        }
+    }
 }
 void plateTests(const juce::File& directory)
 {
@@ -1337,7 +1382,7 @@ void editorTests (const juce::File& destination)
     check(editor->getWidth() == 740 && editor->getHeight() == 828,"editor includes the three-second tap display");
     juce::Slider* style = nullptr;
     int sliders = 0;
-    constexpr std::array<const char*,13> ids {"time","decay","predelay","scatter","diffusion","width","tap","phase","tame","shimmer","wetTame","mix","output"};
+    constexpr std::array<const char*,14> ids {"time","decay","predelay","scatter","diffusion","width","tap","phase","tame","shimmer","wetTame","mix","output","grain"};
     for (auto* child : editor->getChildren())
     {
         if (auto* slider = dynamic_cast<juce::Slider*>(child))
@@ -1355,14 +1400,14 @@ void editorTests (const juce::File& destination)
         if (auto* hint = dynamic_cast<editorTooltips::TitleHint*>(child))
             check(hint->getTooltip().contains("J-Sonic Team") && hint->getTooltip().contains(JucePlugin_VersionString),"title hover shows release information");
     }
-    check(sliders == 13,"all thirteen controls are present");
+    check(sliders == 14,"all fourteen controls are present");
     juce::Slider* timeControl = nullptr; juce::Button* syncControl = nullptr;
     for (auto* child : editor->getChildren())
     {
         if (auto* slider = dynamic_cast<juce::Slider*>(child)) if (slider->getName() == "TIME") timeControl = slider;
         if (auto* button = dynamic_cast<juce::Button*>(child)) if (button->getButtonText() == "TIME") syncControl = button;
     }
-    check(timeControl != nullptr && syncControl != nullptr && editor->getComponentAt(171,321)==syncControl,
+    check(timeControl != nullptr && syncControl != nullptr && editor->getComponentAt(152,321)==syncControl,
           "Time caption toggles sync");
     auto* tapTitle = dynamic_cast<juce::Button*>(editor->getComponentAt(80,574));
     check(tapTitle && tapTitle->getName()=="Tap Distribution","Tap distribution heading is clickable");
@@ -1497,7 +1542,7 @@ int main (int argc, char** argv)
         directory.createDirectory();
         if (argc > 2 && juce::String(argv[1]) == "--editor") editorTests(juce::File(argv[2]));
         else if (argc > 2 && juce::String(argv[1]) == "--shimmer") shimmerTests(directory);
-        else { analyserTests(directory); inputProtectionTests(directory); relativeDecayTests(directory); feedbackRoutingTests(directory); lan::ReverbEngineTestAccess::multiPhaseTests(directory); tapTests(); tempoSyncTests(directory); processorTests(); plateTests(directory); scatterTests(directory); measurements(directory); lan::ReverbEngineTestAccess::eqTests(directory); lan::ReverbEngineTestAccess::wetTameTests(); lan::ReverbEngineTestAccess::wetRoutingTests(); shimmerTests(directory); lan::ReverbEngineTestAccess::feedbackLimiterTests(directory); sustainedFeedbackTests(directory); }
+        else { analyserTests(directory); inputProtectionTests(directory); relativeDecayTests(directory); feedbackRoutingTests(directory); lan::ReverbEngineTestAccess::multiPhaseTests(directory); tapTests(); tempoSyncTests(directory); processorTests(); grainTests(); plateTests(directory); scatterTests(directory); measurements(directory); lan::ReverbEngineTestAccess::eqTests(directory); lan::ReverbEngineTestAccess::wetTameTests(); lan::ReverbEngineTestAccess::wetRoutingTests(); shimmerTests(directory); lan::ReverbEngineTestAccess::feedbackLimiterTests(directory); sustainedFeedbackTests(directory); }
         std::cout << checks << " Lan Reverb checks passed\n"; return 0;
     }
     catch (const std::exception& error) { std::cerr << "FAIL: " << error.what() << '\n'; return 1; }

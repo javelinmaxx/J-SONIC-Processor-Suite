@@ -51,6 +51,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout LanReverbProcessor::createPa
     add("wetHighShelfDb","Wet high shelf gain",-12,lan::wetShelfMaxBoostDb,.1f,0,"dB");
     add("wetTame","Wet tame",0,100,.1f,0,"%");
     result.add(std::make_unique<StyleParameter>());
+    add("grain","Grain",0,100,.1f,0,"%");
     return result;
 }
 LanReverbProcessor::LanReverbProcessor()
@@ -69,6 +70,7 @@ lan::Settings LanReverbProcessor::settings() const
     s.wetLowShelfHz = get("wetLowShelfHz"); s.wetLowShelfDb = std::clamp(get("wetLowShelfDb"),-12.f,lan::wetShelfMaxBoostDb);
     s.wetHighShelfHz = get("wetHighShelfHz"); s.wetHighShelfDb = std::clamp(get("wetHighShelfDb"),-12.f,lan::wetShelfMaxBoostDb);
     s.wetTame = get("wetTame")*.01f;
+    s.grain = get("grain")*.01f;
     const float style = get("plate");
     s.plate = style >= .75f;
     s.bloom = style >= .25f && style < .75f;

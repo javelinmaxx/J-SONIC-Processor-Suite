@@ -48,7 +48,7 @@ public:
             if (parameter == nullptr || id == "bypass") continue;
             const auto item = incoming.getChildWithProperty ("id", id);
             // Supply the original defaults for controls added after older presets were saved.
-            if (! item.isValid() && ((type == "LanReverbState" && id == "plate")
+            if (! item.isValid() && ((type == "LanReverbState" && (id == "plate" || id == "grain"))
                 || (type == "ANGState"
                 && (id.startsWith ("noteRule") || id == "curve" || id == "formantShift"
                     || id == "lowFade" || id == "highFade" || id == "inertia" || id == "pitchShift" || id == "gender"

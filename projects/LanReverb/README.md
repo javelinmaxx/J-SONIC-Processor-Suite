@@ -12,6 +12,28 @@ middle and Classic is down. Classic remains the default. The original Plate
 parameter ID and its two endpoint values are preserved for existing sessions.
 Automation ramps between those endpoints now pass through Bloom.
 
+## Grain
+
+Turn **Grain** beside Width to scatter later repeats while keeping the first
+wet pickup intact. It works in Classic, Bloom and Plate, including with
+Scatter at zero. Try 25% for subtle movement or 75% for a fragmented tail.
+Width still controls the final stereo spread. Shimmer can feed pitched
+material into the same network.
+
+| Grain | Duration | Maximum extra delay | Pitch variation | Target overlap |
+|---|---:|---:|---:|---:|
+| 25% | 120 ms | 10 ms | ±2 cents | 4 |
+| 50% | 80 ms | 40 ms | ±5 cents | 6 |
+| 75% | 45 ms | 100 ms | ±12 cents | 8 |
+| 100% | 20 ms | 200 ms | ±25 cents | 12 |
+
+Grains read existing delay buffers through overlapping Hann windows. As
+Grain rises, the eight paths move from mostly shared to independent random
+positions. The timing and pitch choices repeat from a fixed seed on prepare.
+The engine normalizes window power and limits coherent buildup before the
+feedback EQ. Grain can change the effective decay. Off fades out over 30 ms,
+then skips grain scheduling, windowing and delay reads until re-enabled.
+
 ## Bloom
 
 Try Time 90 ms, Decay 2.5 s, Scatter 100% and Width 125%. Each wet arrival
@@ -69,6 +91,7 @@ in the floating-point render before WAV export.
 | Pre-delay | 0–200 ms / 20 ms | Delay before the wet network; dry remains immediate |
 | Scatter | 0–100% / 100% | Morphs regular stereo delay into a dense stereo reverb |
 | Diffusion | 0–100% / 85% | Fine mixing density and independent per-tap feedback gain motion up to ±3 dB |
+| Grain | 0–100% / Off | Blends granular processing into the feedback path |
 | Width | 0–200% / 125% | Normalized wet mid/side balance; zero is mono |
 | Tap Shift | −100–100% / 0% | Offsets feedback read positions by different amounts per line |
 | Phase | 0–100% / 60% | All-pass phase dispersion and automatic phase/tap steering |
@@ -131,7 +154,7 @@ infinite with either feedback shelf boosted because diffusion can momentarily ra
 
 ## Delay to reverb with Scatter
 
-**Scatter 0%** aligns all delay lines to Time, disables inter-line mixing and
+With Grain off, **Scatter 0%** aligns all delay lines to Time, disables inter-line mixing and
 phase spreading, and reads them through input-aligned stereo pickups. This gives
 regular, independent left/right delay repeats rather than eight unrelated echoes.
 Pre-delay still offsets the first repeat; Tap Shift moves their common feedback
@@ -160,7 +183,7 @@ feedback, leaving the first wet pickup and dry path untouched.
 
 `delay-line wet taps → stereo pickups → Width → wet shelf EQ → wet tame → dry/wet mix → Output`
 
-`separate feedback taps → narrow feedback tamer EQ → capped shelves → phase dispersion → damping → orthogonal mixing → capped feedback gains → linked soft limiter → delay-line writes`
+`separate feedback taps → optional Grain → narrow feedback tamer EQ → capped shelves → phase dispersion → damping → orthogonal mixing → capped feedback gains → linked soft limiter → delay-line writes`
 
 The wet return is read **before** feedback EQ, phase processing and loop damping. Those
 stages process only the recirculated signal, which is added to the independent

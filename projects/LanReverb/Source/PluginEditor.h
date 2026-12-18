@@ -48,10 +48,10 @@ private:
         void paintButton(juce::Graphics&,bool,bool) override;
     } sync;
     bool timeSynced = false;
-    std::array<juce::Slider,13> sliders;
-    std::array<juce::Label,13> labels;
+    std::array<juce::Slider,14> sliders;
+    std::array<juce::Label,14> labels;
     using State = juce::AudioProcessorValueTreeState;
-    std::array<std::unique_ptr<State::SliderAttachment>,13> attachments;
+    std::array<std::unique_ptr<State::SliderAttachment>,14> attachments;
     std::unique_ptr<State::SliderAttachment> styleAttachment;
     std::unique_ptr<State::ButtonAttachment> autoAttachment, bypassAttachment, syncAttachment;
     std::array<SpectrumShelfHandle,4> shelfHandles {
