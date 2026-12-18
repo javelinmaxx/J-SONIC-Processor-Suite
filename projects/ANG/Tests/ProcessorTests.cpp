@@ -104,6 +104,7 @@ void tuning (ANGProcessor& p)
 void verifyOnsetsAndWorkers()
 {
     for (float damping : {0.f,25.f,50.f,75.f,100.f})
+    for (float speed : {35.f,1.f})
     {
         ang::PitchController pid;
         float peak = 0;
@@ -111,13 +112,14 @@ void verifyOnsetsAndWorkers()
         int lastOutside = 0;
         for (int i = 1; i <= 150; ++i)
         {
-            peak = std::max (peak,pid.advance (1,hopMs/35,damping));
+            peak = std::max (peak,pid.advance (1,hopMs/speed,damping));
             if (std::abs (pid.position-1) > .02f) lastOutside = i;
         }
-        std::cout << damping << "% inertia, overshoot " << std::max (0.f,100*(peak-1))
+        std::cout << speed << " ms Retune, " << damping << "% inertia, overshoot " << std::max (0.f,100*(peak-1))
                   << " ct, settled " << float (lastOutside+1)*hopMs << " ms\n";
         require (std::abs (pid.position-1)<.001f,"Inertia must converge");
-        if (damping < 1) require (peak > 1.15f,"Underdamped overshoot");
+        if (speed > 1 && damping < 1) require (peak > 1.15f,"Underdamped overshoot");
+        if (speed < 2) require (lastOutside <= 2,"Fast correction must settle within three hops");
         if (damping > 99) require (peak < 1.001f,"Overdamped response");
     }
     ang::PitchAdvice steady, vibrato;
@@ -398,7 +400,7 @@ void renderVocal (const char* path, bool fast, int inertia = -1)
 {
     std::ifstream input (path,std::ios::binary);
     require (input.good(),"Cannot read vocal");
-    const std::string suffix = inertia >= 0 ? ".i"+std::to_string (inertia) : (fast ? ".fast" : ".tuned");
+    const std::string suffix = inertia >= 0 ? (fast ? ".fast.i" : ".i")+std::to_string (inertia) : (fast ? ".fast" : ".tuned");
     std::ofstream output (std::string (path)+suffix,std::ios::binary);
     ANGProcessor processor;
     processor.setNonRealtime (true);
@@ -486,10 +488,11 @@ int main (int argc, char** argv)
     try
     {
         if (argc > 1 && juce::String (argv[1]) == "--benchmark") { benchmark(); return 0; }
-        if (argc > 2 && juce::String (argv[1]) == "--vocals-inertia")
+        const bool fastSweep = argc > 2 && juce::String (argv[1]) == "--vocals-inertia-fast";
+        if (fastSweep || (argc > 2 && juce::String (argv[1]) == "--vocals-inertia"))
         {
             for (int i=2; i<argc; ++i)
-                for (int inertia : {0,25,50,75,100}) renderVocal (argv[i],false,inertia);
+                for (int inertia : {0,25,50,75,100}) renderVocal (argv[i],fastSweep,inertia);
             return 0;
         }
         const bool fastVocals = argc > 2 && juce::String (argv[1]) == "--vocals-fast";

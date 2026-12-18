@@ -151,3 +151,39 @@ The vocal sweep renders each of the ten VocalSet clips five times with default c
 At 25% the median across clips was just 0.2 cents lower than at 50%, while 50% avoided overshoot on the step. This small difference cannot establish an audible preference. Coverage was particularly low for vocal fry and forte. The distance metric cannot distinguish intentional vibrato from tuning errors or detect incorrect note choices.
 
 To reproduce, run `ANGTests --vocals-inertia *.raw` followed by `python3 plot_inertia.py *.raw` using the same input files and Python dependencies as the Retune comparison.
+
+## Inertia sweep at 1 ms Retune
+
+[All ten pitch graphs](VocalInertia-1ms.pdf) · [Belt](v0-inertia-1ms.png) · [Straight](v1250-inertia-1ms.png) · [Vibrato](v700-inertia-1ms.png) · [Matched comparison with 35 ms](Inertia-comparison.png)
+
+The same ten VocalSet clips were rendered 50 times in total. Only Retune changed from the previous sweep. At 1 ms, adaptive slowdown is disabled. All other settings including transient protection remained at their defaults.
+
+The +100-cent controller step uses the same 48 kHz host rate, zero Curve and ±2-cent settling band as the 35 ms test. These are values at analysis hops, excluding intermediate integration steps, tracking, resynthesis and host latency. A 1 ms setting is shorter than the 5.33 ms interval between updates.
+
+| Inertia | Peak overshoot at hop boundaries | Settling time |
+|---:|---:|---:|
+| 0% | 1.97 ct | 5.33 ms |
+| 25% | 0.05 ct | 5.33 ms |
+| 50% | 0 ct | 5.33 ms |
+| 75% | 0 ct | 10.67 ms |
+| 100% | 0 ct | 10.67 ms |
+
+The following table measures median distance to the nearest semitone in cents, restricted to frames with a valid pitch estimate for the dry input and all five 1 ms renders. The 60 ms analysis windows measure pitch accuracy over phrases and cannot resolve single-hop transitions.
+
+| Clip | Common frames | Dry | 0% | 25% | 50% | 75% | 100% |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 · Belt | 77% | 23.3 | 2.0 | 2.1 | 2.1 | 2.2 | 2.5 |
+| 65 · Vocal Fry | 22% | 25.0 | 5.8 | 5.9 | 5.9 | 5.9 | 6.5 |
+| 160 · Slow Piano | 89% | 25.4 | 22.0 | 22.1 | 22.1 | 21.9 | 21.9 |
+| 410 · Slow Forte | 88% | 26.3 | 12.7 | 12.8 | 12.8 | 12.7 | 12.7 |
+| 560 · Breathy | 81% | 23.2 | 0.9 | 0.9 | 0.9 | 0.9 | 0.9 |
+| 700 · Vibrato | 79% | 24.7 | 12.6 | 12.8 | 12.8 | 12.9 | 12.9 |
+| 1020 · Fast Forte | 70% | 22.8 | 4.3 | 4.3 | 4.3 | 4.4 | 5.0 |
+| 1250 · Straight | 89% | 31.0 | 0.9 | 0.9 | 0.9 | 0.9 | 1.0 |
+| 1400 · Fast Piano | 80% | 23.2 | 5.0 | 5.1 | 5.1 | 5.2 | 5.8 |
+| 1700 · Forte | 31% | 18.6 | 2.3 | 2.3 | 2.3 | 2.4 | 2.9 |
+| Median across clips | | 24.0 | 4.6 | 4.7 | 4.7 | 4.8 | 5.4 |
+
+For a direct comparison, the summary graph uses only frames shared across all eleven signals per clip. On those matched frames the median across clips ranged from 4.6 to 5.4 cents at 1 ms, versus 15.2 to 19.4 cents at 35 ms. Inertia had little effect on this pitch metric at 1 ms. Low coverage for vocal fry and forte limits interpretation. This metric does not establish audible quality.
+
+Run `ANGTests --vocals-inertia-fast *.raw` then `python3 plot_inertia.py --fast *.raw`. To generate the matched comparison, also render the 35 ms sweep and use `--paired` instead of `--fast`.

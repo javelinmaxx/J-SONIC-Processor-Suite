@@ -1,5 +1,5 @@
 """Compare ANGTests --vocals-inertia outputs on shared voiced frames."""
-import sys
+import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -12,14 +12,25 @@ SETTINGS = (0, 25, 50, 75, 100)
 COLOURS = ('#ce4528', '#b77a00', '#008879', '#176ac3', '#774bc3')
 
 
-def compare(path, pdf):
-    dry = np.fromfile(path, '<f4')
-    pitches = [contour(dry)]
+def sweep(path, count, fast):
+    pitches = []
+    prefix = '.fast' if fast else ''
     for setting in SETTINGS:
-        signal = np.fromfile(f'{path}.i{setting}', '<f4')[2109:2109+len(dry)]
-        assert len(signal) == len(dry) and np.isfinite(signal).all()
+        signal = np.fromfile(f'{path}{prefix}.i{setting}', '<f4')[2109:2109+count]
+        assert len(signal) == count and np.isfinite(signal).all()
         pitches.append(contour(signal))
-    cents = np.array(pitches)
+    return pitches
+
+
+def compare(path, pdf, fast, paired):
+    dry = np.fromfile(path, '<f4')
+    cents = np.array([contour(dry)] + sweep(path, len(dry), fast))
+    if paired is not None:
+        both = np.vstack([cents, sweep(path, len(dry), False)])
+        shared = np.isfinite(both).all(axis=0)
+        if not shared.any():
+            raise ValueError(f'No paired measurements for {path}')
+        paired.append(np.median(abs((both[:, shared]+50) % 100-50), axis=1))
     common = np.isfinite(cents).all(axis=0)
     if not common.any():
         raise ValueError(f'No shared measurements for {path}')
@@ -37,7 +48,7 @@ def compare(path, pdf):
                              gridspec_kw={'width_ratios': [2, 1]})
     fig.subplots_adjust(left=.115, right=.97, top=.86, bottom=.1, wspace=.15, hspace=.15)
     fig.text(.035, .944, f'ANG   /   Inertia   •   {style}', fontsize=20, weight='bold', color='#16263b')
-    fig.text(.035, .905, f'VocalSet {row[1:]}    •    Retune 35 ms    •    '
+    fig.text(.035, .905, f'VocalSet {row[1:]}    •    Retune {1 if fast else 35} ms    •    '
              f'Grey = dry ({scores[0]:.1f} ct)    •    Colour = processed    •    Shared coverage {common.mean():.0%}',
              color='#455a72', fontsize=12)
     axes[0, 0].set_title('Full recording   /   MIDI pitch', loc='left', fontsize=11)
@@ -64,13 +75,38 @@ def compare(path, pdf):
              'Gaps mark uncertain pitch or jumps over three semitones.', color='#455a72')
     pdf.savefig(fig)
     if row in ('v0', 'v700', 'v1250'):
-        fig.savefig(f'{row}-inertia.png', dpi=130)
+        suffix = '-1ms' if fast else ''
+        fig.savefig(f'{row}-inertia{suffix}.png', dpi=130)
     plt.close(fig)
     return scores
 
 
 if __name__ == '__main__':
-    files = sorted(map(Path, sys.argv[1:]), key=lambda p: int(p.stem.split('-')[0][1:]))
-    with PdfPages('VocalInertia.pdf') as pages:
-        results = [compare(p, pages) for p in files]
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--fast', action='store_true', help='Plot 1 ms renders')
+    parser.add_argument('--paired', action='store_true', help='Also compare both sweeps on identical frames')
+    parser.add_argument('files', type=Path, nargs='+')
+    args = parser.parse_args()
+    matched = []
+    files = sorted(args.files, key=lambda p: int(p.stem.split('-')[0][1:]))
+    with PdfPages('VocalInertia-1ms.pdf' if args.fast or args.paired else 'VocalInertia.pdf') as pages:
+        results = [compare(p, pages, args.fast or args.paired, matched if args.paired else None) for p in files]
     print('| Median across clips | | ' + ' | '.join(f'{s:.1f}' for s in np.median(results, axis=0)) + ' |')
+
+    if matched:
+        summary = np.median(matched, axis=0)
+        print('Matched dry, 1 ms and 35 ms:', summary)
+        fig, ax = plt.subplots(figsize=(9, 4.6))
+        for values, label, colour in [(summary[6:], '35 ms', '#176ac3'), (summary[1:6], '1 ms', '#b44216')]:
+            ax.plot(SETTINGS, values, 'o-', lw=2, color=colour, label=label)
+            for x, y in zip(SETTINGS, values):
+                ax.annotate(f'{y:.1f}', (x,y), xytext=(0, 9), textcoords='offset points', ha='center', color=colour)
+        ax.axhline(summary[0], color='#657587', ls='--', label=f'Dry ({summary[0]:.1f} ct)')
+        ax.set(xticks=SETTINGS, ylim=(0, max(summary)+3), xlabel='Inertia (%)',
+               ylabel='Distance to nearest semitone (cents)')
+        ax.set_title('ANG   /   Retune and Inertia across ten vocals', loc='left', weight='bold', pad=14)
+        ax.grid(axis='y', alpha=.25)
+        ax.spines[:].set_visible(False)
+        ax.legend(loc='center right', frameon=False)
+        fig.tight_layout()
+        fig.savefig('Inertia-comparison.png', dpi=150)
