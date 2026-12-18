@@ -5,6 +5,29 @@ feedback resonance control. Version **0.8.1**, by **J-Sonic Team**, **2026**.
 
 ![Native editor](Previews/lan-reverb.png)
 
+## Reverb style
+
+Click or drag the vertical switch in Timing. Plate is up, Bloom is in the
+middle and Classic is down. Classic remains the default. The original Plate
+parameter ID and its two endpoint values are preserved for existing sessions.
+Automation ramps between those endpoints now pass through Bloom.
+
+## Bloom
+
+Try Time 90 ms, Decay 2.5 s, Scatter 100% and Width 125%. Each wet arrival
+spreads into a swell, so a new note can build over an existing tail. The
+effect uses no pitch shift or envelope retriggering. Reduce Scatter to
+blend back toward regular delay. The dry path stays immediate.
+
+Bloom takes the Classic pickups through ten stages of stereo mixing and
+unequal delays. The resulting paths cluster around one Time interval after
+each pickup. A final stage delays the side signal by a further third of
+Time before Width and the wet EQ. The additional spread scales with Time
+up to 500 ms, including in Sync mode. Longer synced values still control
+the main network. Tap Distribution shows the main taps before this spread.
+
+[Listen to the Bloom impulse](Previews/bloom-impulse.wav)
+
 ## Plate
 
 Flip the switch at the left of **Timing** from Classic to Plate for a faster buildup and a dense, dispersive tail.
@@ -24,7 +47,7 @@ Plate uses a higher minimum mixing density and reduces random gain motion to
 ±0.45 dB at full Scatter and Diffusion. The nominal Decay includes the extra
 delay sections. Frequency-dependent damping can shorten the audible tail.
 
-Both modes share Pre-delay, Shimmer, Tap Shift, resonance analysis, feedback
+All three modes share Pre-delay, Shimmer, Tap Shift, resonance analysis, feedback
 protection, stereo pickups, Width, output EQ and Wet Tame. Plate is an
 algorithmic approximation of a vibrating plate.
 
@@ -40,7 +63,7 @@ in the floating-point render before WAV export.
 | Control | Range / default | Function |
 |---|---|---|
 | Time | 20–500 ms / 90 ms; note lengths with Sync | Repeat time at zero Scatter; reference room size at full Scatter |
-| Plate | Off | Switches between the original network and the dispersive plate sound |
+| Reverb style | Classic | Switches between Classic, Bloom and Plate |
 | Sync | Off | Switches Time between milliseconds and DAW-synchronized note lengths |
 | Decay | 0.3–40 s / 10 s | Nominal RT60, with further loss from damping, interpolation and automatic EQ |
 | Pre-delay | 0–200 ms / 20 ms | Delay before the wet network; dry remains immediate |

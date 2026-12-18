@@ -907,6 +907,10 @@ void plateTests(const juce::File& directory)
         s.mix = 1; s.automatic = false; s.predelayMs = 0; s.decaySeconds = 2.5f;
         s.scatter = 0;
         const auto delay = render(s,.4,rate,0);
+        s.bloom = true;
+        const auto bloomDelay = render(s,.4,rate,0);
+        check(delay.left == bloomDelay.left && delay.right == bloomDelay.right,"Bloom preserves pure delay");
+        s.bloom = false;
         s.plate = true;
         const auto same = render(s,.4,rate,0);
         check(delay.left == same.left && delay.right == same.right,"Plate preserves pure delay");
@@ -914,8 +918,18 @@ void plateTests(const juce::File& directory)
         const auto plate = render(s,2,rate,0);
         s.plate = false;
         const auto room = render(s,2,rate,0);
+        s.bloom = true;
+        const auto bloom = render(s,2,rate,0);
+        const double early = energy(bloom,0,.1,rate);
+        const double swell = energy(bloom,.14,.26,rate);
+        std::cout << "Bloom " << rate << " Hz early " << early << " swell " << swell
+                  << " side/mid " << ratio(bloom,.15,.5,rate) << std::endl;
+        check(early < energy(room,0,.1,rate)*.3 && swell > early*2,"Bloom softens the attack and swells");
+        check(ratio(bloom,.15,.5,rate)>.25 && energy(bloom,1.6,1.9,rate)<swell*.1,"Wide Bloom decays");
+
         if (juce::roundToInt(rate) == 48000)
         {
+            writeWav(directory.getChildFile("bloom-impulse.wav"),bloom,rate,96000);
             writeWav(directory.getChildFile("original-impulse.wav"),room,rate,96000);
             writeWav(directory.getChildFile("plate-impulse.wav"),plate,rate,96000);
         }
@@ -941,7 +955,8 @@ void plateTests(const juce::File& directory)
     {
         block.clear();
         if (!n) block.setSample(0,0,.5f);
-        s.plate = (n/120)%2 != 0;
+        s.plate = (n/120)%3 == 1;
+        s.bloom = (n/120)%3 == 2;
         engine.process(block,s);
         for (int i=0; i<128; ++i)
             for (int ch=0; ch<2; ++ch)
@@ -1320,12 +1335,14 @@ void editorTests (const juce::File& destination)
     if(juce::SystemStats::getEnvironmentVariable("J_SONIC_SOFTWARE_UI","")!="1") editor->addToDesktop(0);
     editor->setVisible(true);
     check(editor->getWidth() == 740 && editor->getHeight() == 828,"editor includes the three-second tap display");
+    juce::Slider* style = nullptr;
     int sliders = 0;
     constexpr std::array<const char*,13> ids {"time","decay","predelay","scatter","diffusion","width","tap","phase","tame","shimmer","wetTame","mix","output"};
     for (auto* child : editor->getChildren())
     {
         if (auto* slider = dynamic_cast<juce::Slider*>(child))
         {
+            if (slider->getName()=="Reverb style") { style = slider; continue; }
             ++sliders; slider->setValue(slider->getMaximum()*.7,juce::sendNotificationSync);
             check(slider->getTooltip().isNotEmpty(),"every knob has a hint");
             check(std::abs(p.parameters.getRawParameterValue(ids[size_t(sliders-1)])->load()-slider->getValue()) < .01,"knob edits reach their host parameter");
@@ -1360,11 +1377,17 @@ void editorTests (const juce::File& destination)
     tapTitle->onClick();
     const auto pump = [] { for (int i = 0; i < 4; ++i) { juce::Thread::sleep(20); juce::Timer::callPendingTimersSynchronously(); } };
     set(p,"plate",1); pump();
-    bool plateActive = false;
-    for (auto* child : editor->getChildren())
-        if (auto* button = dynamic_cast<juce::Button*>(child))
-            if (button->getButtonText() == "PLATE") plateActive = button->getToggleState();
-    check(plateActive,"Plate follows automation");
+    check(style && style->getValue()>.99 && p.settings().plate,"Plate endpoint follows automation");
+    for (int i=0; i<3; ++i)
+    {
+        const juce::Point<float> point {55.f,67.f-22.f*float(i)};
+        const auto now = juce::Time::getCurrentTime();
+        juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(),point,juce::ModifierKeys::leftButtonModifier,
+            1,0,0,0,0,style,style,now,point,now,1,false);
+        style->mouseDown(event); style->mouseUp(event);
+        check(std::abs(p.parameters.getRawParameterValue("plate")->load()-float(i)*.5f)<.001f,
+              "Each switch caption selects the matching position");
+    }
     const auto freeTime = p.parameters.getRawParameterValue("time")->load();
     syncControl->setToggleState(true,juce::sendNotificationSync); pump();
     timeControl->setValue(15,juce::sendNotificationSync);
@@ -1428,6 +1451,7 @@ void editorTests (const juce::File& destination)
     check(p.readAnalysis(monitorFrame) && monitorFrame.count==0
           && *std::max_element(monitorFrame.input.begin(),monitorFrame.input.end())>-70.f,
           "native spectrum continues updating with Auto off");
+    set(p,"plate",.5f); pump();
     set(p,"tap",70);
     juce::AudioBuffer<float> movingTaps(2,128); movingTaps.clear(); p.processBlock(movingTaps,midi);
     juce::Timer::callPendingTimersSynchronously();

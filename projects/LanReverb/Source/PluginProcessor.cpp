@@ -1,5 +1,20 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+namespace
+{
+// Keep both stored values and normalized automation for the old Plate switch.
+struct StyleParameter final : juce::AudioParameterFloat
+{
+    StyleParameter() : AudioParameterFloat(juce::ParameterID{"plate",1},"Reverb style",
+        juce::NormalisableRange<float>{0,1,.5f},0,
+        juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v,int)
+        { return juce::String(v < .25f ? "Classic" : v < .75f ? "Bloom" : "Plate"); })
+        .withValueFromStringFunction([](const juce::String& t)
+        { return t.equalsIgnoreCase("Plate") ? 1.f : t.equalsIgnoreCase("Bloom") ? .5f : t.getFloatValue(); })) {}
+    int getNumSteps() const override { return 3; }
+    bool isDiscrete() const override { return true; }
+};
+}
 juce::AudioProcessorValueTreeState::ParameterLayout LanReverbProcessor::createParameterLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout result;
@@ -35,7 +50,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout LanReverbProcessor::createPa
     add("wetHighShelfHz","Wet high shelf frequency",lan::shelfMinHz,lan::shelfMaxHz,0,12000,"Hz",.6f);
     add("wetHighShelfDb","Wet high shelf gain",-12,lan::wetShelfMaxBoostDb,.1f,0,"dB");
     add("wetTame","Wet tame",0,100,.1f,0,"%");
-    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"plate",1},"Plate",false));
+    result.add(std::make_unique<StyleParameter>());
     return result;
 }
 LanReverbProcessor::LanReverbProcessor()
@@ -54,7 +69,9 @@ lan::Settings LanReverbProcessor::settings() const
     s.wetLowShelfHz = get("wetLowShelfHz"); s.wetLowShelfDb = std::clamp(get("wetLowShelfDb"),-12.f,lan::wetShelfMaxBoostDb);
     s.wetHighShelfHz = get("wetHighShelfHz"); s.wetHighShelfDb = std::clamp(get("wetHighShelfDb"),-12.f,lan::wetShelfMaxBoostDb);
     s.wetTame = get("wetTame")*.01f;
-    s.plate = get("plate") >= .5f;
+    const float style = get("plate");
+    s.plate = style >= .75f;
+    s.bloom = style >= .25f && style < .75f;
     s.automatic = get("automatic") >= .5f; s.bypass = get("bypass") >= .5f; return s;
 }
 juce::AudioProcessorParameter* LanReverbProcessor::getBypassParameter() const { return parameters.getParameter("bypass"); }

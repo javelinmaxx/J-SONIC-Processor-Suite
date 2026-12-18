@@ -630,6 +630,13 @@ void ReverbEngine::prepare (double rate, bool worker)
     { predelay[ch].assign(size_t(std::ceil(sampleRate*.25))+4,0); predelayTap[ch].prepare(sampleRate,float(sampleRate*.02)); }
     predelayPosition = 0;
     for (auto* control : {&mix,&outputGain,&width,&diffusion,&phaseMix,&bypass,&scatterMix}) control->reset(sampleRate,.02);
+    bloomMix.reset(sampleRate,transitionSeconds);
+    bloomDrain = 0;
+    for (auto& stage : bloomStages)
+    {
+        stage.position = 0;
+        stage.buffer.assign(size_t(std::ceil(sampleRate*.25))+4,0);
+    }
     plate.prepare(sampleRate); plateMix.reset(sampleRate,transitionSeconds);
     scatterMix.reset(sampleRate,.05); phaseMix.reset(sampleRate,transitionSeconds);
     lowCoefficient = float(1-std::exp(-2*pi*std::min(16000.,sampleRate*.4)/sampleRate));
@@ -669,6 +676,8 @@ void ReverbEngine::update (const Settings& s)
     // gain <=1; 200% cannot make the internal feedback loop hotter.
     set(width,std::clamp(s.width,0.f,2.f)); set(diffusion,std::clamp(s.diffusion,0.f,1.f)); set(phaseMix,std::clamp(s.phase,0.f,1.f));
     set(plateMix,s.plate ? 1.f : 0.f);
+    set(bloomMix,s.bloom ? 1.f : 0.f);
+    updateBloom(s.timeMs);
     set(scatterMix,s.scatter); set(shimmerMix,s.shimmer);
     updatePhaseBands(active,s.phase);
     for (size_t i = 0; i < lines.size(); ++i)
@@ -748,6 +757,43 @@ void ReverbEngine::update (const Settings& s)
     }
     first = false;
 }
+void ReverbEngine::updateBloom(float timeMs)
+{
+    // Ten binary splits create up to 1024 arrival paths. Their mean
+    // delay is about one Time interval. The last delay widens the tail.
+    constexpr float fractions[] {.031f,.049f,.077f,.113f,.157f,.199f,.239f,.293f,.367f,.473f,.33f};
+    const auto samples = float(sampleRate)*.001f*std::clamp(timeMs,1.f,500.f);
+    for (size_t i=0; i<bloomStages.size(); ++i)
+    {
+        auto& tap = bloomStages[i].tap;
+        const float delay = std::max(1.f,std::round(samples*fractions[i]));
+        if (first || bloomDrain == 0) tap.prepare(sampleRate,delay);
+        else tap.target(delay);
+    }
+}
+
+void ReverbEngine::spreadBloom(float& left,float& right,float amount)
+{
+    if (amount <= 0 && !bloomDrain) return;
+    if (amount > 0) bloomDrain = bloomStages.front().buffer.size();
+    else --bloomDrain;
+
+    // Orthogonal rotations preserve energy at fixed timing. Each note
+    // swells independently, even when played over an existing tail.
+    float a = left, b = right;
+    constexpr float norm = .70710678f;
+    for (auto& stage : bloomStages)
+    {
+        const float direct = (a+b)*norm;
+        stage.buffer[stage.position] = amount > 0 ? (a-b)*norm : 0.f;
+        b = stage.tap.read(stage.buffer,stage.position);
+        if (++stage.position == stage.buffer.size()) stage.position = 0;
+        a = direct;
+    }
+    left += amount*((a+b)*norm-left);
+    right += amount*((a-b)*norm-right);
+}
+
 void ReverbEngine::limitFeedback (std::array<float,8>& feedback) noexcept
 {
     double power = 0;
@@ -897,6 +943,7 @@ void ReverbEngine::process (juce::AudioBuffer<float>& buffer, const Settings& se
             auto& memory = lines[line]; memory.delay[memory.position] = std::isfinite(value) ? value : 0;
             memory.position = (memory.position+1)%memory.delay.size();
         }
+        spreadBloom(wetLeft,wetRight,bloomMix.getNextValue()*scatterAmount);
         const auto stereoWidth = width.getNextValue();
         const auto normalization = 1/std::max(1.f,stereoWidth);
         const auto mid = .5f*(wetLeft+wetRight)*normalization, side = .5f*(wetLeft-wetRight)*stereoWidth*normalization;

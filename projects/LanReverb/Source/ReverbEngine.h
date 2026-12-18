@@ -16,7 +16,7 @@ struct Settings
     float tap = 0, phase = .6f, tame = .75f, wetTame = 0, mix = .8f, outputDb = 0, scatter = 1;
     float lowShelfHz = 200, lowShelfDb = 0, highShelfHz = 8000, highShelfDb = 0, shimmer = 0;
     float wetLowShelfHz = 120, wetLowShelfDb = 0, wetHighShelfHz = 12000, wetHighShelfDb = 0;
-    bool automatic = true, bypass = false, plate = false;
+    bool automatic = true, bypass = false, plate = false, bloom = false;
 };
 inline constexpr std::array<float,8> tapRatios { .46375f,.54625f,.66625f,.77125f,.89875f,1.04875f,1.21625f,1.42375f };
 inline constexpr std::array<float,8> tapPattern { -.73f,.37f,-.19f,.89f,-.51f,.13f,.61f,-.97f };
@@ -222,6 +222,18 @@ private:
     Analysis latest;
     Shimmer shimmer;
     Plate plate;
+    // Feed-forward stereo lattice on the wet pickups, outside the feedback loop.
+    struct BloomStage
+    {
+        std::vector<float> buffer;
+        size_t position = 0;
+        MovingTap tap;
+    };
+    std::array<BloomStage,11> bloomStages;
+    size_t bloomDrain = 0;
+    juce::SmoothedValue<float> bloomMix;
+    void updateBloom(float timeMs);
+    void spreadBloom(float& left,float& right,float amount);
     juce::SmoothedValue<float> plateMix, shimmerMix;
     std::array<float,4> appliedShelves {-1,-100,-1,-100};
     std::array<float,4> appliedWetShelves {-1,-100,-1,-100};

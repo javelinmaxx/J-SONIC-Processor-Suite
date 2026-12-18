@@ -25,17 +25,18 @@ constexpr std::array<const char*,13> hints {
     "Blends the immediate dry signal with the reverb and reaches a fully wet output at one hundred percent.",
     "Adjusts the final output level after the dry and wet signals are mixed." };
 }
-void LanReverbEditor::StyleSwitch::paintButton(juce::Graphics& g,bool hover,bool down)
+void LanReverbEditor::StyleSwitch::paint(juce::Graphics& g)
 {
-    const bool on = getToggleState();
-    const float cx = getWidth()*.5f;
-    g.setFont(juce::FontOptions(10.f).withStyle("bold"));
-    g.setColour(on ? amber : secondary);
-    g.drawText("PLATE",0,10,getWidth(),14,juce::Justification::centred);
-    g.setColour(on ? secondary : amber);
-    g.drawText("CLASSIC",0,66,getWidth(),14,juce::Justification::centred);
-    const auto ring = analogToggleHardware::draw(g,cx,45.f,on ? 36.5f : 53.5f,16.f,12.f,4.4f,
-                                                  amber,secondary,perceptualPanel::lan,on,hover,down);
+    const int pos = juce::roundToInt(getValue()*2);
+    const auto ring = analogToggleHardware::draw(g,21.f,45.f,45.f+float(1-pos)*12.f,15.f,11.f,4.4f,
+        amber,secondary,perceptualPanel::lan,true,isMouseOver(),isMouseButtonDown());
+    g.setFont(juce::FontOptions(9.f).withStyle("bold"));
+    constexpr const char* captions[] {"CLASSIC","BLOOM","PLATE"};
+    for (int i=0; i<3; ++i)
+    {
+        g.setColour(pos==i ? amber : secondary);
+        g.drawText(captions[i],41,60-22*i,51,14,juce::Justification::centredLeft);
+    }
     if (hasKeyboardFocus(true)) { g.setColour(amber); g.drawEllipse(ring.expanded(3,4),1); }
 }
 
@@ -54,11 +55,13 @@ LanReverbEditor::LanReverbEditor (LanReverbProcessor& p) : AudioProcessorEditor(
     comparison.attach (p.parameters, [this] { repaint(); });
     addAndMakeVisible (comparison);
     addAndMakeVisible(titleHint); addAndMakeVisible(bypass); addAndMakeVisible(automatic); addAndMakeVisible(sync);
-    addAndMakeVisible(plate);
-    plate.setClickingTogglesState(true);
-    plate.setMouseCursor(juce::MouseCursor::PointingHandCursor);
-    plate.setTooltip("Engages dense, dispersive plate reflections as Scatter rises above zero.");
-    plateAttachment = std::make_unique<State::ButtonAttachment>(p.parameters,"plate",plate);
+    addAndMakeVisible(style);
+    style.setName("Reverb style");
+    style.setSliderStyle(juce::Slider::LinearVertical);
+    style.setTextBoxStyle(juce::Slider::NoTextBox,false,0,0);
+    style.setMouseCursor(juce::MouseCursor::PointingHandCursor);
+    style.setTooltip("Switch between Classic reflections, a gradual Bloom swell and a dense Plate tail.");
+    styleAttachment = std::make_unique<State::SliderAttachment>(p.parameters,"plate",style);
     sync.setClickingTogglesState(true);
     sync.setMouseCursor(juce::MouseCursor::PointingHandCursor);
     sync.setTooltip("Click Time to switch between milliseconds and tempo-synced note lengths.");
@@ -175,7 +178,7 @@ void LanReverbEditor::updateShelves()
 }
 void LanReverbEditor::resized()
 {
-    titleHint.layoutHeading (JucePlugin_Name, 24, 390); plate.setBounds(32,313,92,94); automatic.setBounds(526,10,78,26); bypass.setBounds(620,10,96,26);
+    titleHint.layoutHeading (JucePlugin_Name, 24, 390); style.setBounds(32,313,92,94); automatic.setBounds(526,10,78,26); bypass.setBounds(620,10,96,26);
     for (size_t i = 0; i < sliders.size(); ++i)
     {
         const int slot = int(i)+1;
@@ -191,7 +194,7 @@ void LanReverbEditor::resized()
     comparison.setBounds (24, 54, designWidth - 48, suitePresets::Strip::barHeight);
     comparison.setTransform (transform);
     tapTitle.setTransform(transform);
-    titleHint.setTransform(transform); automatic.setTransform(transform); bypass.setTransform(transform); sync.setTransform(transform); plate.setTransform(transform);
+    titleHint.setTransform(transform); automatic.setTransform(transform); bypass.setTransform(transform); sync.setTransform(transform); style.setTransform(transform);
     for (auto& slider : sliders) slider.setTransform(transform);
     for (auto& label : labels) label.setTransform(transform);
     for (auto& handle : shelfHandles) handle.setTransform(transform);

@@ -3,7 +3,7 @@
 | Control | Hint |
 |---|---|
 | Time | Sets the repeat time or room size in milliseconds, or selects a musical note length when Sync is on. |
-| Plate | Engages dense, dispersive plate reflections as Scatter rises above zero. |
+| Reverb style | Switch between Classic reflections, a gradual Bloom swell and a dense Plate tail. |
 | Time label | Click Time to switch between milliseconds and tempo-synced note lengths. |
 | Tap Distribution | Click to expand or collapse Tap Distribution. |
 | Decay | Sets the nominal feedback decay time, with positive shelf gain capped to the available loop headroom. |

@@ -32,11 +32,16 @@ private:
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     StageBypassButton bypass;
     juce::TextButton automatic { "AUTO" };
-    struct StyleSwitch final : juce::ToggleButton
+    struct StyleSwitch final : juce::Slider
     {
-        StyleSwitch() : ToggleButton("PLATE") {}
-        void paintButton(juce::Graphics&,bool,bool) override;
-    } plate;
+        void paint(juce::Graphics&) override;
+        void mouseDown(const juce::MouseEvent& e) override { mouseDrag(e); }
+        void mouseDrag(const juce::MouseEvent& e) override
+        {
+            if (e.mods.isLeftButtonDown())
+                setValue(e.y < 34 ? 1. : e.y < 56 ? .5 : 0.,juce::sendNotificationSync);
+        }
+    } style;
     struct TimeLabel final : juce::TextButton
     {
         TimeLabel() : TextButton("TIME") {}
@@ -47,7 +52,8 @@ private:
     std::array<juce::Label,13> labels;
     using State = juce::AudioProcessorValueTreeState;
     std::array<std::unique_ptr<State::SliderAttachment>,13> attachments;
-    std::unique_ptr<State::ButtonAttachment> plateAttachment, autoAttachment, bypassAttachment, syncAttachment;
+    std::unique_ptr<State::SliderAttachment> styleAttachment;
+    std::unique_ptr<State::ButtonAttachment> autoAttachment, bypassAttachment, syncAttachment;
     std::array<SpectrumShelfHandle,4> shelfHandles {
         SpectrumShelfHandle(false),SpectrumShelfHandle(true),
         SpectrumShelfHandle(false,true),SpectrumShelfHandle(true,true)};
