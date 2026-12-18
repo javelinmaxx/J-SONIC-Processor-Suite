@@ -91,3 +91,29 @@ The same ten recordings were rendered again with the original unrestricted backg
 | v560-breathy | 6.43 | 81% | 23.2 | 8.9 | -44.9 |
 | v65-vocal_fry | 8.17 | 27% | 27.5 | 24.4 | -35.5 |
 | v700-vibrato | 6.91 | 83% | 24.8 | 23.3 | -16.2 |
+
+## Retune priority comparison
+
+[All ten pitch plots with close-ups](VocalPitch.pdf) · [Belt](v0-pitch.png) · [Straight](v1250-pitch.png) · [Vibrato](v700-pitch.png)
+
+ANG rendered each VocalSet recording twice using the revised controller, changing only Retune. Grey traces show the input. Blue shows the default 35 ms pass and orange shows 1 ms. The shaded interval marks the first 1.2 s window with maximal common coverage. Each panel plots pitch measured from the audio after latency compensation.
+
+Median absolute distance to the nearest semitone in cents, using the same measurable frames across all three signals. This stricter inclusion criterion can change dry scores relative to earlier tables.
+
+| Row and technique | Common frames | Dry | 35 ms | 1 ms |
+|---|---:|---:|---:|---:|
+| 0 · Belt | 78% | 23.2 | 14.7 | 2.2 |
+| 65 · Vocal Fry | 20% | 25.6 | 16.6 | 5.4 |
+| 160 · Slow Piano | 89% | 25.4 | 24.6 | 22.1 |
+| 410 · Slow Forte | 88% | 26.3 | 21.0 | 12.8 |
+| 560 · Breathy | 81% | 23.2 | 5.2 | 0.9 |
+| 700 · Vibrato | 79% | 24.7 | 22.4 | 12.8 |
+| 1020 · Fast Forte | 70% | 22.8 | 16.4 | 4.3 |
+| 1250 · Straight | 89% | 31.0 | 6.3 | 0.9 |
+| 1400 · Fast Piano | 80% | 23.2 | 17.6 | 5.1 |
+| 1700 · Forte | 30% | 18.6 | 11.6 | 2.3 |
+| **Median of clip medians** | | **24.0** | **16.5** | **4.7** |
+
+The 1 ms pass produced tighter quantization on every clip. Vocal fry and forte have especially low common coverage. Results only describe measurable portions and cannot establish correct note choice or naturalness. The 60 ms analysis window cannot resolve 1 ms settling times.
+
+Run `ANGTests --vocals *.raw` and `ANGTests --vocals-fast *.raw` on the original ten clips, then `python3 plot_vocals.py *.raw` with NumPy, SciPy and Matplotlib.

@@ -387,13 +387,14 @@ void verifyCustomScales()
 
 // Pace the callbacks so background analysis has the same deadline as in a host.
 // Headerless 48 kHz mono float32 input and output for external vocal fixtures.
-void renderVocal (const char* path)
+void renderVocal (const char* path, bool fast)
 {
     std::ifstream input (path,std::ios::binary);
     require (input.good(),"Cannot read vocal");
-    std::ofstream output (std::string (path)+".tuned",std::ios::binary);
+    std::ofstream output (std::string (path)+(fast ? ".fast" : ".tuned"),std::ios::binary);
     ANGProcessor processor;
     processor.setNonRealtime (true);
+    if (fast) set (processor,"speed",1);
     processor.prepareToPlay (48000,256);
     juce::AudioBuffer<float> block (1,256);
     juce::MidiBuffer midi;
@@ -472,9 +473,10 @@ int main (int argc, char** argv)
     try
     {
         if (argc > 1 && juce::String (argv[1]) == "--benchmark") { benchmark(); return 0; }
-        if (argc > 2 && juce::String (argv[1]) == "--vocals")
+        const bool fastVocals = argc > 2 && juce::String (argv[1]) == "--vocals-fast";
+        if (fastVocals || (argc > 2 && juce::String (argv[1]) == "--vocals"))
         {
-            for (int i=2; i<argc; ++i) renderVocal (argv[i]);
+            for (int i=2; i<argc; ++i) renderVocal (argv[i],fastVocals);
             return 0;
         }
         verifyOnsetsAndWorkers();
