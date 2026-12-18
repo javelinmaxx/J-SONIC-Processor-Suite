@@ -8,7 +8,9 @@ ANG tunes one vocal melody in real time. Insert it on a mono or stereo voice tra
 
 Start with **Utility → Chromatic Start**. Tune sets the strength of correction. Retune sets the baseline correction time. Try 60–120 ms for exposed vocals and 5–20 ms for tighter tuning. The display shows the detected frequency, target note and four seconds of correction history. Positive cents raise the pitch. The graph spans ±100 cents and the readout shows the full value. Middle C is labeled C3.
 
-Pitch adaptation runs continuously in the background. After half a second of voiced input, ANG estimates pitch variation, discounts large note jumps and lengthens the Retune time to preserve expressive movement. At the default 35 ms baseline, the response ranges from 35 to 150 ms. Changing Retune scales this range proportionally, capped at 300 ms. The adaptation glides over 150 ms and resets after two seconds of silence.
+**Retune takes priority.** From 1 to 20 ms the controller uses the selected time directly, even after sustained vibrato. For a robotic effect, try **Showcase → Step Machine** with 1 ms Retune and 100% Tune. Retune sets the controller time scale. At 48 kHz the controller updates every 5.33 ms, and the plugin's reported latency is unchanged.
+
+Above 20 ms, ANG gradually allows more adaptation to expressive pitch movement. The default 35 ms setting can reach 37.22 ms. From 60 ms upward, adaptation can add at most 20%, with a 300 ms overall limit. The pitch estimate adapts after half a second of voiced input, glides over 150 ms and resets after two seconds of silence.
 
 **Curve** shapes the start of each correction when ANG acquires a new target. Turn left toward −100% for a quicker catch or right toward +100% for a softer glide. Zero advances the controller at a uniform rate. Retune controls the time scale and Tune controls the final pitch.
 

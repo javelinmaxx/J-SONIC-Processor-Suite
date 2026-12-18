@@ -317,7 +317,11 @@ void Engine::frame (int count, const Settings& s)
     // Keep automation untouched. Only the controller clock follows the estimate.
     const float targetMs = recommendedMs > 0 ? float (recommendedMs) : 35.f;
     retuneMs += (targetMs-retuneMs)*(1-std::exp (-seconds/.15f));
-    const float effectiveMs = std::clamp (s.speed*(retuneMs/35.f),1.f,300.f);
+    // Keep fast settings exact, even immediately after sustained vibrato.
+    // Fade in the adaptive allowance from 20 to 60 ms, capped at 20%.
+    const float allowance = .20f*fade ((s.speed-20.f)/40.f);
+    const float movement = std::clamp ((retuneMs-35.f)/115.f,0.f,1.f);
+    const float effectiveMs = std::clamp (s.speed*(1+allowance*movement),1.f,300.f);
     activeMs = effectiveMs;
     const float amount = goal >= 0 ? (float (goal)-midi)*s.amount*.01f : 0;
     const float duration = seconds*1000/effectiveMs;

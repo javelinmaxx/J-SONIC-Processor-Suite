@@ -73,9 +73,11 @@ To reproduce, download the listed train rows from the mirror, converting each au
 
 ## Automatic PID and Bender morph
 
-The automated test uses a 220 Hz carrier with ±5 Hz vibrato at 5 Hz. Background adaptation must increase a 12 ms baseline beyond 25 ms and follow a doubling of the baseline. Synthetic vowels test both Bender extremes with Tune disabled, checking increased upper partial energy for positive values and increased lower partial energy for negative values.
+The automated test uses a 220 Hz carrier with ±5 Hz vibrato at 5 Hz. After two seconds of vibrato, the test verifies bounded adaptation at 60 and 35 ms, then switches to 20, 12, 5 and 1 ms on consecutive analysis frames. Each fast setting must take effect immediately without adaptive slowdown. On the final frame, a scale edit redirects A to G♯. The controller must reach the new correction within one cent in a single 256-sample hop at 48 kHz. This checks controller timing separately from audio resynthesis and host latency. Synthetic vowels test both Bender extremes with Tune disabled, checking increased upper partial energy for positive values and increased lower partial energy for negative values.
 
-The same ten recordings were rendered again with background adaptation at the default 35 ms baseline and Bender off. The metric and column definitions match the fixed 35 ms table above. Auto PID allowed more deviation than fixed Retune on all ten recordings. Nine showed a smaller median deviation than dry. Slow piano increased by 0.7 cents. This measures pitch quantization, not perceived naturalness. Frame inclusion depends on both dry and processed periodicity, so the dry medians can vary slightly between tables.
+### Historical comparison before the Retune priority change
+
+The same ten recordings were rendered again with the original unrestricted background adaptation at the default 35 ms baseline and Bender off. The metric and column definitions match the fixed 35 ms table above. Auto PID allowed more deviation than fixed Retune on all ten recordings. Nine showed a smaller median deviation than dry. Slow piano increased by 0.7 cents. This measures pitch quantization, not perceived naturalness. Frame inclusion depends on both dry and processed periodicity, so the dry medians can vary slightly between tables.
 
 | Clip | Seconds | Paired frames | Dry cents | Auto cents | Peak dBFS |
 |---|---:|---:|---:|---:|---:|

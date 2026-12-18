@@ -45,7 +45,7 @@ juce::Rectangle<int> knobCell (int index, int y)
 struct Control { const char* id; const char* label; const char* suffix; const char* hint; };
 constexpr Control controls[] {
     {"amount","TUNE"," %","Sets how far voiced notes move toward the active scale."},
-    {"speed","RETUNE"," ms","Sets the baseline correction time, which automatically lengthens with vocal pitch variation."},
+    {"speed","RETUNE"," ms","Sets correction speed with no adaptive slowdown at 20 ms or below."},
     {"curve","CURVE"," %","Turn left for immediate correction or right for a gentle onset at each new target."},
     {"inertia","INERTIA"," %","Lower damping allows pitch overshoot while higher damping eases into the note."},
     {"separation","HARMONICS"," %","Raise selectivity to tune only narrower, more persistent spectrogram trails and leave noise untouched."},

@@ -125,7 +125,7 @@ void verifyOnsetsAndWorkers()
         ANGProcessor autoTest;
         autoTest.setNonRealtime (true);
         autoTest.prepareToPlay (48000,256);
-        set (autoTest,"speed",12);
+        set (autoTest,"speed",60);
         juce::MidiBuffer midi;
         juce::AudioBuffer<float> audio (1,256);
         double phase = 0;
@@ -140,11 +140,25 @@ void verifyOnsetsAndWorkers()
             autoTest.processBlock (audio,midi);
         }
         const float adapted = autoTest.engine.activeMs.load();
-        require (adapted>25,"Auto PID must apply a longer retune to vibrato");
-        set (autoTest,"speed",24);
-        audio.clear();
-        autoTest.processBlock (audio,midi);
-        require (std::abs (autoTest.engine.activeMs.load()-2*adapted)<2.f,"Retune scales adaptive timing");
+        require (adapted>60 && adapted<=72.001f,"Bound adaptive slowdown to 20 percent");
+        for (int ms : {35,20,12,5,1})
+        {
+            set (autoTest,"speed",float (ms));
+            for (int i=0; i<256; ++i)
+            {
+                phase += juce::MathConstants<double>::twoPi*220/48000;
+                audio.setSample (0,i,float (.2*std::sin (phase)));
+            }
+            if (ms==1) set (autoTest,"noteRule1_9",float (ang::Rule::down));
+            autoTest.processBlock (audio,midi);
+            const float active = autoTest.engine.activeMs.load();
+            if (ms==35) require (active>35 && active<37.22f,"Limit default Retune adaptation");
+            else require (std::abs (active-float (ms))<.001f,"Fast Retune must override prior adaptation");
+        }
+        const float midiPitch = 69+12*std::log2 (autoTest.engine.detected.load()/440);
+        require (autoTest.engine.target==56
+                 && std::abs (autoTest.engine.correction.load()-100*(56-midiPitch))<1.f,
+                 "1 ms Retune must reach the new target within one analysis hop");
     }
     const float fast = ang::Engine::onsetStep (0,.1f,-100);
     const float original = ang::Engine::onsetStep (0,.1f,0);
