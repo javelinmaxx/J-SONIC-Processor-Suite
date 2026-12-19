@@ -225,13 +225,15 @@ private:
     Plate plate;
     struct Grain
     {
-        std::array<float,8> delay {};
+        std::array<float,8> signedDelay {}; // Magnitude is tap delay, sign is grain polarity.
         float drift = 0, step = 0, phase = 1;
     };
     std::array<Grain,12> grains;
     juce::SmoothedValue<float> grainMix;
     uint32_t grainSeed = 0;
     int untilGrain = 0;
+    float grainPowerRate = 0;
+    double tapPower = 0, mixedPower = 0;
     void granulate(std::array<float,8>&, float amount);
     // Feed-forward stereo lattice on the wet pickups, outside the feedback loop.
     struct BloomStage

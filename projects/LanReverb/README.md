@@ -30,9 +30,14 @@ material into the same network.
 Grains read existing delay buffers through overlapping Hann windows. As
 Grain rises, the eight paths move from mostly shared to independent random
 positions. The timing and pitch choices repeat from a fixed seed on prepare.
-The engine normalizes window power and limits coherent buildup before the
-feedback EQ. Grain can change the effective decay. Off fades out over 30 ms,
+The engine uses a constant-power blend with randomized grain polarity.
+A 15 ms energy estimate compares all eight feedback lines before and after
+the blend. A shared gain correction, capped at 1.5×, reduces decay changes
+without cancelling downstream damping or EQ. Long grain offsets can still
+lengthen the tail. Off fades out over 30 ms,
 then skips grain scheduling, windowing and delay reads until re-enabled.
+
+[Grain decay measurements](Tests/Reports/grain-decay.md)
 
 ## Bloom
 

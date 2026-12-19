@@ -900,6 +900,30 @@ std::vector<double> spectrum (const Audio& audio)
     for (auto& p : power) p /= frames;
     return power;
 }
+void grainDecayTests()
+{
+    constexpr double rate = 48000;
+    for (int mode=0; mode<3; ++mode)
+    {
+        lan::Settings s;
+        s.plate = mode==2; s.bloom = mode==1;
+        s.automatic = false; s.predelayMs = 0; s.mix = 1; s.decaySeconds = 10;
+        double reference = 0;
+        for (float amount : {0.f,.25f,.5f,.75f,1.f})
+        {
+            s.grain = amount;
+            const auto audio = render(s,3,rate,0);
+            const double early = energy(audio,.3,.6,rate);
+            const double late = energy(audio,2.3,2.6,rate);
+            const double change = 10*std::log10(std::max(1.e-30,late)/std::max(1.e-30,early));
+            if (amount <= 0) reference = change;
+            check(early > 1.e-10 && late > 0 && change < -6 && std::abs(change-reference)<6,
+                  "Grain keeps the two-second decay within 6 dB of the original tail");
+            std::cout << "Decay " << mode << " grain " << amount << " dB " << change
+                      << " vs off " << change-reference << " early " << early << " late " << late << std::endl;
+        }
+    }
+}
 void grainTests()
 {
     constexpr double rate = 48000;
@@ -915,6 +939,10 @@ void grainTests()
         check(on.left==repeated.left && on.right==repeated.right,"Deterministic grains across block sizes");
         check(on.left!=off.left && on.right!=off.right,"Grain affects every reverb style");
         check(energy(on,.2,.6,rate)>1.e-12,"Grain retains the wet tail");
+        s.decaySeconds = 40;
+        const auto sustained = render(s,4,rate,1);
+        check(energy(sustained,3,4,rate) < energy(sustained,1,2,rate),
+              "Full Grain still decays after sustained tones at maximum Decay");
         const auto first = std::find_if(off.left.begin(),off.left.end(),[](float x){return std::abs(x)>1.e-8f;});
         check(first!=off.left.end() && std::equal(off.left.begin(),first+1,on.left.begin()),"Grain preserves initial pickup");
     }
@@ -1533,6 +1561,7 @@ int main (int argc, char** argv)
             return streamStability::run<LanReverbProcessor> (offlineStability);
         }
         juce::ScopedJuceInitialiser_GUI gui;
+        if (argc>1 && juce::String(argv[1])=="--grain-decay") { grainDecayTests(); return 0; }
         verifyParameterRetention<LanReverbProcessor>();
         spectrumDisplayTests();
         monoStereoTests::run<LanReverbProcessor> ("automatic",true);
@@ -1542,7 +1571,7 @@ int main (int argc, char** argv)
         directory.createDirectory();
         if (argc > 2 && juce::String(argv[1]) == "--editor") editorTests(juce::File(argv[2]));
         else if (argc > 2 && juce::String(argv[1]) == "--shimmer") shimmerTests(directory);
-        else { analyserTests(directory); inputProtectionTests(directory); relativeDecayTests(directory); feedbackRoutingTests(directory); lan::ReverbEngineTestAccess::multiPhaseTests(directory); tapTests(); tempoSyncTests(directory); processorTests(); grainTests(); plateTests(directory); scatterTests(directory); measurements(directory); lan::ReverbEngineTestAccess::eqTests(directory); lan::ReverbEngineTestAccess::wetTameTests(); lan::ReverbEngineTestAccess::wetRoutingTests(); shimmerTests(directory); lan::ReverbEngineTestAccess::feedbackLimiterTests(directory); sustainedFeedbackTests(directory); }
+        else { analyserTests(directory); inputProtectionTests(directory); relativeDecayTests(directory); feedbackRoutingTests(directory); lan::ReverbEngineTestAccess::multiPhaseTests(directory); tapTests(); tempoSyncTests(directory); processorTests(); grainDecayTests(); grainTests(); plateTests(directory); scatterTests(directory); measurements(directory); lan::ReverbEngineTestAccess::eqTests(directory); lan::ReverbEngineTestAccess::wetTameTests(); lan::ReverbEngineTestAccess::wetRoutingTests(); shimmerTests(directory); lan::ReverbEngineTestAccess::feedbackLimiterTests(directory); sustainedFeedbackTests(directory); }
         std::cout << checks << " Lan Reverb checks passed\n"; return 0;
     }
     catch (const std::exception& error) { std::cerr << "FAIL: " << error.what() << '\n'; return 1; }

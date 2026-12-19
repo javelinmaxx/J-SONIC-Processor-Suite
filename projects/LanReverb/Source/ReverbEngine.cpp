@@ -632,6 +632,8 @@ void ReverbEngine::prepare (double rate, bool worker)
     for (auto* control : {&mix,&outputGain,&width,&diffusion,&phaseMix,&bypass,&scatterMix}) control->reset(sampleRate,.02);
     grains = {}; grainSeed = 0x31ace5u; untilGrain = 0;
     grainMix.reset(sampleRate,.03);
+    tapPower = mixedPower = 0;
+    grainPowerRate = float(-std::expm1(-1/(sampleRate*.015)));
     bloomMix.reset(sampleRate,transitionSeconds);
     bloomDrain = 0;
     for (auto& stage : bloomStages)
@@ -795,36 +797,51 @@ void ReverbEngine::granulate(std::array<float,8>& taps,float amount)
             {
                 const auto& tap = lines[i].tap;
                 const float base = random() < smooth(tap.fadeProgress()) ? tap.nextPosition() : tap.current();
-                grain.delay[i] = base+spread*((1-stereo)*common+stereo*random());
+                // Alternate polarities across paths to avoid coherent bass buildup.
+                const float offset = base+spread*((1-stereo)*common+stereo*random());
+                grain.signedDelay[i] = random()<.5f ? offset : -offset;
             }
             break;
         }
     }
     std::array<float,8> sum {};
-    float power = 0, weight = 0, inputEnergy = 0;
+    float power = 0;
     for (auto& grain : grains)
     {
         if (grain.phase >= 1) continue;
         const float w = .5f-.5f*std::cos(float(2*pi)*grain.phase);
         power += w*w;
-        weight += w;
         for (size_t i=0; i<lines.size(); ++i)
         {
-            const auto value = interpolate(lines[i].delay,lines[i].position,grain.delay[i]+grain.phase*grain.drift);
-            sum[i] += w*value;
-            inputEnergy += w*value*value;
+            const auto value = interpolate(lines[i].delay,lines[i].position,std::abs(grain.signedDelay[i])+grain.phase*grain.drift);
+            sum[i] += std::copysign(w,grain.signedDelay[i])*value;
         }
         grain.phase += grain.step;
     }
     // Ease into an incomplete bank, then normalize overlapping Hann windows.
     const float mixAmount = amount*std::min(1.f,power);
-    // Cap constructive overlap for correlated material (especially bass).
-    float outputEnergy = 0;
-    for (const auto x : sum) outputEnergy += x*x;
-    const float coherent = outputEnergy*weight/std::max(1.e-20f,inputEnergy);
-    const float scale = mixAmount/std::sqrt(std::max({1.f,power,coherent}));
+    // A linear crossfade loses 3 dB per trip at 50% for unrelated reads.
+    // Normalize the Hann bank and crossfade at constant power instead.
+    const float dry = std::sqrt(1-mixAmount);
+    const float wet = std::sqrt(mixAmount/std::max(1.f,power));
+    double reference = 0, mixed = 0;
     for (size_t i=0; i<lines.size(); ++i)
-        taps[i] = (1-mixAmount)*taps[i]+scale*sum[i];
+    {
+        reference += double(taps[i])*taps[i];
+        taps[i] = dry*taps[i]+wet*sum[i];
+        mixed += double(taps[i])*taps[i];
+    }
+    // Compare against the unmodified returns before damping, EQ and decay.
+    // Link all eight lines to preserve their spatial balance and bound the
+    // correction when interpolation, cancellations or coherent peaks occur.
+    tapPower += grainPowerRate*(reference-tapPower);
+    mixedPower += grainPowerRate*(mixed-mixedPower);
+    const float correction = float(std::min(1.5,std::sqrt((tapPower+1.e-24)/(mixedPower+1.e-24))));
+    // Fade correction out below 5% so Off has no gain step. At high
+    // settings, reads reach 200 ms into the past. Let some of that
+    // delayed energy through instead of tracking the earlier taps fully.
+    const float strength = std::min(1.f,amount*20)*(1-.4f*amount*amount);
+    for (auto& x : taps) x *= 1+strength*(correction-1);
 }
 
 void ReverbEngine::updateBloom(float timeMs)
@@ -944,7 +961,7 @@ void ReverbEngine::process (juce::AudioBuffer<float>& buffer, const Settings& se
         const bool endingGrains = grainMix.isSmoothing();
         const float grainAmount = grainMix.getNextValue();
         if (grainAmount > 0) granulate(raw,grainAmount);
-        else if (endingGrains) { grains = {}; untilGrain = 0; }
+        else if (endingGrains) { grains = {}; untilGrain = 0; tapPower = mixedPower = 0; }
         for (size_t line = 0; line < 8; ++line)
         {
             auto& memory = lines[line];
