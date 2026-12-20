@@ -1,4 +1,5 @@
 #pragma once
+#include "ControlMigration.h"
 #include "EffectPresets.h"
 #include <cmath>
 
@@ -38,7 +39,7 @@ public:
     bool apply (const juce::String& data, bool swap = false)
     {
         if (data.length() > 262144 || ! data.contains (type) || data.contains ("<!")) return false;
-        const auto incoming = juce::ValueTree::fromXml (data);
+        const auto incoming = migrateControls (juce::ValueTree::fromXml (data));
         if (! incoming.isValid() || incoming.getType().toString() != type) return false;
         auto next = state.copyState();
         for (auto child : next)
@@ -50,11 +51,11 @@ public:
             // Supply the original defaults for controls added after older presets were saved.
             if (! item.isValid() && ((type == "LanReverbState" && (id == "plate" || id == "grain"))
                 || (type == "RenTransformerState" && id == "material")
-                || (type == "NianSaturatorState" && id == "peakCut")
+                || (type == "RenTapeState" && id == "tapeType")
                 || (type == "YinyangCompressorState" && id == "scMonitor")
-                || (type == "ZaoDriveState" && id == "tilt")
-                || (type == "KuoStereoState" && (id.startsWith ("mid") || id.startsWith ("side")))
-                || (type == "ShunDeEsserState" && (id=="frequencyB" || id=="qB" || id=="levelB" || id=="breath"))
+                || (type == "ZaoDriveState" && id == "driveTilt")
+                || (type == "KuoStereoState" && id.startsWith ("balance"))
+                || (type == "ShunDeEsserState" && (id=="frequencyB" || id=="qB" || id=="levelB" || id=="breath" || id=="breathThreshold"))
                 || (type == "ANGState"
                 && (id.startsWith ("noteRule") || id=="vibrato" || id == "curve" || id == "formantShift"
                     || id == "lowFade" || id == "highFade" || id == "inertia" || id == "pitchShift" || id == "gender"

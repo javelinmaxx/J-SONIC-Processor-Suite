@@ -42,10 +42,10 @@ RenTransformerEditor::RenTransformerEditor (RenTransformerProcessor& p) : AudioP
         attachments[i] = std::make_unique<State::SliderAttachment> (p.parameters, ids[i], slider);
         editorTooltips::setHint (slider, labels[i], hints[i]);
     }
-    material.addItemList ({"Steel","Nickel","Ferrite"}, 1);
+    material.setName ("Core material");
     material.setTooltip ("Select the core saturation and magnetic memory profile.");
     addAndMakeVisible (material);
-    materialAttachment = std::make_unique<State::ComboBoxAttachment> (p.parameters, "material", material);
+    materialAttachment = std::make_unique<State::SliderAttachment> (p.parameters, "material", material);
     editorScaling::enable (*this, designWidth, designHeight);
     gpu.attach (*this);
     dimmer.attach (*this, p.parameters, &bypass);
@@ -56,16 +56,17 @@ void RenTransformerEditor::resized()
     bypass.setBounds (346, 10, 82, 28);
     for (size_t i = 0; i < sliders.size(); ++i)
     {
-        const auto x = 24 + static_cast<int> (i) * 80;
-        labels[i].setBounds (x, 140, 76, 16);
-        sliders[i].setBounds (x, 156, 76, 76);
+        const auto cell = int(i)+(i>=2 ? 1 : 0);
+        const auto x = 44+132*(cell%3), y=110+136*(cell/3);
+        labels[i].setBounds (x,y,92,16);
+        sliders[i].setBounds (x,y+16,92,82);
     }
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
     comparison.setBounds (16, 52, designWidth - 32, suitePresets::Strip::barHeight);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);
-    material.setBounds (276,96,134,26);
+    material.setBounds (308,110,92,96);
     material.setTransform (scale);
     for (auto& slider : sliders) slider.setTransform (scale);
     for (auto& label : labels) label.setTransform (scale);
@@ -79,10 +80,10 @@ void RenTransformerEditor::paint (juce::Graphics& g)
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
     titleHint.drawHeading (g, secondary, foreground);
-    drawPanel (g, { 16, 82, 412, 162 }, perceptualPanel::ren);
+    drawPanel (g, { 16, 82, 412, 128 }, perceptualPanel::ren);
+    drawPanel (g, { 16, 222, 412, 128 }, perceptualPanel::ren);
     g.setColour (foreground); g.setFont (juce::FontOptions (13.0f).withStyle ("bold"));
-    g.drawText ("TRANSFORMER", 28, 94, 380, 20, juce::Justification::centredLeft);
-    g.setColour (secondary); g.setFont (juce::FontOptions (9.0f));
-    g.drawText ("Magnetic coloration / 4x oversampling", 28, 116, 380, 16, juce::Justification::centredLeft);
+    g.drawText ("MAGNETIC CORE", 28, 89, 380, 20, juce::Justification::centredLeft);
+    g.drawText ("RESPONSE / OUTPUT", 28, 229, 380, 16, juce::Justification::centredLeft);
     g.restoreState();
 }

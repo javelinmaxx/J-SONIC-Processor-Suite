@@ -291,12 +291,12 @@ ShunDeEsserEditor::ShunDeEsserEditor (ShunDeEsserProcessor& p)
     addAndMakeVisible (deltaHistory);
     deltaHistoryAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "deltaSolo", deltaHistory);
 
-    const std::array<const char*, 14> ids { "frequency", "q", "attenuationFrequency", "attenuationQ",
-        "threshold", "depth", "attack", "release", "output", "stereoLink", "frequencyB","qB","levelB","breath" };
-    const std::array<const char*, 14> names { "A FREQ", "A Q", "ATT FREQ", "ATT Q", "THRESHOLD",
-        "RANGE", "ATTACK", "RELEASE", "OUTPUT", "ST LINK","B FREQ","B Q","B LEVEL","BREATH" };
-    const std::array<const char*, 14> units { " Hz", " Q", " Hz", " Q", " dB", " dB", " ms", " ms", " dB", " %"," Hz"," Q"," %"," dB" };
-    const std::array<const char*, 14> hints {
+    const std::array<const char*, 15> ids { "frequency", "q", "attenuationFrequency", "attenuationQ",
+        "threshold", "depth", "attack", "release", "output", "stereoLink", "frequencyB","qB","levelB","breath","breathThreshold" };
+    const std::array<const char*, 15> names { "A FREQ", "A Q", "ATT FREQ", "ATT Q", "THRESHOLD",
+        "RANGE", "ATTACK", "RELEASE", "OUTPUT", "ST LINK","B FREQ","B Q","B LEVEL","REDUCTION","THRESH" };
+    const std::array<const char*, 15> units { " Hz", " Q", " Hz", " Q", " dB", " dB", " ms", " ms", " dB", " %"," Hz"," Q"," %"," dB"," dBFS" };
+    const std::array<const char*, 15> hints {
         "Sets the frequency emphasized by the sibilance detector.",
         "Adjusts detector focus or spectral averaging, depending on the mode.",
         "Sets the center of the frequency region being attenuated.",
@@ -310,7 +310,8 @@ ShunDeEsserEditor::ShunDeEsserEditor (ShunDeEsserProcessor& p)
         "Sets the second detection band centre.",
         "Sets the focus of detector B.",
         "Raises the second detector sensitivity from off to full.",
-        "Reduces quiet broadband breaths by up to this amount."
+        "Reduces quiet broadband breaths by up to this amount.",
+        "Sets the loudest sound eligible for breath detection, with higher thresholds including louder breaths."
     };
     for (size_t i = 0; i < sliders.size(); ++i)
     {
@@ -686,7 +687,8 @@ void ShunDeEsserEditor::resized()
     place (10,30,666,76,64);
     place (11,122,666,76,64);
     place (12,225,666,76,64);
-    place (13,386,694,96,64);
+    place (14,358,694,76,64);
+    place (13,434,694,76,64);
     place (2, 30, 798, 76, 64);
     place (3, 122, 798, 76, 64);
     place (8, 358, 798, 76, 64);

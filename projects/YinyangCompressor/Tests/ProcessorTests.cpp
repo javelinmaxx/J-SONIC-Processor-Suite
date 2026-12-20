@@ -108,7 +108,7 @@ void externalSidechainTests()
         auto layout = processor.getBusesLayout();
         layout.inputBuses.set (1,juce::AudioChannelSet::stereo());
         check (processor.isBusesLayoutSupported (layout) && processor.setBusesLayout (layout),"stereo external sidechain bus is supported");
-        set (processor,"threshold",-30); set (processor,"ratio",ratio); set (processor,"sidechain",monitor>0 ? 300 : 0); set (processor,"scMonitor",monitor);
+        set (processor,"threshold",-30); set (processor,"ratio",ratio); set (processor,"sidechain",monitor==1 ? 300 : 0); set (processor,"scMonitor",monitor>0 ? 1 : 0);
         set (processor,"attack",.1f); set (processor,"mix",100); processor.prepareToPlay (48000,256);
         juce::AudioBuffer<float> audio (4,256); juce::MidiBuffer midi; double energy = 0;
         for (int block = 0; block < 100; ++block)
@@ -128,7 +128,7 @@ void externalSidechainTests()
     const auto rawMonitor = render (.8f,10,2);
     const auto filteredMonitor = render (.8f,10,1);
     check (filteredMonitor > 400 && filteredMonitor < rawMonitor*.75 && render (0,1,1)<.001,
-           "Listen plays the filtered external key and Raw skips detector filtering");
+           "Listen plays the filtered external key and respects its HPF");
     const auto quiet = render (0,10), loud = render (.8f,10);
     check (loud < quiet*.5,"external sidechain drives compression of the main input");
     const auto unityQuiet = render (0,1), unityLoud = render (.8f,1);
@@ -398,13 +398,13 @@ int runTests (int argc, char** argv)
                     if (auto* readout = dynamic_cast<juce::Label*> (nested))
                         check (readout->getTooltip() == hint, "Yinyang readout shares its control hint");
         }
-        check (tooltipWindows == 1 && hintedControls == 36,
+        check (tooltipWindows == 1 && hintedControls == 35,
                "Yinyang has one tooltip window and hints for every control and caption");
         juce::Slider* monitor = nullptr;
         juce::Slider *threshold = nullptr, *knee = nullptr, *ratio = nullptr;
         juce::Slider *attack = nullptr, *release = nullptr, *output = nullptr, *mix = nullptr;
         AnimatedSwitch *transformer = nullptr, *upward = nullptr;
-        AnimatedSwitch *bypass = nullptr, *midSide = nullptr, *autoGain = nullptr;
+        AnimatedSwitch *bypass = nullptr, *autoGain = nullptr;
         juce::Slider *stereoLink = nullptr, *evenHarmonics = nullptr, *variTransient = nullptr;
         juce::Slider *detectorHpf = nullptr, *scHighTilt = nullptr, *input = nullptr;
         juce::Slider *transformerDrive = nullptr;
@@ -414,7 +414,7 @@ int runTests (int argc, char** argv)
             check (editor->getLocalBounds().contains (child->getBounds()), "controls fit inside the editor panel");
             if (auto* slider = dynamic_cast<juce::Slider*> (child))
             {
-                if (slider->getName() == "SC MONITOR") monitor = slider;
+                if (slider->getName() == "ROUTING") monitor = slider;
                 if (slider->getName() == "THRESHOLD") threshold = slider;
                 if (slider->getName() == "KNEE") knee = slider;
                 if (slider->getName() == "RATIO") ratio = slider;
@@ -441,12 +441,11 @@ int runTests (int argc, char** argv)
                 if (button->getButtonText() == "OUTPUT TRANSFORMER") transformer = button;
                 if (button->getButtonText() == "YIN/YANG MODE") upward = button;
                 if (button->getButtonText() == "BYPASS") bypass = button;
-                if (button->getButtonText() == "MID / SIDE MODE") midSide = button;
                 if (button->getButtonText() == "AUTO") autoGain = button;
             }
         }
         check (threshold && knee && ratio && attack && release && output && mix && transformer
-               && upward && bypass && midSide && autoGain && stereoLink && evenHarmonics && variTransient
+               && upward && bypass && monitor && autoGain && stereoLink && evenHarmonics && variTransient
                && input && detectorHpf && scHighTilt && transformerDrive,
                "editor includes the complete knob and switch set");
         check (std::abs (restored.parameters.getRawParameterValue ("ratio")->load() - 10.5f) < 0.01f
@@ -484,11 +483,11 @@ int runTests (int argc, char** argv)
                && upward->getWidth() >= 100 && upward->getRight() <= 150
                && bypass->getWidth() > bypass->getHeight()
                && bypass->getY() < 80 && bypass->getX() >= 450
-               && midSide->getHeight() > midSide->getWidth(),
+               && monitor->getSliderStyle()==juce::Slider::LinearVertical,
                "mode is controlled by the Compressor header and bypass remains beside the plug-in title");
         check (detectorHpf->getY() == scHighTilt->getY()
-               && midSide->getY() < detectorHpf->getBottom()
-               && midSide->getX() > scHighTilt->getRight(),
+               && monitor->getY() < detectorHpf->getBottom()
+               && monitor->getX() > scHighTilt->getRight(),
                "sidechain section groups the detector HPF, tilt amount, and mid/side mode");
         check (upward->getY() < threshold->getY() && input->getY() < threshold->getY()
                && input->getHeight() < attack->getHeight(),
@@ -509,15 +508,21 @@ int runTests (int argc, char** argv)
                && std::abs (((scHighTilt->getX() + scHighTilt->getWidth() / 2)
                            - (detectorHpf->getX() + detectorHpf->getWidth() / 2))
                           - (monitor->getBounds().getCentreX()-scHighTilt->getBounds().getCentreX())) <= 1
-               && midSide->getBounds().getCentreX()-monitor->getBounds().getCentreX()==72
                && std::abs (((evenHarmonics->getX() + evenHarmonics->getWidth() / 2)
                            - (transformerDrive->getX() + transformerDrive->getWidth() / 2))
                           - ((transformer->getX() + transformer->getWidth() / 2)
                            - (evenHarmonics->getX() + evenHarmonics->getWidth() / 2))) <= 1
-               && std::abs ((midSide->getY() + 28) - (detectorHpf->getY() + (detectorHpf->getHeight() - 20) / 2)) <= 1
+               && std::abs ((monitor->getY() + 38) - (detectorHpf->getY() + (detectorHpf->getHeight() - 20) / 2)) <= 1
                && std::abs ((transformer->getY() + 28) - (transformerDrive->getY() + (transformerDrive->getHeight() - 20) / 2)) <= 1
-               && transformerDrive->getY() > midSide->getBottom(),
+               && transformerDrive->getY() > monitor->getBottom(),
                "toggle pivots align with the centers of knobs in their sections");
+        monitor->setValue (2,juce::sendNotificationSync);
+        monitor->setValue (1,juce::sendNotificationSync);
+        check (restored.parameters.getRawParameterValue ("midSide")->load()==1 &&
+               restored.parameters.getRawParameterValue ("scMonitor")->load()==1,"Listen retains M/S routing");
+        monitor->setValue (0,juce::sendNotificationSync);
+        check (restored.parameters.getRawParameterValue ("midSide")->load()==0 &&
+               restored.parameters.getRawParameterValue ("scMonitor")->load()==0,"L/R exits Listen");
         check (std::abs (GainReductionHistory::duration - 3.0) < 1.0e-9
                && std::abs (GainReductionHistory::maxReductionDb - 18.0f) < 1.0e-6f,
                "GR history uses a three-second, 18 dB display window");

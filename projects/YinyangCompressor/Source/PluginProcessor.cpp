@@ -68,8 +68,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout YinyangCompressorProcessor::
         juce::AudioParameterFloatAttributes().withLabel ("dB")));
     result.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "autoGain", 7 },
         "Auto Gain", false));
-    result.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID {"scMonitor",8},
-        "Sidechain monitor",juce::StringArray {"Normal","Listen","Raw"},0));
+    result.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID {"scMonitor",8},
+        "Sidechain Listen",false));
     return result;
 }
 
@@ -105,7 +105,7 @@ character::Parameters YinyangCompressorProcessor::readParameters() const noexcep
     p.midSide = value (16) >= 0.5f;
     p.evenHarmonics = value (17);
     p.variTransient = value (18);
-    p.monitor = juce::roundToInt (value (21));
+    p.monitor = value (21) >= .5f;
     p.autoGain = value (20) >= 0.5f;
     return p;
 }
@@ -183,7 +183,7 @@ void YinyangCompressorProcessor::setStateInformation (const void* data, int size
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (parameters.state.getType()))
         {
-            auto state = juce::ValueTree::fromXml (*xml);
+            auto state = migrateControls (juce::ValueTree::fromXml (*xml));
             // Older sessions store this switch as a boolean. Keep that legacy
             // state field, then migrate it to an equivalent shelf amount below.
             if (! state.getChildWithProperty ("id", "highTilt").isValid())

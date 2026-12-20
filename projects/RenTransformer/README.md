@@ -1,11 +1,11 @@
 # Ren Transformer
 
 Ren Transformer isolates Yinyang Compressor's transformer and output controls in
-an independent J-SONIC plugin, with the same ebony panels, amber knobs,
-one-sentence hover hints, and 50–120% scalable editor. The compact 444 × 260
-interface places Core Drive, DC Bias, Response, Mix, and Output together in one row.
+an independent J-SONIC plugin, with the copper panels, amber knobs,
+one-sentence hover hints, and 50–120% scalable editor. The compact 444 × 366
+interface groups Core Drive, DC Bias and the three-way Material switch above Response, Mix and Output.
 
-![Native editor with tooltip](Previews/ren-transformer-tooltip.png)
+![Ren Transformer editor](../../docs/ui-refresh/RenTransformer.png)
 
 The DSP directly includes Yinyang's `OversampledTransformer`: 4× oversampling,
 magnetic hysteresis, frequency-dependent transformer response, and DC bias.

@@ -79,13 +79,13 @@ inline std::vector<Sound> factory (const juce::String& type)
         {"Utility","Flat",{{"attack",0}}},
         {"Utility","Find Attacks",{{"Audition",1},{"length",45}}}};
     if (type == "RenTapeState") return {
-        {"Bus","Master Reel",{{"drive",2},{"speed",30},{"wow",0},{"flutter",0},{"wear",0}}},
+        {"Bus","Master Reel",{{"tapeType",2},{"drive",2},{"speed",30},{"wow",0},{"flutter",0},{"wear",0}}},
         {"Bus","Warm Print",{{"drive",5},{"speed",15},{"bump",3},{"mix",80}}},
         {"Drums","Punch",{{"drive",9},{"speed",20},{"bump",4},{"mix",50}}},
         {"Drums","Dark Kit",{{"drive",7},{"speed",7.5f},{"wear",45}}},
         {"Music","Worn Keys",{{"drive",4},{"wow",60},{"flutter",35},{"wear",40}}},
-        {"Music","Vocal Reel",{{"drive",6},{"evenHarmonics",32},{"response",65},{"speed",24}}},
-        {"Showcase","Cassette",{{"speed",3.8f},{"wear",80},{"Hiss",1},{"wow",50},{"flutter",65}}},
+        {"Music","Vocal Reel",{{"tapeType",1},{"drive",6},{"evenHarmonics",32},{"response",65},{"speed",24}}},
+        {"Showcase","Cassette",{{"speed",3.8f},{"wear",80},{"hissLevel",100},{"wow",50},{"flutter",65}}},
         {"Showcase","Bent Capstan",{{"wow",100},{"flutter",95},{"speed",8},{"mix",70}}},
         {"Showcase","Parallel Rust",{{"drive",18},{"evenHarmonics",75},{"wear",90},{"mix",35}}},
         {"Showcase","Dub Bass",{{"drive",8},{"speed",12},{"bump",6},{"wear",60}}},

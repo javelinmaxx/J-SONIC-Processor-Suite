@@ -5,8 +5,8 @@ namespace
 {
 // Keep this order aligned with raw[] and the positional reads in process().
 // The IDs themselves are persisted in host automation and saved sessions.
-constexpr std::array<const char*, 20> parameterIds { "mode", "frequency", "q", "attenuationFrequency",
-    "attenuationQ", "threshold", "depth", "attack", "release", "output", "stereoLink", "bypass", "listen", "smart", "relative", "deltaSolo","frequencyB","qB","levelB","breath" };
+constexpr std::array<const char*, 21> parameterIds { "mode", "frequency", "q", "attenuationFrequency",
+    "attenuationQ", "threshold", "depth", "attack", "release", "output", "stereoLink", "bypass", "listen", "smart", "relative", "deltaSolo","frequencyB","qB","levelB","breath","breathThreshold" };
 constexpr float pi = 3.14159265358979323846f;
 }
 
@@ -45,6 +45,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout ShunDeEsserProcessor::create
     addFloat ("qB","Detector B Q",.5f,maximumFilterQ,.01f,2,1.2f,"Q");
     addFloat ("levelB","Detector B sensitivity",0,100,1,0,50,"%");
     addFloat ("breath","Breath reduction",0,18,.1f,0,6,"dB");
+    addFloat ("breathThreshold","Breath threshold",-70,0,.1f,-22.1f,-35,"dBFS");
     return layout;
 }
 
@@ -81,7 +82,7 @@ void ShunDeEsserProcessor::prepareToPlay (double rate, int)
 
 // Breath is quiet, broadband and weakly voiced. Reject isolated whistles,
 // bass-heavy vowels and loud attacks. Reuse the detail FFT scratch space.
-float ShunDeEsserProcessor::breathScore (size_t channel)
+float ShunDeEsserProcessor::breathScore (size_t channel, float maxEnergy)
 {
     for (size_t i=0; i<1024; ++i)
         fftData[i] = breathRing[channel][(size_t(analysisPosition)+1+i)%1024]
@@ -100,7 +101,7 @@ float ShunDeEsserProcessor::breathScore (size_t channel)
             ++bins;
         }
     }
-    if (energy<.003f || energy>1200.f || bins<3 || sum<1.e-5f) return 0;
+    if (energy<.003f || energy>maxEnergy || bins<3 || sum<1.e-5f) return 0;
     const auto flatness=std::exp (logs/bins)*bins/sum;
     return std::clamp ((flatness-.46f)*3.f,0.f,1.f)*std::clamp (1.5f-4.f*low/energy,0.f,1.f);
 }
@@ -405,6 +406,8 @@ void ShunDeEsserProcessor::process (juce::AudioBuffer<float>& buffer, bool hostB
     const auto normB = 1.f/(1+alphaB);
     const BiquadCoefficients filterB {alphaB*normB,0,-alphaB*normB,-2*std::cos (omegaB)*normB,(1-alphaB)*normB};
     const float sensitivity = value (18)*.01f, breathDb = value (19);
+    // One-sided FFT energy of the 1024-point Hann window for unit RMS.
+    const float maxBreathEnergy = 512.f * (1023.f * .375f) * std::pow (10.f,value(20)/10.f);
     const float breathAttack = 1-std::exp (-1.f/(sampleRate*.024f));
     const float breathRelease = 1-std::exp (-1.f/(sampleRate*.065f));
     if (sensitivity<=0) secondaryState = {};
@@ -443,7 +446,7 @@ void ShunDeEsserProcessor::process (juce::AudioBuffer<float>& buffer, bool hostB
             {
                 breathRing[c][size_t(analysisPosition)] = dry[c];
                 if (breathSamples==1024 && analysisPosition%512==511)
-                    breathTarget[c] = breathScore (c)*(1-juce::Decibels::decibelsToGain (-breathDb));
+                    breathTarget[c] = breathScore (c,maxBreathEnergy)*(1-juce::Decibels::decibelsToGain (-breathDb));
             }
             else breathTarget[c] = 0;
             breathLevel[c] += (breathTarget[c]-breathLevel[c])*

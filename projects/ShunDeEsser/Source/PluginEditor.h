@@ -110,10 +110,10 @@ private:
     DetectorModeSwitch detectorMode;
     juce::Slider algorithm;
     juce::Label algorithmLabel;
-    std::array<juce::Slider, 14> sliders;
-    std::array<juce::Label, 14> labels;
+    std::array<juce::Slider, 15> sliders;
+    std::array<juce::Label, 15> labels;
     using State = juce::AudioProcessorValueTreeState;
-    std::array<std::unique_ptr<State::SliderAttachment>, 14> attachments;
+    std::array<std::unique_ptr<State::SliderAttachment>, 15> attachments;
     std::unique_ptr<State::ButtonAttachment> bypassAttachment;
     std::unique_ptr<State::ButtonAttachment> deltaHistoryAttachment;
     bool lastSpectralMode = false, lastSplitMode = false;

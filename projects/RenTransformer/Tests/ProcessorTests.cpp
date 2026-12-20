@@ -149,7 +149,7 @@ int main (int argc, char** argv)
         if (argc > 2 && juce::String (argv[1]) == "--editor")
         {
             const juce::File clean (argc > 3 ? argv[3] : "");
-            editorTests<RenTransformerProcessor> (juce::File (argv[2]), 260, 5, 444,
+            editorTests<RenTransformerProcessor> (juce::File (argv[2]), 366, 6, 444,
                                                    argc > 3 ? &clean : nullptr);
         }
         std::cout << checks << " Ren Transformer checks passed\n"; return 0;

@@ -920,10 +920,11 @@ int main (int argc, char** argv)
         }
         spectrumTests(); detailBandTests (juce::File ("/tmp/shun-detail-tests"));
         ShunDeEsserProcessor processor;
-        const auto attenuation = [] (float band, float breath, bool noise)
+        const auto attenuation = [] (float band, float breath, bool noise, float limit=-22.1f)
         {
             ShunDeEsserProcessor p;
             set (p,"frequency",2000); set (p,"q",4); set (p,"frequencyB",10000);
+            set (p,"breathThreshold",limit);
             set (p,"levelB",band); set (p,"breath",breath); set (p,"threshold",noise ? 0 : -30);
             p.prepareToPlay (48000,256);
             juce::AudioBuffer<float> block (2,256);
@@ -943,7 +944,8 @@ int main (int argc, char** argv)
         };
         check (attenuation (100,0,false)>attenuation (0,0,false)+3,"second detector catches a distant sibilant");
         check (attenuation (0,9,true)>6 && attenuation (0,0,true)<.01f,"quiet broadband breath attenuation");
-        check (processor.getParameters().size() == 20, "all de-esser parameters are registered");
+        check (attenuation (0,9,true,-50)<.01f,"breath threshold rejects louder noise");
+        check (processor.getParameters().size() == 21, "all de-esser parameters are registered");
         check (processor.getName() == "Shun De-Esser", "plug-in identity is Shun De-Esser");
         for (int mode = 0; mode < 4; ++mode)
         {
@@ -1177,7 +1179,7 @@ int main (int argc, char** argv)
                         if (auto* readout = dynamic_cast<juce::Label*> (nested))
                             check (readout->getTooltip() == hint, "Shun readout shares its control hint");
             }
-            check (tooltipWindows == 1 && hintedControls == 34,
+            check (tooltipWindows == 1 && hintedControls == 36,
                    "Shun has one tooltip window and hints for every control and caption");
             juce::Button* deltaHistory = nullptr;
             for (auto* child : editor->getChildren())

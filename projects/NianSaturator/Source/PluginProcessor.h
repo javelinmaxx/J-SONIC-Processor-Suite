@@ -73,7 +73,7 @@ private:
     std::array<FDeltaHighPass,2> fDeltaHighPass {};
     std::array<std::array<float,2>,2> tubeDcState {};
     std::array<std::array<float,2>,2> tubeRmsState {}, tubeGainState {};
-    std::array<juce::SmoothedValue<float>,2> peakGain;
+    std::array<juce::SmoothedValue<float>,2> bandAmount;
     juce::SmoothedValue<float> crossoverAlpha, modeBlend, bypassBlend, mixBlend, deltaSoloBlend;
     std::array<character::Oversampling4x, 2> converters;
     static constexpr int latency = character::Oversampling4x::latencySamples;

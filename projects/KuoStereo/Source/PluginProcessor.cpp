@@ -25,8 +25,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout KuoStereoProcessor::layout()
     add ("output", "Output", -12, 12, 0.1f, 0, "dB");
     result.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bypass", 1 },
         "Bypass", false));
-    constexpr const char* names[] {"Low Mid gain","Middle Mid gain","High Mid gain","Low Side gain","Middle Side gain","High Side gain"};
-    for (size_t i=0; i<6; ++i) add (fieldIds[i],names[i],0,200,.1f,100,"%");
+    constexpr const char* names[] {"Low M/S balance","Mid M/S balance","High M/S balance"};
+    for (size_t i=0; i<3; ++i) add (fieldIds[i],names[i],0,100,.1f,50,"%");
     return result;
 }
 
@@ -587,14 +587,18 @@ void KuoStereoProcessor::process (juce::AudioBuffer<float>& buffer, bool hostByp
         // Complementary bands at the meter frequencies. Apply only the
         // difference from unity to retain the original samples at defaults.
         float change[2] {};
+        float balance[3];
+        for (size_t band=0;band<3;++band)
+            balance[band]=2.f*field[band].getNextValue()-1.f;
         for (size_t c=0; c<2; ++c)
         {
             const auto x = .5f*(c == 0 ? l+r : l-r);
             fieldLow[c] += lowCoefficient*(x-fieldLow[c]);
             fieldUpper[c] += upperCoefficient*(x-fieldUpper[c]);
-            change[c] = fieldLow[c]*(field[3*c].getNextValue()-1)
-                      + (fieldUpper[c]-fieldLow[c])*(field[3*c+1].getNextValue()-1)
-                      + (x-fieldUpper[c])*(field[3*c+2].getNextValue()-1);
+            // Leave the favoured channel at unity and fade the other to zero.
+            const auto trim=[&] (size_t band) { return std::min (0.f,c==0 ? -balance[band] : balance[band]); };
+            change[c] = fieldLow[c]*trim(0) + (fieldUpper[c]-fieldLow[c])*trim(1)
+                      + (x-fieldUpper[c])*trim(2);
         }
         left[i] = bypass ? dryOutputLeft : (l + change[0] + change[1]) * gain;
         right[i] = bypass ? dryOutputRight : (r + change[0] - change[1]) * gain;
@@ -614,7 +618,7 @@ void KuoStereoProcessor::setStateInformation (const void* data, int size)
 {
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (parameters.state.getType()))
-            parameters.replaceState (juce::ValueTree::fromXml (*xml));
+            parameters.replaceState (migrateControls (juce::ValueTree::fromXml (*xml)));
 }
 
 juce::AudioProcessorEditor* KuoStereoProcessor::createEditor()

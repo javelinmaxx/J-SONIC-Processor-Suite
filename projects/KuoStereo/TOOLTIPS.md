@@ -17,4 +17,4 @@
 | Low Velvet | Sets the low-frequency Velvet level from 0% to 200%. |
 | Mid Velvet | Sets the mid-frequency Velvet level from 0% to 200%. |
 | High Velvet | Sets the high-frequency Velvet level from 0% to 200%. |
-| M and S | Adjust final mid and side levels independently from zero to twice unity in each displayed band. |
+| M/S balance | Balances this band from mid only through unchanged at 50% to side only. |

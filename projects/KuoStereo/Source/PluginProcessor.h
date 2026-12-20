@@ -10,7 +10,7 @@
 class KuoStereoProcessor final : public juce::AudioProcessor
 {
 public:
-    static constexpr const char* fieldIds[] {"midLow","midMid","midHigh","sideLow","sideMid","sideHigh"};
+    static constexpr const char* fieldIds[] {"balanceLow","balanceMid","balanceHigh"};
     KuoStereoProcessor();
     ~KuoStereoProcessor() override;
     void prepareToPlay (double, int) override;
@@ -103,7 +103,7 @@ private:
     std::array<std::array<ScopePoint, scopePoints>, 3> scope {};
     std::atomic<int> scopeWrite { 0 };
     std::atomic<float> currentDelayMs { 12 };
-    std::array<juce::SmoothedValue<float>,6> field;
+    std::array<juce::SmoothedValue<float>,3> field;
     std::array<float,2> fieldLow {}, fieldUpper {};
     std::array<float, 2> lowState {}, upperState {};
     int writePosition = 0, sampleCount = 0, analysisCounter = 0, scopeCounter = 0;

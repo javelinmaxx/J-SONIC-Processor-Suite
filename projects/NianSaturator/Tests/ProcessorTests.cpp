@@ -119,6 +119,22 @@ int main(int argc,char** argv)
                 throw std::runtime_error("Tube lookup must match the analytic saturation curve, including overload");
         }
         verifyParameterRetention<NianSaturatorProcessor>();
+        for (int mode : {0,1})
+        {
+            NianSaturatorProcessor legacy;
+            auto state=legacy.parameters.copyState();
+            state.getChildWithProperty("id","mode").setProperty("value",mode,nullptr);
+            juce::ValueTree cuts("PARAM");
+            cuts.setProperty("id","peakCut",nullptr);
+            cuts.setProperty("value",1,nullptr);
+            state.appendChild(cuts,nullptr);
+            juce::MemoryBlock data;
+            juce::AudioProcessor::copyXmlToBinary(*state.createXml(),data);
+            legacy.setStateInformation(data.getData(),int(data.getSize()));
+            if (legacy.parameters.getRawParameterValue("lowDrive")->load()!=(mode ? 30.f : -30.f)
+                || legacy.parameters.getRawParameterValue("highDrive")->load()!=30.f)
+                throw std::runtime_error("Legacy cut direction applies only to F mode");
+        }
         for (bool tube : {false,true})
         {
             NianSaturatorProcessor timing;
@@ -186,8 +202,7 @@ int main(int argc,char** argv)
         for (bool cut : {false,true})
         {
             NianSaturatorProcessor capped;
-            set(capped,"peakCut",cut ? 1.f : 0.f);
-            set(capped,"crossover",1000); set(capped,"lowDrive",100); set(capped,"highDrive",0);
+            set(capped,"crossover",1000); set(capped,"lowDrive",cut ? -100 : 100); set(capped,"highDrive",0);
             capped.prepareToPlay(48000,128);
             NianSaturatorTestAccess::holdBandForGainTest(capped,0,200.f);
             juce::AudioBuffer<float> tone(2,128); juce::MidiBuffer empty;
@@ -241,7 +256,11 @@ int main(int argc,char** argv)
         for(int i=0;i<128;++i) { const auto x=float(.5*std::sin(i*.1)); difference+=std::abs(audio.getSample(0,i)-x); }
         if(difference<1) throw std::runtime_error("drive must change the signal");
         {
-            NianSaturatorProcessor dry, half, wet;
+            NianSaturatorProcessor dry, half, wet, inverted, neutral;
+            set(neutral,"mode",1); set(neutral,"lowDrive",0); set(neutral,"highDrive",0);
+            neutral.prepareToPlay(48000,128);
+            set(inverted,"mode",1); set(inverted,"lowDrive",-90); set(inverted,"highDrive",-90);
+            inverted.prepareToPlay(48000,128);
             for(auto* processor : {&dry,&half,&wet})
             {
                 set(*processor,"mode",1); set(*processor,"lowDrive",90); set(*processor,"highDrive",90);
@@ -258,7 +277,16 @@ int main(int argc,char** argv)
                                       +.17*std::sin(juce::MathConstants<double>::twoPi*3200*n/48000));
                     for(auto* target : {&a,&b,&c}) {target->setSample(0,i,x);target->setSample(1,i,-x);}
                 }
+                juce::AudioBuffer<float> negative;
+                negative.makeCopyOf(c);
+                juce::AudioBuffer<float> baseline;
+                baseline.makeCopyOf(c);
+                neutral.processBlock(baseline,empty);
+                inverted.processBlock(negative,empty);
                 dry.processBlock(a,empty); half.processBlock(b,empty); wet.processBlock(c,empty);
+                for(int i=0;i<128;++i)
+                    if(std::abs(negative.getSample(0,i)+c.getSample(0,i)-2*baseline.getSample(0,i))>1.e-4f)
+                        throw std::runtime_error("Opposite T drive contributions must cancel");
                 if(block>3) for(int i=0;i<128;++i)
                 {
                     const auto n=block*128+i-dry.getLatencySamples();

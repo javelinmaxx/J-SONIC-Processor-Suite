@@ -9,7 +9,7 @@ struct Engine
     static constexpr auto state="TanState", option="Audition", hint="Hear only the transients selected by the detector.";
     static constexpr auto first="TRANSIENT SHAPE", second="SPECTRAL WEIGHT  /  OUTPUT";
     static constexpr unsigned colour=0xff325052;
-    static constexpr bool external=true;
+    static constexpr bool external=true, selectableType=false;
     static constexpr ren::Control controls[] {
         {"attack","Attack","dB",-18,18,4,"Boosts or softens detected attacks."},
         {"sustain","Sustain","dB",-18,18,0,"Adjusts the level between attacks."},

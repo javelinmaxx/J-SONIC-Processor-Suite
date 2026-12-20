@@ -21,4 +21,4 @@
 | DC bias | Adds transformer asymmetry to increase even harmonics. |
 | Transformer | Saves CPU when Off; adds Yinyang's transformer coloration when On. |
 | Bypass | Bypasses the overdrive and transformer while preserving plugin latency. |
-| Tilt | Pushes highs into the drive and applies the inverse tilt to the generated residual. |
+| Tilt | Turn left for more bass drive or right for more treble drive with an inverse tilt after the circuit. |

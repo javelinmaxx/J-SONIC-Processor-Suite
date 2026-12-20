@@ -21,7 +21,7 @@ struct Parameters
     float releaseMs = 150, kneeDb = 6, outputDb = 0, mix = 1;
     float sidechainHz = 80, driveDb = 6, stereoLink = 100, evenHarmonics = 0, highTiltDb = 0;
     float variTransient = 0;
-    int monitor = 0;
+    bool monitor = false;
     bool transformer = false, bypass = false, upward = false, midSide = false, autoGain = false;
 };
 
@@ -202,7 +202,7 @@ public:
                     p.highTiltDb, p.upward ? 1.0f : 0.0f,
                     p.stereoLink * 0.01f, p.midSide ? 1.0f : 0.0f,
                     p.evenHarmonics * 0.01f, p.variTransient * 0.0025f,
-                    makeupGain, p.monitor == 1 ? 1.f : 0.f, p.monitor == 2 ? 1.f : 0.f };
+                    makeupGain, p.monitor ? 1.f : 0.f };
         // This one-pole HPF affects only the detector. High Tilt is a separate
         // shelf applied to the signed sidechain after this HPF.
         hpEnabled = p.sidechainHz > 0;
@@ -356,7 +356,7 @@ private:
                 const auto sensed = sidechainShelves[c].process (sidechain);
                 // Peak-link the processed left/right detector signals. Every
                 // model then sees the same control envelope, preserving stereo.
-                audition[c] = sensed * values[listen] + detectorInput * values[rawListen];
+                audition[c] = sensed * values[listen];
                 sensedDetector[c] = std::abs (sensed);
             }
             const auto linkedPeak = channelCount == 2 ? std::max (sensedDetector[0], sensedDetector[1])
@@ -487,7 +487,7 @@ private:
                 channels[ch][sample] = transformerEnabled
                     ? mixed + values[transformer] * (coloured - mixed)
                     : mixed;
-                channels[ch][sample] = channels[ch][sample] * (1.f-values[listen]-values[rawListen]) + audition[c];
+                channels[ch][sample] = channels[ch][sample] * (1.f-values[listen]) + audition[c];
             }
             if (channelCount == 2 && values[midSide] > 0)
             {
@@ -505,7 +505,7 @@ private:
     friend struct CompressorTestAccess;
     static constexpr float pi = 3.14159265358979323846f;
     // Indexes into the smoothed value/target arrays above.
-    enum Control { input, threshold, ratio, knee, output, mix, drive, transformer, bypass, highTilt, upward, stereoLink, midSide, evenHarmonics, variTransient, autoMakeup, listen, rawListen };
+    enum Control { input, threshold, ratio, knee, output, mix, drive, transformer, bypass, highTilt, upward, stereoLink, midSide, evenHarmonics, variTransient, autoMakeup, listen };
 
     struct Detector
     {
@@ -541,7 +541,7 @@ private:
     float smoothing = 0, hpCoefficient = 0, slowRelease = 0, rmsCoefficient = 0;
     float slowReleaseLog = 0;
     float meterReduction = 0;
-    std::array<float, 18> values {}, targets {};
+    std::array<float, 17> values {}, targets {};
     std::array<float, 4> weights {}, attacks {}, releases {};
     std::array<float, 4> attackLogs {}, releaseLogs {};
     std::array<std::array<Detector, 4>, 2> states {};

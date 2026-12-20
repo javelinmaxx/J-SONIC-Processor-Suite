@@ -109,7 +109,7 @@ All controls have one-sentence hover hints, listed in [TOOLTIPS.md](TOOLTIPS.md)
 
 ## Drive tilt
 
-Tilt applies a fixed shelf before the circuit, from about −6 dB at DC to +6 dB at Nyquist. A reciprocal filter after subtraction of the aligned input restores the balance of the wet residual before Tone and Smart. The clean branch stays flat.
+Turn Tilt left to drive bass harder or right to drive treble harder. The center is flat. At either extreme the shelf reaches about +6 dB at one end of the spectrum and −6 dB at the other. A reciprocal filter after subtraction of the aligned input restores the balance of the wet residual before Tone and Smart. The clean branch stays flat.
 
 ## Circuit models
 

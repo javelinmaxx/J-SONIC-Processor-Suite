@@ -1,4 +1,5 @@
 #pragma once
+#include "../../ThreeWaySwitch.h"
 #include "../../PresetStrip.h"
 #include "../../EditorDimming.h"
 #include "../../PluginGpuRenderer.h"
@@ -14,14 +15,18 @@ public:
     void resized() override;
 private:
     pluginGpu::Renderer gpu;
-    static constexpr int designWidth = 444, designHeight = 260;
+    static constexpr int designWidth = 444, designHeight = 366;
     StageLookAndFeel look;
     juce::TooltipWindow tooltipWindow { this };
     suitePresets::Strip comparison;
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     StageBypassButton bypass;
-    juce::ComboBox material;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> materialAttachment;
+    struct CoreTheme
+    {
+        juce::Colour control=stageStyle::amber, secondary=stageStyle::foreground, switchSurface=stageStyle::inset;
+    };
+    ThreeWaySwitch<CoreTheme> material {"MATERIAL",{"Steel","Nickel","Ferrite"}};
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> materialAttachment;
     std::array<juce::Slider, 5> sliders;
     std::array<juce::Label, 5> labels;
     using State = juce::AudioProcessorValueTreeState;

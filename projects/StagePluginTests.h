@@ -102,6 +102,7 @@ template <typename Processor> void editorTests (const juce::File& destination, i
     destination.getParentDirectory().createDirectory();
     check (image.isValid() && juce::PNGImageFormat().writeImageToStream (image, png)
         && destination.replaceWithData (png.getData(), png.getDataSize()), "native preview is saved");
+    tooltip->hideTip();
     for (float factor : { 0.5f, 1.2f })
     {
         editor->setSize (juce::roundToInt (width * factor), juce::roundToInt (height * factor));
@@ -111,7 +112,7 @@ template <typename Processor> void editorTests (const juce::File& destination, i
             const auto area = editor->getLocalArea (child, child->getLocalBounds());
             auto* hit = editor->getComponentAt (area.getCentre());
             check (editor->getLocalBounds().contains (area) && (hit == child || child->isParentOf (hit)),
-                   "controls remain visible and clickable at 50 and 120 percent");
+                   ("scaled control hit test failed at "+area.toString()+" "+child->getName()).toRawUTF8());
         }
     }
 }

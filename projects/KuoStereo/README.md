@@ -59,7 +59,7 @@ transient protection, Velvet widening, and the frequency display.
   Each display scales its points automatically so quieter bands remain visible.
 
 The controls are Center Delay, Variability, Max Rate, Dynamic, Velvet
-Width, Transient, Attack, Low/Mid/High Velvet, Output, and Bypass. All are host
+Width, Transient, Attack, Low/Mid/High Velvet, three M/S balances, Output, and Bypass. All are host
 parameters and survive state recall.
 The plug-in accepts stereo input and output, offers VST3 and Standalone builds,
 and also builds as an Audio Unit on macOS. It reports 1.5 ms of lookahead
@@ -78,4 +78,4 @@ the root [README](../../README.md).
 
 ## Frequency field
 
-Vertical faders feed Velvet. Horizontal M and S faders act after Haas and Velvet, with complementary first-order splits at 250 Hz and 2.5 kHz. Double-click to restore 100%. Muting the three S faders removes both the original and generated side signals.
+Vertical faders feed Velvet. The horizontal M/S balance under each meter acts after Haas and Velvet, with complementary first-order splits at 250 Hz and 2.5 kHz. At 0% only mid remains. At 100% only side remains. Double-click to return to 50% with both components at unity. Older sessions retain their M/S ratios where defined, but the single control cannot reproduce common gain or a fully muted band.

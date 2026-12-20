@@ -4,7 +4,8 @@
 |---|---|
 | Plugin title | Shows the developer, year and version. |
 | Bypass | Bypasses processing with latency compensation. |
-| Hiss | Adds low-level independent tape noise. |
+| Hiss | Adds adjustable independent tape noise to each playback channel. |
+| Tape Type | Choose Normal, Chrome or Metal for progressively more recording headroom and treble extension. |
 | Core Drive | Sets the drive into the magnetic stage. |
 | DC Bias | Offsets the magnetic operating point for asymmetric saturation. |
 | Response | Blends in magnetic memory and frequency response. |

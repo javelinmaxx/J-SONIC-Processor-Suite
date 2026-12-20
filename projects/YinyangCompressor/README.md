@@ -39,7 +39,7 @@ analog hardware.
 
 ## Sidechain monitoring
 
-The vertical Monitor switch selects Normal, Listen or Raw. Listen taps the signed detector after HPF and tilt, before rectification or channel linking. Raw taps before both filters and includes input gain. The external bus is used when enabled. Compression keeps running in both monitor positions.
+The Routing switch selects L/R, Listen or M/S. Center it to hear the detector after HPF and tilt, before rectification or channel linking. The external bus is used when enabled. Compression keeps running in the last selected stereo mode.
 
 ## Controls and signal path
 
@@ -130,7 +130,7 @@ Mix, and Stereo Link sit directly below it. Bypass is a button beside the
 plug-in name. Sidechain combines Detector HPF, SC High Tilt, and Mid/Side.
 Transformer enable, Core Drive, and DC Bias share a Transformer Stage section.
 The Auto Gain button sits beside the Output section title.
-The compact analog switches show ON/OFF or M/S/L/R at either end of the lever.
+The Routing switch places Listen between L/R and M/S.
 The history line runs oldest at left to current at right. **Click the trace to
 show the waveform overlay**, then click again to hide it. The
 waveform view overlays the uncompressed input in pale grey and the actual

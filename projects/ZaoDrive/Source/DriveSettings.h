@@ -13,6 +13,6 @@ struct Settings
     bool autoCompensate = false;
     float autoGain = 1; // Runtime reference result, not a host parameter.
     float foldStages = 1;
-    bool tilt = false;
+    float tilt = 0; // -1 bass emphasis, +1 treble emphasis
 };
 }

@@ -8,10 +8,10 @@ namespace tape
 {
 struct Engine
 {
-    static constexpr auto state="RenTapeState", option="Hiss", hint="Adds low-level independent tape noise.";
+    static constexpr auto state="RenTapeState", option="tapeType", hint="Choose Normal, Chrome or Metal for progressively more recording headroom and treble extension.";
     static constexpr auto first="RECORD  /  MAGNETIC RESPONSE", second="TRANSPORT  /  PLAYBACK";
     static constexpr unsigned colour=0xff743e32;
-    static constexpr bool external=false;
+    static constexpr bool external=false, selectableType=true;
     static constexpr ren::Control controls[] {
         ren::drive,ren::bias,ren::response,
         {"speed","Speed","ips",3.8f,30,15,"Sets tape speed in inches per second and shifts the head bump and treble loss."},
@@ -19,10 +19,11 @@ struct Engine
         {"wow","Wow","%",0,100,8,"Adds slow tape speed drift."},
         {"flutter","Flutter","%",0,100,5,"Adds faster capstan modulation."},
         {"wear","Wear","%",0,100,10,"Increases high frequency loss and uneven tape contact."},
-        ren::mix,ren::output
+        ren::mix,ren::output,
+        {"hissLevel","Hiss","%",0,100,0,"Adds adjustable independent tape noise to each playback channel."}
     };
     using Frame=std::array<float,2>;
-    using Settings=std::array<float,10>;
+    using Settings=std::array<float,std::size(controls)>;
     struct Channel
     {
         character::Oversampling4x converter;
@@ -54,9 +55,11 @@ struct Engine
         }
     }
     int tapePos=0;
-    void tick (Frame& audio,const Frame&,const Settings& p,float hiss,float bypass)
+    void tick (Frame& audio,const Frame&,const Settings& p,float type,float bypass)
     {
-        const float drive=juce::Decibels::decibelsToGain (p[0]);
+        // Interpolate the formulation while the selector ramps over 10 ms.
+        const float hiss=p[10]*.01f;
+        const float drive=juce::Decibels::decibelsToGain (p[0])/(1.f+.25f*type);
         const float bias=p[1]*.006f, response=p[2]*.01f, speed=p[3]/15.f;
         const float wear=p[7]*.01f;
         const auto& curve=character::transformerTanh;
@@ -65,7 +68,7 @@ struct Engine
         const float bump=response*(juce::Decibels::decibelsToGain (p[4])-1);
         const float gain=juce::Decibels::decibelsToGain (p[9]);
         constexpr auto tau=juce::MathConstants<float>::twoPi;
-        const float high=1-std::exp (-tau*17500.f*std::sqrt(speed)*(1-.8f*wear)/rate);
+        const float high=1-std::exp (-tau*17500.f*(1.f+.2f*type)*std::sqrt(speed)*(1-.8f*wear)/rate);
         const float f=2*std::sin (.5f*tau*65.f*speed/rate);
         const auto oscillator=[this] (double freq)
         { return float(std::sin (time*juce::MathConstants<double>::twoPi*freq)); };
@@ -85,7 +88,7 @@ struct Engine
             {
                 const float field=x*drive;
                 const float memory=t.magnetic.process (field,drive);
-                const float flux=field+.42f*response*(field-memory);
+                const float flux=field+(.42f-.08f*type)*response*(field-memory);
                 x=(curve.evaluate (flux+bias)-offset)*normal;
             }
             const float x=t.converter.downsample (frame);

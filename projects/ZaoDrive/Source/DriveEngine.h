@@ -264,7 +264,7 @@ private:
             if (firstSettings) smoother.setCurrentAndTargetValue (target);
             else smoother.setTargetValue (target);
         };
-        set (tiltIn, s.tilt ? 1.f : 0.f); set (tiltOut, s.tilt ? 1.f : 0.f);
+        set (tiltIn, s.tilt); set (tiltOut, s.tilt);
         set (inputGain, juce::Decibels::decibelsToGain (std::clamp (s.inputDb, -24.0f, 24.0f)));
         set (driveGain, juce::Decibels::decibelsToGain (std::clamp (s.driveDb, 0.0f, 36.0f)));
         set (toneCutoff, std::clamp (s.toneHz, 1200.0f, static_cast<float> (std::min (18000.0, sampleRate * 0.45))));
@@ -307,12 +307,12 @@ private:
     }
 
     SmartHarmonics smart;
-    // Bilinear shelf with gains 0.5 at DC and 2 at Nyquist. Swapping
-    // numerator and denominator exactly inverts the fixed pre-emphasis.
+    // Bipolar shelf with reciprocal low and high gains. Swapping
+    // numerator and denominator exactly inverts the drive pre-emphasis.
     float shelf (float x, float& state, float depth, bool inverse) const noexcept
     {
-        if (depth<=0.f) { state=0; return x; }
-        const float hi = 1.f+depth, lo = 1.f/hi;
+        if (std::abs(depth)<1.e-7f) { state=0; return x; }
+        const float hi = depth<0 ? 1.f/(1.f-depth) : 1.f+depth, lo = 1.f/hi;
         const float a = hi+lo*tiltPole, b = lo*tiltPole-hi;
         const float c = 1.f+tiltPole, d = tiltPole-1.f;
         const float y = ((inverse ? c : a)*x+state)/(inverse ? a : c);

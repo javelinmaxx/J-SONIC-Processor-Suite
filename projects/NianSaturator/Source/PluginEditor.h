@@ -45,8 +45,6 @@ private:
     suitePresets::Strip comparison;
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     StageBypassButton bypass;
-    juce::ComboBox peakCut;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> peakCutAttachment;
     juce::ComboBox mode;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> modeAttachment;
     std::array<juce::Slider, 6> sliders;

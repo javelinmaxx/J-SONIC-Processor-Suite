@@ -22,4 +22,5 @@
 | Attenuation history | Click the attenuation history to audition the signal removed by de-essing. |
 | Spectrum / response display | Shows the stereo input spectrum from minus 120 to 0 dBFS behind the response curves, with active Brilliant restoration or Smooth suppression bands shaded in gold. |
 | B Freq, B Q and B Level | Tune a second detector and set its sensitivity from off to full. |
-| Breath | Reduces quiet broadband breaths by up to this amount. |
+| Breath Threshold | Sets the loudest sound eligible for breath detection, with higher thresholds including louder breaths. |
+| Breath Reduction | Reduces quiet broadband breaths by up to this amount. |

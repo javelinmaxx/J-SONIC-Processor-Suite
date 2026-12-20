@@ -27,15 +27,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout NianSaturatorProcessor::crea
         [](float,float,float value) { return std::round(value); }};
     result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"crossover",1},
         "Crossover",crossoverRange,1000.f,juce::AudioParameterFloatAttributes().withLabel("Hz")));
-    add("lowDrive","Low",0,100,30,"%");
-    add("highDrive","High",0,100,30,"%"); add("mix","Mix",0,100,100,"%");
+    add("lowDrive","Low",-100,100,30,"%");
+    add("highDrive","High",-100,100,30,"%"); add("mix","Mix",0,100,100,"%");
     add("output","Output",-12,12,0,"dB");
     result.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"mode",1},"Mode",juce::StringArray{"F / Peak","T / Drive"},0));
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"bypass",1},"Bypass",false));
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"deltaSolo",1},"Delta solo",false));
     add("transient","Transient",0,100,0,"%");
-    result.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"peakCut",2},
-        "F polarity",juce::StringArray{"Boost both","Cut low","Cut high","Cut both"},0));
     return result;
 }
 NianSaturatorProcessor::NianSaturatorProcessor() : AudioProcessor(BusesProperties().withInput("Input",juce::AudioChannelSet::stereo(),true).withOutput("Output",juce::AudioChannelSet::stereo(),true)), parameters(*this,nullptr,"NianSaturatorState",createParameterLayout()) {}
@@ -48,7 +46,7 @@ void NianSaturatorProcessor::setStateInformation(const void* data,int size)
 {
     auto xml=getXmlFromBinary(data,size);
     if (!xml || !xml->hasTagName(parameters.state.getType())) return;
-    auto state=juce::ValueTree::fromXml(*xml);
+    auto state=migrateControls(juce::ValueTree::fromXml(*xml));
     if (!state.getChildWithProperty("id","transient").isValid())
     {
         juce::ValueTree timing("PARAM");
@@ -70,11 +68,10 @@ void NianSaturatorProcessor::prepareToPlay(double rate,int) { stopAnalysisWorker
     displayFifo.reset(); setLatencySamples(latency+lookaheadSamples);
     for(size_t i=0;i<window.size();++i)
         window[i]=.5f-.5f*std::cos(juce::MathConstants<float>::twoPi*float(i)/float(window.size()-1));
-    const auto cuts=juce::roundToInt(parameters.getRawParameterValue("peakCut")->load());
-    for (size_t i=0;i<peakGain.size();++i)
+    for (size_t i=0;i<bandAmount.size();++i)
     {
-        peakGain[i].reset(sampleRate,.01);
-        peakGain[i].setCurrentAndTargetValue((cuts & (1<<i)) ? -.49881277f : .9952623f);
+        bandAmount[i].reset(sampleRate,.01);
+        bandAmount[i].setCurrentAndTargetValue(parameters.getRawParameterValue(i==0 ? "lowDrive" : "highDrive")->load()*.01f);
     }
     crossoverAlpha.reset(sampleRate,.02); modeBlend.reset(sampleRate,.02); bypassBlend.reset(sampleRate/4.f,.02);
     mixBlend.reset(sampleRate/4.f,.02); deltaSoloBlend.reset(sampleRate/4.f,.02);
@@ -266,16 +263,13 @@ void NianSaturatorProcessor::process(juce::AudioBuffer<float>& b,bool hostBypass
     auto get=[this](const char* id){return parameters.getRawParameterValue(id)->load();};
     const auto crossover=std::clamp(get("crossover"),80.f,std::min(8000.f,sampleRate*.1f));
     const std::array<float,2> amount {get("lowDrive")*.01f,get("highDrive")*.01f};
-    const auto cuts=juce::roundToInt(get("peakCut"));
-    for(int i=0;i<2;++i)
-    {
-        // Preserve the original boost taper. Full subtraction leaves -6 dB at band centre.
-        const auto target=(cuts & (1<<i)) ? -.49881277f : .9952623f;
-        peakGain[size_t(i)].setTargetValue(target);
-    }
+    for (size_t i=0;i<amount.size();++i) bandAmount[i].setTargetValue(amount[i]);
+    // Drive magnitude defines the transfer curve. Polarity only changes
+    // the contribution of the generated residual, never the dry signal.
+    const std::array<float,2> intensity {std::abs(amount[0]),std::abs(amount[1])};
     const auto gain=juce::Decibels::decibelsToGain(get("output"));
-    const std::array<float,2> drives {1+amount[0]*2,1+amount[1]*2};
-    const std::array<float,2> biases {.04f*amount[0],.04f*amount[1]};
+    const std::array<float,2> drives {1+intensity[0]*2,1+intensity[1]*2};
+    const std::array<float,2> biases {.04f*intensity[0],.04f*intensity[1]};
     const std::array<float,2> centers {std::atan(drives[0]*biases[0]),std::atan(drives[1]*biases[1])};
     const std::array<float,2> normalizers {
         1.f/(std::atan(drives[0]*(1.f+biases[0]))-centers[0]),
@@ -400,7 +394,7 @@ void NianSaturatorProcessor::process(juce::AudioBuffer<float>& b,bool hostBypass
         lookaheadPosition=(lookaheadPosition+1)%lookaheadSamples;
         for(int phase=0;phase<4;++phase)
         {
-            const float signedGain[]{ peakGain[0].getNextValue(),peakGain[1].getNextValue() };
+            const float signedGain[]{ bandAmount[0].getNextValue(),bandAmount[1].getNextValue() };
             const auto alpha=crossoverAlpha.getNextValue(), mode=modeBlend.getNextValue();
             if(!peakMode && mode>=.9999f && !fSuspended)
             {
@@ -454,7 +448,8 @@ void NianSaturatorProcessor::process(juce::AudioBuffer<float>& b,bool hostBypass
                         const auto filtered=c[0]*bands[side]+z1[index][band];
                         z1[index][band]=-c[1]*filtered+z2[index][band];
                         z2[index][band]=-c[0]*bands[side]-c[2]*filtered;
-                        peakDelta+=filtered*amount[side]*signedGain[side]*peakEnvelope[band];
+                        const float level=signedGain[side];
+                        peakDelta+=filtered*level*(level<0 ? .49881277f : .9952623f)*peakEnvelope[band];
                     }
                 float tube=x;
                 if(mode>0 && !tubeSuspended)
@@ -473,7 +468,7 @@ void NianSaturatorProcessor::process(juce::AudioBuffer<float>& b,bool hostBypass
                         const auto residual=shaped-bands[band];
                         auto& dc=tubeDcState[index][band];
                         dc+=dcStep*(residual-dc);
-                        tube+=.45f*amount[band]*dynamicGain*(residual-dc);
+                        tube+=.45f*signedGain[band]*dynamicGain*(residual-dc);
                     }
                 // Remove sub-bass from the F-mode addition without cutting
                 // the original signal or the T-mode harmonic residual.

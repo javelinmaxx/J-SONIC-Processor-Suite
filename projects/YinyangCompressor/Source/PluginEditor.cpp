@@ -31,23 +31,34 @@ YinyangCompressorEditor::YinyangCompressorEditor (YinyangCompressorProcessor& p)
     addAndMakeVisible (transformer);
     addAndMakeVisible (bypass);
     addAndMakeVisible (monitor);
-    monitor.setTooltip ("Normal plays the mix, Listen auditions the filtered detector and Raw plays the detector before HPF and tilt.");
-    monitorLink = std::make_unique<State::SliderAttachment> (p.parameters,"scMonitor",monitor);
+    monitor.setTooltip ("Select L/R or M/S processing, or listen to the filtered sidechain in the center position.");
+    monitor.onValueChange = [this]
+    {
+        const int position = juce::roundToInt (monitor.getValue());
+        auto update = [this] (const char* id, bool on)
+        {
+            auto* parameter = processor.parameters.getParameter (id);
+            if ((parameter->getValue() >= .5f) == on) return;
+            parameter->beginChangeGesture();
+            parameter->setValueNotifyingHost (on ? 1.f : 0.f);
+            parameter->endChangeGesture();
+        };
+        // Listening leaves the current stereo matrix running.
+        if (position != 1) update ("midSide", position == 2);
+        update ("scMonitor", position == 1);
+    };
     addAndMakeVisible (autoGain);
     addAndMakeVisible (upward);
-    addAndMakeVisible (midSide);
     modelAttachment = std::make_unique<State::ComboBoxAttachment> (p.parameters, "model", model);
     transformerAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "transformer", transformer);
     bypassAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "bypass", bypass);
     autoGainAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "autoGain", autoGain);
     upwardAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "upward", upward);
-    midSideAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "midSide", midSide);
     transformer.setTooltip ("Saves CPU when Off; adds transformer color when On.");
     bypass.setTooltip ("Bypasses compression and coloration for a direct comparison.");
     autoGain.setTooltip ("Matches the expected level at minus twelve dBFS from Threshold and Ratio while leaving Output as a manual trim.");
     autoGain.setStateCaptions ("AUTO", "AUTO");
     upward.setTooltip ("Switches between Yang compression above threshold and Yin boosting below threshold.");
-    midSide.setTooltip ("Processes stereo as mid and side before decoding it back to left and right.");
     upward.setStateCaptions ("YIN", "YANG");
 
     const std::array<const char*, 14> ids { "input", "threshold", "ratio", "attack", "release",
@@ -114,14 +125,11 @@ YinyangCompressorEditor::YinyangCompressorEditor (YinyangCompressorProcessor& p)
         }
         editorTooltips::setHint (slider, labels[i], hints[i]);
     }
-    midSide.setStateCaptions ("M/S", "L/R");
-    midSide.setFunctionLabelVisible (false);
     transformer.setFunctionLabelVisible (false);
     transformer.snapToState();
     bypass.snapToState();
     autoGain.snapToState();
     upward.snapToState();
-    midSide.snapToState();
     lastTick = juce::Time::getMillisecondCounterHiRes() * 0.001;
     editorScaling::enable (*this, designWidth, designHeight);
     // JUCE paints this component hierarchy through its OpenGL graphics context.
@@ -584,8 +592,8 @@ void YinyangCompressorEditor::resized()
     place (5, 62, 390, 80, 60);
     place (12, 204, 390, 80, 60);
     labels[1].setText ("THRES", juce::dontSendNotification);
-    place (8, 30, 520, 72, 66);
-    place (13, 102, 520, 72, 66);
+    place (8, 30, 520, 80, 66);
+    place (13, 130, 520, 80, 66);
     place (9, 30, 648, 80, 66);
     place (11, 130, 648, 80, 66);
     place (6, 344, 648, 60, 66);
@@ -602,8 +610,7 @@ void YinyangCompressorEditor::resized()
     labels[11].setText ("DC BIAS", juce::dontSendNotification);
     labels[13].setText ("SC HIGH TILT", juce::dontSendNotification);
     upward.setBounds (32, up (146), 112, 28);
-    monitor.setBounds (178, up (525), 64, 76);
-    midSide.setBounds (253, up (535), 58, 64);
+    monitor.setBounds (230, up (525), 80, 76);
     transformer.setBounds (241, up (663), 58, 64);
 
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
@@ -615,12 +622,14 @@ void YinyangCompressorEditor::resized()
     model.setTransform (scale);
     for (auto& slider : sliders) slider.setTransform (scale);
     for (auto& label : labels) label.setTransform (scale);
-    for (auto* control : { &transformer, &upward, &bypass, &midSide, &autoGain })
+    for (auto* control : { &transformer, &upward, &bypass, &autoGain })
         control->setTransform (scale);
 }
 
 void YinyangCompressorEditor::timerCallback()
 {
+    const auto active = [this] (const char* id) { return processor.parameters.getRawParameterValue (id)->load() >= .5f; };
+    monitor.setValue (active ("scMonitor") ? 1 : active ("midSide") ? 2 : 0, juce::dontSendNotification);
     const auto now = juce::Time::getMillisecondCounterHiRes() * 0.001;
     if (! softwareFallback && (! isShowing() || getPeer() == nullptr))
         gpuWaitStart = 0;
@@ -643,7 +652,6 @@ void YinyangCompressorEditor::timerCallback()
     lastTick = now;
     transformer.advance (elapsed);
     upward.advance (elapsed);
-    midSide.advance (elapsed);
     bypass.advance (elapsed);
     autoGain.advance (elapsed);
     const auto upwardMode = upward.getToggleState();
@@ -692,7 +700,7 @@ void YinyangCompressorEditor::applyTheme()
         slider.repaint();
     }
     for (auto& label : labels) label.setColour (juce::Label::textColourId, theme.text);
-    for (auto* control : { &transformer, &upward, &bypass, &midSide, &autoGain })
+    for (auto* control : { &transformer, &upward, &bypass, &autoGain })
         control->setTheme (theme);
     monitor.setTheme (theme);
 }

@@ -106,9 +106,6 @@ ZaoDriveEditor::ZaoDriveEditor (ZaoDriveProcessor& p) : AudioProcessorEditor (&p
     addAndMakeVisible (bypass); addAndMakeVisible (transformer); addAndMakeVisible (smart); addAndMakeVisible (clear); addAndMakeVisible (autoCompensate);
     smart.setTooltip ("Saves CPU when Off; reduces generated harmonics that clash with the input spectrum.");
     smartAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "smart", smart);
-    addAndMakeVisible (tilt);
-    tilt.setTooltip ("Pushes highs into the drive and applies the inverse tilt to the generated residual.");
-    tiltAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "tilt", tilt);
     clear.setTooltip ("Saves CPU when Off; applies the octave-shifted equal-loudness contour without frequency boosts.");
     clearAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "clear", clear);
     autoCompensate.setTooltip ("Matches the preview RMS before applying the Output knob as a gain offset.");
@@ -117,17 +114,18 @@ ZaoDriveEditor::ZaoDriveEditor (ZaoDriveProcessor& p) : AudioProcessorEditor (&p
     transformer.setTooltip ("Saves CPU when Off; adds Yinyang's transformer coloration when On.");
     bypassAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "bypass", bypass);
     transformerAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "transformer", transformer);
-    constexpr std::array<const char*, 7> ids { "input", "drive", "tone", "output", "mix", "coreDrive", "dcBias" };
-    constexpr std::array<const char*, 7> names { "INPUT", "DRIVE", "TONE", "OUTPUT", "MIX", "CORE DRIVE", "DC BIAS" };
-    constexpr std::array<const char*, 7> units { " dB", " dB", " Hz", " dB", " %", " dB", " %" };
-    constexpr std::array<const char*, 7> hints {
+    constexpr std::array<const char*, 8> ids { "input", "drive", "tone", "output", "mix", "coreDrive", "dcBias", "driveTilt" };
+    constexpr std::array<const char*, 8> names { "INPUT", "DRIVE", "TONE", "OUTPUT", "MIX", "CORE DRIVE", "DC BIAS", "TILT" };
+    constexpr std::array<const char*, 8> units { " dB", " dB", " Hz", " dB", " %", " dB", " %", " %" };
+    constexpr std::array<const char*, 8> hints {
         "Adjusts the level entering the selected circuit after optional Clear shaping.",
         "Increases the signal driving the selected overdrive circuit after optional Clear shaping.",
         "Sets the low-pass cutoff of the driver-minus-reference wet signal.",
         "Adjusts gain before the transformer and offsets the matched level when Auto is enabled.",
         "Adds the driver-minus-reference wet signal to the latency-aligned clean input.",
         "Increases saturation in the enabled output transformer.",
-        "Adds transformer asymmetry to increase even harmonics."
+        "Adds transformer asymmetry to increase even harmonics.",
+        "Turn left for more bass drive or right for more treble drive with an inverse tilt after the circuit."
     };
     for (size_t i = 0; i < sliders.size(); ++i)
     {
@@ -297,7 +295,6 @@ void ZaoDriveEditor::resized()
 {
     titleHint.layoutHeading (JucePlugin_Name, 24, 350);
     smart.setBounds (205, 98, 64, 24);
-    tilt.setBounds (349, 98, 64, 24);
     clear.setBounds (277, 98, 64, 24);
     autoCompensate.setBounds (450, 523, 60, 24);
     bypass.setBounds (450, 10, 74, 28);
@@ -308,9 +305,10 @@ void ZaoDriveEditor::resized()
     };
     modelLabel.setBounds (36, 129, 100, 17);
     model.setBounds (36, 149, 100, 101);
-    place (1, 161, 129, 100, 101);
-    place (0, 286, 129, 100, 101);
-    place (2, 411, 129, 100, 101);
+    place (1, 136, 129, 94, 101);
+    place (7, 230, 129, 94, 101);
+    place (0, 324, 129, 94, 101);
+    place (2, 418, 129, 94, 101);
     place (5, 38, 553, 88, 85);
     place (6, 138, 553, 88, 85);
     const auto knobCentreY = 553 + 20 + look.getSliderLayout (sliders[5]).sliderBounds.getCentreY();
@@ -321,7 +319,7 @@ void ZaoDriveEditor::resized()
     comparison.setBounds (24, 54, designWidth - 48, suitePresets::Strip::barHeight);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
-    bypass.setTransform (scale); transformer.setTransform (scale); smart.setTransform (scale); clear.setTransform (scale); tilt.setTransform (scale); autoCompensate.setTransform (scale);
+    bypass.setTransform (scale); transformer.setTransform (scale); smart.setTransform (scale); clear.setTransform (scale); autoCompensate.setTransform (scale);
     model.setTransform (scale); modelLabel.setTransform (scale);
     for (auto& slider : sliders) slider.setTransform (scale);
     for (auto& label : labels) label.setTransform (scale);

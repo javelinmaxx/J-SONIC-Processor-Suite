@@ -1038,7 +1038,7 @@ void processorTests()
 {
     ZaoDriveProcessor processor;
     {
-        auto renderTilt = [] (bool tilt,float mix)
+        auto renderTilt = [] (float tilt,float mix)
         {
             zao::DriveEngine engine;
             engine.prepare (48000,256,false);
@@ -1051,6 +1051,7 @@ void processorTests()
             engine.process (audio,settings);
             return audio.getRMSLevel (0,6144,2048);
         };
+        check (std::abs (renderTilt (-1,1)-renderTilt (1,1))>.0001f, "Bass and treble emphasis differ");
         check (std::abs (renderTilt (true,0)-renderTilt (false,0))<1.e-6f, "Tilt leaves the dry branch unchanged");
         check (std::abs (renderTilt (true,1)-renderTilt (false,1))>.0001f, "Tilt changes nonlinear excitation");
     }

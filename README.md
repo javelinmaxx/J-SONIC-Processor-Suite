@@ -70,7 +70,7 @@ slot. Bypass stays local to the instance.
 | Plugin | Project / build target | Purpose | Main features |
 | --- | --- | --- | --- |
 | [Tan](projects/Tan/README.md) | `Tan` | Spectral transient design | Three-band weighting, tonal/noise focus, external key and transient audition |
-| [Ren Tape](projects/RenTape/README.md) | `RenTape` | Tape coloration | 4× magnetic saturation, speed, head bump, wow, flutter, wear and hiss |
+| [Ren Tape](projects/RenTape/README.md) | `RenTape` | Tape coloration | 4× magnetic saturation, speed, head bump, wow, flutter, wear, variable hiss and three tape types |
 | [ANG](projects/ANG/README.md) | `ANG` | Vocal tuning | 4× tuning, harmonic and noise separation, four key banks, formant preservation, register morph |
 | [Yinyang Compressor](projects/YinyangCompressor/README.md) | `YinyangCompressor` | Dynamics | Four compressor models, Yin/Yang operation, external sidechain, waveform history, transformer color |
 | [Shun De-Esser](projects/ShunDeEsser/README.md) | `ShunDeEsser` | Sibilance control | Four attenuation modes, relative detection, separate detector and attenuator tuning, delta audition |
@@ -88,9 +88,9 @@ slot. Bypass stays local to the instance.
 ### New processing controls
 
 - **Tan** shapes attacks and sustain from the main signal or an external key. **Ren Tape** adds tape transport and playback coloration to magnetic drive.
-- **Nian** can cut tracked peaks independently above and below the crossover. **Ren Transformer** offers three core profiles. **Zao** adds paired drive and recovery tilt filters.
-- **Yinyang** lets you hear the raw and filtered sidechain. **Shun** adds a second detection band and breath reduction. **ANG** can retain vibrato during correction.
-- **Kuo Stereo** provides independent mid and side gain below each frequency meter.
+- **Nian** uses signed levels to cut or boost F peaks or invert T drive independently in each band. **Ren Transformer** offers three core profiles. **Zao** adds paired drive and recovery tilt filters.
+- **Yinyang** lets you hear the filtered sidechain in the center of the Routing switch. **Shun** adds a second detection band and adjustable breath detection and reduction. **ANG** can retain vibrato during correction.
+- **Kuo Stereo** provides one M/S balance control below each frequency meter.
 
 ### Yinyang Compressor
 
