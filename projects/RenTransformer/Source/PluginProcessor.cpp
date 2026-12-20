@@ -1,23 +1,17 @@
+#include "../../MagneticControls.h"
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
 juce::AudioProcessorValueTreeState::ParameterLayout RenTransformerProcessor::createParameterLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout result;
-    const auto add = [&] (const char* id, const char* name, float lo, float hi, float step,
-                          float initial, const char* unit)
-    {
-        result.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id, 1 }, name,
-            juce::NormalisableRange<float> { lo, hi, step }, initial,
-            juce::AudioParameterFloatAttributes().withLabel (unit)));
-    };
-    add ("drive", "Core drive", 0, 18, 0.1f, 6, "dB");
-    add ("evenHarmonics", "DC bias", 0, 100, 0.1f, 0, "%");
-    add ("output", "Output", -24, 24, 0.1f, 0, "dB");
-    add ("mix", "Mix", 0, 100, 0.1f, 100, "%");
+    for (const auto& control : {ren::drive,ren::bias,ren::output,ren::mix})
+        ren::add (result,control);
     result.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "transformer", 1 }, "Transformer", true));
     result.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bypass", 1 }, "Bypass", false));
-    add ("response", "Response", 0, 100, 0.1f, 100, "%");
+    ren::add (result,ren::response);
+    result.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID {"material",1},
+        "Core material",juce::StringArray {"Steel","Nickel","Ferrite"},0));
     return result;
 }
 RenTransformerProcessor::RenTransformerProcessor()
@@ -59,7 +53,8 @@ void RenTransformerProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         parameters.getRawParameterValue ("mix")->load() * 0.01f,
         parameters.getRawParameterValue ("transformer")->load() >= 0.5f,
         parameters.getRawParameterValue ("bypass")->load() >= 0.5f,
-        parameters.getRawParameterValue ("response")->load() * 0.01f);
+        parameters.getRawParameterValue ("response")->load() * 0.01f,
+        juce::roundToInt (parameters.getRawParameterValue ("material")->load()));
 }
 void RenTransformerProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
@@ -69,5 +64,6 @@ void RenTransformerProcessor::processBlockBypassed (juce::AudioBuffer<float>& bu
         parameters.getRawParameterValue ("output")->load(),
         parameters.getRawParameterValue ("mix")->load() * 0.01f,
         parameters.getRawParameterValue ("transformer")->load() >= 0.5f, true,
-        parameters.getRawParameterValue ("response")->load() * 0.01f);
+        parameters.getRawParameterValue ("response")->load() * 0.01f,
+        juce::roundToInt (parameters.getRawParameterValue ("material")->load()));
 }

@@ -37,6 +37,10 @@ intended to reduce aliasing; strong drive can still produce residual aliases. It
 is a prototype for listening and refinement, not a release claimed to match
 analog hardware.
 
+## Sidechain monitoring
+
+The vertical Monitor switch selects Normal, Listen or Raw. Listen taps the signed detector after HPF and tilt, before rectification or channel linking. Raw taps before both filters and includes input gain. The external bus is used when enabled. Compression keeps running in both monitor positions.
+
 ## Controls and signal path
 
 4× upsampling → input gain / stereo-linked compressor → optional Auto Gain on the processed branch → wet/dry mix → output

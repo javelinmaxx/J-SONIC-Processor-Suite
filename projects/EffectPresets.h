@@ -65,6 +65,32 @@ inline std::vector<Sound> factory (const juce::String& type)
         {"Showcase","Narrow Bloom",{{"width",98},{"velvetLow",0},{"velvetMid",105},{"velvetHigh",155},{"side",43},{"transientProtect",95},{"guardAttack",9}}},
         {"Utility","Mono Check",{{"width",0},{"side",0}}},
         {"Utility","Half Side",{{"width",0},{"side",50}}}};
+    if (type == "TanState") return {
+        {"Drums","Snare Snap",{{"attack",6},{"sustain",-4},{"length",55},{"low",30}}},
+        {"Drums","Kick Weight",{{"attack",5},{"low",140},{"middle",40},{"high",10}}},
+        {"Drums","Short Room",{{"sustain",-9},{"length",80},{"sense",42}}},
+        {"Drums","Soft Cymbals",{{"attack",-5},{"low",0},{"middle",15},{"high",115}}},
+        {"Music","Piano Hammer",{{"attack",4},{"focus",45},{"length",38},{"high",130}}},
+        {"Music","Slow Strings",{{"attack",-6},{"sustain",2},{"length",160},{"focus",-45}}},
+        {"Showcase","Air Only",{{"attack",9},{"focus",100},{"low",0},{"middle",0},{"mix",65}}},
+        {"Showcase","Tonal Swell",{{"attack",-12},{"sustain",4},{"length",190},{"focus",-100}}},
+        {"Showcase","Tape Chops",{{"attack",6},{"sustain",-18},{"length",30},{"output",-4}}},
+        {"Showcase","Room Bloom",{{"attack",-6},{"sustain",6},{"low",35},{"mix",55}}},
+        {"Utility","Flat",{{"attack",0}}},
+        {"Utility","Find Attacks",{{"Audition",1},{"length",45}}}};
+    if (type == "RenTapeState") return {
+        {"Bus","Master Reel",{{"drive",2},{"speed",30},{"wow",0},{"flutter",0},{"wear",0}}},
+        {"Bus","Warm Print",{{"drive",5},{"speed",15},{"bump",3},{"mix",80}}},
+        {"Drums","Punch",{{"drive",9},{"speed",20},{"bump",4},{"mix",50}}},
+        {"Drums","Dark Kit",{{"drive",7},{"speed",7.5f},{"wear",45}}},
+        {"Music","Worn Keys",{{"drive",4},{"wow",60},{"flutter",35},{"wear",40}}},
+        {"Music","Vocal Reel",{{"drive",6},{"evenHarmonics",32},{"response",65},{"speed",24}}},
+        {"Showcase","Cassette",{{"speed",3.8f},{"wear",80},{"Hiss",1},{"wow",50},{"flutter",65}}},
+        {"Showcase","Bent Capstan",{{"wow",100},{"flutter",95},{"speed",8},{"mix",70}}},
+        {"Showcase","Parallel Rust",{{"drive",18},{"evenHarmonics",75},{"wear",90},{"mix",35}}},
+        {"Showcase","Dub Bass",{{"drive",8},{"speed",12},{"bump",6},{"wear",60}}},
+        {"Utility","Clean Transport",{{"drive",0},{"wow",0},{"flutter",0},{"response",0}}},
+        {"Utility","Drive Only",{{"response",0},{"wow",0},{"flutter",0},{"drive",10}}}};
     if (type == "RenTransformerState") return {
         {"Bus","Subtle Iron",{{"drive",2},{"evenHarmonics",8},{"response",45},{"mix",60}}},
         {"Bus","Warm Glue",{{"drive",5},{"evenHarmonics",26},{"response",90},{"mix",78},{"output",-1}}},

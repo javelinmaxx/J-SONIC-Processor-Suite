@@ -49,6 +49,10 @@ settings: [Wideband default](Previews/ResponseExamples/wideband-default.png),
 [Brilliant spectral](Previews/ResponseExamples/brilliant-spectral.png) and
 [Smooth spectral](Previews/ResponseExamples/smooth-spectral.png).
 
+## Dual detection and breath
+
+Raise B Level to add a second frequency and Q. The stronger instantaneous magnitude drives the common attenuation envelope. Listen monitors the weighted sum. Breath separately reduces quiet, spectrally flat broadband material with little low-frequency energy, up to 18 dB. This detector can also pick up background hiss or other quiet noise. Both features default to off.
+
 ## Spectrum and detail display
 
 The response plot overlays a live **2–16 kHz input spectrum** in grey behind

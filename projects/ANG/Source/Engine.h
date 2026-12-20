@@ -20,7 +20,7 @@ struct Settings : Scale
     float amount = 100, speed = 35, curve = 0, separation = 55, transient = 70, phase = 20;
     float preserve = 100, formantShift = 0, low = 48, high = 72, lowMorph = 0, highMorph = 0;
     float lowFade = 4, highFade = 4;
-    float inertia = 50, pitchShift = 0, gender = 0;
+    float vibrato = 0, inertia = 50, pitchShift = 0, gender = 0;
     float warp = 100, bandwidth = 0, glottal = 60, registerFollow = 75, breath = 0, levelMatch = 100;
     float mix = 100, output = 0;
     bool bypass = false;
@@ -31,6 +31,52 @@ struct PitchController
     float position = 0, velocity = 0, integral = 0;
     float meanRatio (float goal, float age, float duration, float curve, float inertia);
     float advance (float goal, float duration, float inertia);
+};
+
+// Compare two cycles of pitch residuals on the same target. A slide or
+// static tuning error has no alternating, repeatable excursion to return.
+struct Vibrato
+{
+    std::array<float,192> history {};
+    int used = 0, note = -1;
+    float blend = 0;
+    float update (float midi, int goal, float seconds)
+    {
+        if (goal < 0 || goal != note)
+        {
+            note = goal;
+            used = 0;
+            blend = 0;
+            if (goal < 0) return 0;
+        }
+        used = std::min (used+1, int (history.size()));
+        for (int i=used-1; i>0; --i) history[size_t(i)] = history[size_t(i-1)];
+        history[0] = midi-float(goal);
+        float best = 0, excursion = 0;
+        const auto longest = std::min (used/2, juce::roundToInt (.286f/seconds));
+        for (int period=std::max (3,juce::roundToInt (.111f/seconds)); period<=longest; ++period)
+        {
+            float sum = 0, energy = 0, difference = 0;
+            for (int i=0; i<period; ++i)
+            {
+                const auto x = history[size_t(i)], y = history[size_t(i+period)];
+                sum += x+y;
+                energy += x*x+y*y;
+                difference += (x-y)*(x-y);
+            }
+            const auto mean = sum/(2*period);
+            const auto variance = energy-sum*mean;
+            if (variance < .0018f*period) continue;
+            const auto score = 1.f-difference/variance;
+            if (score > best)
+            {
+                best = score;
+                excursion = std::clamp (history[0]-mean,-.65f,.65f);
+            }
+        }
+        blend += (std::clamp ((best-.55f)/.35f,0.f,1.f)-blend)*(1-std::exp (-seconds/.035f));
+        return blend*excursion;
+    }
 };
 
 struct PitchAdvice
@@ -74,6 +120,7 @@ private:
     juce::SmoothedValue<float> wet, gain;
     float retuneMs = 35;
     int recommendedMs = 0;
+    Vibrato vibrato;
     PitchAdvice advice;
     PitchController controller;
     float targetAge = 0;

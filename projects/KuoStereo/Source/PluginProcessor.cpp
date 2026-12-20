@@ -25,6 +25,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout KuoStereoProcessor::layout()
     add ("output", "Output", -12, 12, 0.1f, 0, "dB");
     result.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bypass", 1 },
         "Bypass", false));
+    constexpr const char* names[] {"Low Mid gain","Middle Mid gain","High Mid gain","Low Side gain","Middle Side gain","High Side gain"};
+    for (size_t i=0; i<6; ++i) add (fieldIds[i],names[i],0,200,.1f,100,"%");
     return result;
 }
 
@@ -56,6 +58,12 @@ void KuoStereoProcessor::prepareToPlay (double rate, int)
     rightHistory.assign (historySize, 0);
     writePosition = sampleCount = analysisCounter = scopeCounter = transientHold = 0;
     lowState = upperState = {};
+    fieldLow = fieldUpper = {};
+    for (size_t i=0; i<field.size(); ++i)
+    {
+        field[i].reset (sampleRate,.015);
+        field[i].setCurrentAndTargetValue (parameters.getRawParameterValue (fieldIds[i])->load()*.01f);
+    }
     velvet.prepare (sampleRate, {
         parameters.getRawParameterValue ("velvetLow")->load() * 0.01f,
         parameters.getRawParameterValue ("velvetMid")->load() * 0.01f,
@@ -477,6 +485,8 @@ void KuoStereoProcessor::process (juce::AudioBuffer<float>& buffer, bool hostByp
     const auto keepTransient = parameters.getRawParameterValue ("haasKeepTransient")->load() * 0.01f;
     // After 65 ms of release, transient protection has fallen to 1% (-40 dB).
     const auto transientReleaseCoefficient = std::exp (std::log (0.01f) / (0.065f * sampleRate));
+    for (size_t i=0; i<field.size(); ++i)
+        field[i].setTargetValue (parameters.getRawParameterValue (fieldIds[i])->load()*.01f);
     velvet.setParameters (
         parameters.getRawParameterValue ("width")->load() * 0.01f,
         parameters.getRawParameterValue ("transientProtect")->load() * 0.01f,
@@ -573,8 +583,21 @@ void KuoStereoProcessor::process (juce::AudioBuffer<float>& buffer, bool hostByp
             }
         }
         const auto velvetSide = velvetResult.side;
-        left[i] = bypass ? dryOutputLeft : (delayedLeft + velvetSide) * gain;
-        right[i] = bypass ? dryOutputRight : (delayedRight - velvetSide) * gain;
+        const float l = delayedLeft + velvetSide, r = delayedRight - velvetSide;
+        // Complementary bands at the meter frequencies. Apply only the
+        // difference from unity to retain the original samples at defaults.
+        float change[2] {};
+        for (size_t c=0; c<2; ++c)
+        {
+            const auto x = .5f*(c == 0 ? l+r : l-r);
+            fieldLow[c] += lowCoefficient*(x-fieldLow[c]);
+            fieldUpper[c] += upperCoefficient*(x-fieldUpper[c]);
+            change[c] = fieldLow[c]*(field[3*c].getNextValue()-1)
+                      + (fieldUpper[c]-fieldLow[c])*(field[3*c+1].getNextValue()-1)
+                      + (x-fieldUpper[c])*(field[3*c+2].getNextValue()-1);
+        }
+        left[i] = bypass ? dryOutputLeft : (l + change[0] + change[1]) * gain;
+        right[i] = bypass ? dryOutputRight : (r + change[0] - change[1]) * gain;
         pushScope (left[i], right[i]);
     }
     currentDelayMs.store (smoothDelaySamples * (1.0f - keepTransient * haasTransientEnvelope)

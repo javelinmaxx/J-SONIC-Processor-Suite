@@ -37,6 +37,7 @@ int nearestNote (float x)
 
 juce::Rectangle<int> knobCell (int index, int y)
 {
+    if (index < 4 || index == 22) return {25+60*(index == 22 ? 4 : index), y, 60, 78};
     if (index >= 16) return {24+104*(index-16),y+260,104,78};
     constexpr int cols = 4;
     const int col = index%4;
@@ -67,6 +68,7 @@ constexpr Control controls[] {
     {"registerFollow","REGISTER"," %","Reduces low resonance movement as sung pitch rises."},
     {"breath","BREATH"," %","Cuts or lifts existing breath noise below 8 kHz during voiced passages."},
     {"levelMatch","MATCH"," %","Compensates for Bender changes in weighted harmonic energy."},
+    {"vibrato","VIBRATO"," %","Preserves repeating pitch movement while correcting the centre of sustained notes."},
 
 };
 }
@@ -96,7 +98,7 @@ ANGEditor::ANGEditor (ANGProcessor& p) : AudioProcessorEditor (&p), owner (p)
         const auto& spec = controls[i];
         knob.setName (spec.label);
         knob.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-        knob.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 72, 19);
+        knob.setTextBoxStyle (juce::Slider::TextBoxBelow, false, i < 4 || i == 22 ? 60 : 72, 19);
         knob.setColour (juce::Slider::textBoxTextColourId, ink);
         knob.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
         editorTooltips::setHint (knob,spec.hint);
@@ -194,7 +196,7 @@ void ANGEditor::syncDetailLayout()
 void ANGEditor::updateDetails()
 {
     const bool active = std::abs (knobs[14].getValue()) >= .5;
-    for (size_t i = 16; i < knobs.size(); ++i)
+    for (size_t i = 16; i < 22; ++i)
     {
         knobs[i].setVisible (detailsOpen);
         knobs[i].setEnabled (active);
@@ -568,7 +570,7 @@ void ANGEditor::paint (juce::Graphics& g)
     text ("GLOBAL",352,401+keyboardHeight,100,16,10,blue);
     for (size_t i = 0; i < knobs.size(); ++i)
     {
-        if (i >= 16 && !detailsOpen) break;
+        if (i >= 16 && i < 22 && !detailsOpen) continue;
         auto cell = knobCell (int (i),288+keyboardHeight);
         text (controls[i].label,cell.getX(),cell.getY(),cell.getWidth(),15,10,i >= 16 && !knobs[i].isEnabled() ? slate.withAlpha (.6f) : slate,juce::Justification::centred);
     }

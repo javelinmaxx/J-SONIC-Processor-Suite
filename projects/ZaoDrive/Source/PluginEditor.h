@@ -47,7 +47,7 @@ private:
     juce::TooltipWindow tooltipWindow { this };
     suitePresets::Strip comparison { 300, 184 };
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
-    ZaoBypassButton bypass, smart { "SMART" }, clear { "CLEAR" }, autoCompensate { "AUTO" };
+    ZaoBypassButton bypass, smart { "SMART" }, clear { "CLEAR" }, tilt { "TILT" }, autoCompensate { "AUTO" };
     ZaoTransformerSwitch transformer;
     juce::Slider model;
     juce::Label modelLabel;
@@ -55,7 +55,7 @@ private:
     std::array<juce::Label, 7> labels;
     using State = juce::AudioProcessorValueTreeState;
     std::array<std::unique_ptr<State::SliderAttachment>, 7> attachments;
-    std::unique_ptr<State::ButtonAttachment> bypassAttachment, transformerAttachment, smartAttachment, clearAttachment, autoCompensateAttachment;
+    std::unique_ptr<State::ButtonAttachment> bypassAttachment, transformerAttachment, smartAttachment, clearAttachment, tiltAttachment, autoCompensateAttachment;
     int inputControlCircuit = -1;
     zao::PreviewFrame previewFrame;
     zao::PreviewAnimation previewAnimation;

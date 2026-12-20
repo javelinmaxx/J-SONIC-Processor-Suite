@@ -15,6 +15,7 @@ public:
     void prepare (double rate, int maximumBlock, bool smartWorker = true)
     {
         sampleRate = rate;
+        tiltPole = float (std::tan (juce::MathConstants<double>::pi*1000.0/rate));
         smart.prepare (rate, smartWorker);
         clear.prepare (rate);
         autoCompensator.prepare (rate);
@@ -34,9 +35,9 @@ public:
             filteredDelay[ch].assign (static_cast<size_t> (std::max (1, circuitLatency)), 0.0f);
             bypassDelay[ch].assign (static_cast<size_t> (getLatency()), 0.0f);
         }
-        cleanDelay = {}; toneState = {};
+        cleanDelay = {}; toneState = {}; preTilt = {}; postTilt = {};
         circuitPosition = dryPosition = transformerPosition = bypassPosition = 0;
-        for (auto* smoother : { &inputGain, &driveGain, &toneCutoff, &outputGain, &wetMix,
+        for (auto* smoother : { &tiltIn, &tiltOut, &inputGain, &driveGain, &toneCutoff, &outputGain, &wetMix,
                                  &coreGain, &bias, &transformerBlend, &bypassBlend, &autoTrimBlend })
             smoother->reset (rate, 0.02);
         for (auto& weight : modelWeights) weight.reset (rate * 4, 0.01);
@@ -62,7 +63,7 @@ public:
             std::fill (filteredDelay[ch].begin(), filteredDelay[ch].end(), 0.0f);
             std::fill (bypassDelay[ch].begin(), bypassDelay[ch].end(), 0.0f);
         }
-        cleanDelay = {}; toneState = {};
+        cleanDelay = {}; toneState = {}; preTilt = {}; postTilt = {};
         circuitPosition = dryPosition = transformerPosition = bypassPosition = 0;
         firstSettings = true; transformerRunning = false; warmSamples = 0;
         toneCoefficientValid = false;
@@ -94,7 +95,10 @@ public:
                     const auto input = ch < channels ? buffer.getSample (ch, offset + i) : 0.0f;
                     inputSamples[static_cast<size_t> (ch)] = std::clamp (std::isfinite (input) ? input : 0.0f, -32.0f, 32.0f);
                 }
-                const auto shaped = clear.process (inputSamples);
+                auto shaped = clear.process (inputSamples);
+                const auto emphasis = tiltIn.getNextValue();
+                for (size_t c=0; c<2; ++c)
+                    shaped[c] = shelf (shaped[c],preTilt[c],emphasis,false);
                 for (int ch = 0; ch < 2; ++ch)
                 {
                     filteredInput.setSample (ch, i, shaped[static_cast<size_t> (ch)]);
@@ -160,6 +164,7 @@ public:
                     toneCoefficientValid = true;
                 }
                 const auto coefficient = toneCoefficient;
+                const auto restore = tiltOut.getNextValue();
                 const auto mix = wetMix.getNextValue(), gain = outputGain.getNextValue();
                 // Auto corrects the complete circuit/transformer reference, then
                 // Output offsets that matched level instead of being cancelled.
@@ -184,7 +189,7 @@ public:
                     // Subtract the aligned filtered reference: the grey contour
                     // changes circuit excitation, while the separate clean branch
                     // remains flat when we add the generated wet residual back.
-                    const auto residual = sample - reference;
+                    const auto residual = shelf (sample-reference,postTilt[c],restore,true);
                     const auto stateDelta = coefficient * (residual - toneState[c]);
                     const auto toned = toneState[c] + stateDelta;
                     toneState[c] = toned + stateDelta;
@@ -259,6 +264,7 @@ private:
             if (firstSettings) smoother.setCurrentAndTargetValue (target);
             else smoother.setTargetValue (target);
         };
+        set (tiltIn, s.tilt ? 1.f : 0.f); set (tiltOut, s.tilt ? 1.f : 0.f);
         set (inputGain, juce::Decibels::decibelsToGain (std::clamp (s.inputDb, -24.0f, 24.0f)));
         set (driveGain, juce::Decibels::decibelsToGain (std::clamp (s.driveDb, 0.0f, 36.0f)));
         set (toneCutoff, std::clamp (s.toneHz, 1200.0f, static_cast<float> (std::min (18000.0, sampleRate * 0.45))));
@@ -301,6 +307,21 @@ private:
     }
 
     SmartHarmonics smart;
+    // Bilinear shelf with gains 0.5 at DC and 2 at Nyquist. Swapping
+    // numerator and denominator exactly inverts the fixed pre-emphasis.
+    float shelf (float x, float& state, float depth, bool inverse) const noexcept
+    {
+        if (depth<=0.f) { state=0; return x; }
+        const float hi = 1.f+depth, lo = 1.f/hi;
+        const float a = hi+lo*tiltPole, b = lo*tiltPole-hi;
+        const float c = 1.f+tiltPole, d = tiltPole-1.f;
+        const float y = ((inverse ? c : a)*x+state)/(inverse ? a : c);
+        state = (inverse ? d : b)*x-(inverse ? b : d)*y;
+        return y;
+    }
+    float tiltPole = 0;
+    std::array<float,2> preTilt {}, postTilt {};
+    juce::SmoothedValue<float> tiltIn, tiltOut;
     ClearStage clear;
     AutoCompensator autoCompensator;
     double sampleRate = 48000;

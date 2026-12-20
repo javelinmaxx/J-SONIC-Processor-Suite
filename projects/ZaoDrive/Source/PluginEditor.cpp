@@ -106,6 +106,9 @@ ZaoDriveEditor::ZaoDriveEditor (ZaoDriveProcessor& p) : AudioProcessorEditor (&p
     addAndMakeVisible (bypass); addAndMakeVisible (transformer); addAndMakeVisible (smart); addAndMakeVisible (clear); addAndMakeVisible (autoCompensate);
     smart.setTooltip ("Saves CPU when Off; reduces generated harmonics that clash with the input spectrum.");
     smartAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "smart", smart);
+    addAndMakeVisible (tilt);
+    tilt.setTooltip ("Pushes highs into the drive and applies the inverse tilt to the generated residual.");
+    tiltAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "tilt", tilt);
     clear.setTooltip ("Saves CPU when Off; applies the octave-shifted equal-loudness contour without frequency boosts.");
     clearAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "clear", clear);
     autoCompensate.setTooltip ("Matches the preview RMS before applying the Output knob as a gain offset.");
@@ -294,6 +297,7 @@ void ZaoDriveEditor::resized()
 {
     titleHint.layoutHeading (JucePlugin_Name, 24, 350);
     smart.setBounds (205, 98, 64, 24);
+    tilt.setBounds (349, 98, 64, 24);
     clear.setBounds (277, 98, 64, 24);
     autoCompensate.setBounds (450, 523, 60, 24);
     bypass.setBounds (450, 10, 74, 28);
@@ -317,7 +321,7 @@ void ZaoDriveEditor::resized()
     comparison.setBounds (24, 54, designWidth - 48, suitePresets::Strip::barHeight);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
-    bypass.setTransform (scale); transformer.setTransform (scale); smart.setTransform (scale); clear.setTransform (scale); autoCompensate.setTransform (scale);
+    bypass.setTransform (scale); transformer.setTransform (scale); smart.setTransform (scale); clear.setTransform (scale); tilt.setTransform (scale); autoCompensate.setTransform (scale);
     model.setTransform (scale); modelLabel.setTransform (scale);
     for (auto& slider : sliders) slider.setTransform (scale);
     for (auto& label : labels) label.setTransform (scale);

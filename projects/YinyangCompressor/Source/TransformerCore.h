@@ -34,7 +34,7 @@ public:
         for (auto& filter : distortionFilters) filter.reset();
         response.reset();
     }
-    float process (float x, float drive, float evenHarmonics, float responseAmount = 1.0f) noexcept
+    float process (float x, float drive, float evenHarmonics, float responseAmount = 1.0f, float memoryScale = 1.0f) noexcept
     {
         // At full Response, filter only the generated-distortion residual.
         // Ren can reduce both that rolloff and the loaded-transformer filter.
@@ -43,7 +43,7 @@ public:
         // The field/magnetization difference changes after a reversal. Scale
         // that branch gap to get a compact, rate-independent hysteresis loop.
         constexpr float hysteresisCoupling = 0.35f;
-        const auto coupling = hysteresisCoupling * responseAmount;
+        const auto coupling = hysteresisCoupling * responseAmount * memoryScale;
         const auto effectiveField = field + coupling * (field - magnetization);
 
         flux = x + fluxCoefficient * (flux - x);

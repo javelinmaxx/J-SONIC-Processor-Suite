@@ -38,12 +38,12 @@ public:
         if (previewVisible.exchange (visible) != visible) notify();
     }
     float readGain() const noexcept { return correction.load (std::memory_order_relaxed); }
-    static std::array<float, 16> keyFor (const Settings& s) noexcept
+    static std::array<float, 17> keyFor (const Settings& s) noexcept
     {
         return { s.inputDb, s.driveDb, s.toneHz, s.outputDb, s.mix, s.coreDriveDb,
             s.dcBias, static_cast<float> (s.model), s.transformer ? 1.f : 0.f,
             s.bypass ? 1.f : 0.f, s.bjtBias, s.diodeKnee, s.smart ? 1.f : 0.f,
-            s.clear ? 1.f : 0.f, s.autoCompensate ? 1.f : 0.f, s.foldStages };
+            s.clear ? 1.f : 0.f, s.autoCompensate ? 1.f : 0.f, s.foldStages, s.tilt ? 1.f : 0.f };
     }
 private:
     void run() override;

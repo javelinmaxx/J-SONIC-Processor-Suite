@@ -54,7 +54,7 @@ template <typename Processor> void editorTests (const juce::File& destination, i
     juce::TooltipWindow* tooltip = nullptr;
     juce::Slider* first = nullptr;
     const auto isTransformer = p.parameters.getParameter ("drive") != nullptr;
-    const auto id = isTransformer ? "drive" : "width";
+    const auto id = isTransformer ? "drive" : p.parameters.getParameter ("attack") ? "attack" : "width";
     int sliders = 0;
     for (auto* child : editor->getChildren())
     {

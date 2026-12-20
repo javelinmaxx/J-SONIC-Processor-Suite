@@ -43,11 +43,11 @@ private:
     suitePresets::Strip strip {392,232};
     editorTooltips::TitleHint title {JucePlugin_VersionString};
     StageBypassButton bypass;
-    std::array<juce::Slider,22> knobs;
+    std::array<juce::Slider,23> knobs;
     std::array<juce::ComboBox,8> choices;
     std::array<juce::TextButton,4> banks;
     using State = juce::AudioProcessorValueTreeState;
-    std::array<std::unique_ptr<State::SliderAttachment>,22> knobLinks;
+    std::array<std::unique_ptr<State::SliderAttachment>,23> knobLinks;
     std::array<std::unique_ptr<State::ComboBoxAttachment>,8> choiceLinks;
     std::unique_ptr<State::ButtonAttachment> bypassLink;
     editorDimming::Overlay dimmer;

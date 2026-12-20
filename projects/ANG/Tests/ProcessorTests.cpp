@@ -542,6 +542,22 @@ int main (int argc, char** argv)
     juce::ScopedJuceInitialiser_GUI init;
     try
     {
+        {
+            ang::Vibrato vibrato, slide, steady;
+            ang::PitchController corrected;
+            float error=0;
+            for (int i=0;i<400;++i)
+            {
+                const float cents=.26f*std::sin (juce::MathConstants<float>::twoPi*i/40.f);
+                const float keep=vibrato.update (60.12f+cents,60,.005f);
+                corrected.meanRatio (-.12f-cents+keep,1,5,0,50);
+                if (i>200) error=std::max (error,std::abs (corrected.position+.12f));
+                require (std::abs (steady.update (60.18f,60,.005f))<1.e-5f,"Static pitch offset is not vibrato");
+                require (std::abs (slide.update (59.6f+.002f*i,60,.005f))<1.e-5f,"Portamento is not vibrato");
+            }
+            require (error<.015f,"At full vibrato the fast PID corrects the centre within 1.5 cents");
+            require (vibrato.update (62.2f,62,.005f)==0,"New notes clear vibrato history");
+        }
         if (argc > 1 && juce::String (argv[1]) == "--benchmark") { benchmark(); return 0; }
         const bool fastSweep = argc > 2 && juce::String (argv[1]) == "--vocals-inertia-fast";
         if (fastSweep || (argc > 2 && juce::String (argv[1]) == "--vocals-inertia"))

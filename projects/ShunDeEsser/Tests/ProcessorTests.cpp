@@ -920,7 +920,30 @@ int main (int argc, char** argv)
         }
         spectrumTests(); detailBandTests (juce::File ("/tmp/shun-detail-tests"));
         ShunDeEsserProcessor processor;
-        check (processor.getParameters().size() == 16, "all de-esser parameters are registered");
+        const auto attenuation = [] (float band, float breath, bool noise)
+        {
+            ShunDeEsserProcessor p;
+            set (p,"frequency",2000); set (p,"q",4); set (p,"frequencyB",10000);
+            set (p,"levelB",band); set (p,"breath",breath); set (p,"threshold",noise ? 0 : -30);
+            p.prepareToPlay (48000,256);
+            juce::AudioBuffer<float> block (2,256);
+            juce::MidiBuffer events;
+            juce::Random random (7542);
+            for (int n=0;n<80;++n)
+            {
+                for (int i=0;i<256;++i)
+                {
+                    const float x=noise ? .04f*(random.nextFloat()-.5f)
+                        : .2f*std::sin (juce::MathConstants<float>::twoPi*10000*(n*256+i)/48000.f);
+                    block.setSample (0,i,x); block.setSample (1,i,x);
+                }
+                p.processBlock (block,events);
+            }
+            return p.reduction.load();
+        };
+        check (attenuation (100,0,false)>attenuation (0,0,false)+3,"second detector catches a distant sibilant");
+        check (attenuation (0,9,true)>6 && attenuation (0,0,true)<.01f,"quiet broadband breath attenuation");
+        check (processor.getParameters().size() == 20, "all de-esser parameters are registered");
         check (processor.getName() == "Shun De-Esser", "plug-in identity is Shun De-Esser");
         for (int mode = 0; mode < 4; ++mode)
         {
@@ -1133,7 +1156,7 @@ int main (int argc, char** argv)
             ShunDeEsserProcessor editorProcessor;
             std::unique_ptr<juce::AudioProcessorEditor> editor (editorProcessor.createEditor());
             editor->setVisible (true);
-            check (editor && editor->getWidth() == 548 && editor->getHeight() == 741,
+            check (editor && editor->getWidth() == 548 && editor->getHeight() == 837,
                    "editor matches the Yinyang compressor layout dimensions");
             check (editor->getNumChildComponents() >= 20, "editor contains all de-esser controls");
             int tooltipWindows = 0, hintedControls = 0;
@@ -1154,7 +1177,7 @@ int main (int argc, char** argv)
                         if (auto* readout = dynamic_cast<juce::Label*> (nested))
                             check (readout->getTooltip() == hint, "Shun readout shares its control hint");
             }
-            check (tooltipWindows == 1 && hintedControls == 26,
+            check (tooltipWindows == 1 && hintedControls == 34,
                    "Shun has one tooltip window and hints for every control and caption");
             juce::Button* deltaHistory = nullptr;
             for (auto* child : editor->getChildren())
@@ -1315,7 +1338,7 @@ int main (int argc, char** argv)
                 check (juce::PNGImageFormat().writeImageToStream (image, *stream), "editor preview writes");
             }
             const auto originalModeWidth = editor->getLocalArea (modeKnob, modeKnob->getLocalBounds()).getWidth();
-            for (const auto size : { juce::Point<int> (274, 371), juce::Point<int> (658, 889) })
+            for (const auto size : { juce::Point<int> (274, 419), juce::Point<int> (658, 1004) })
             {
                 editor->setSize (size.x, size.y);
                 const auto control = editor->getLocalArea (modeKnob, modeKnob->getLocalBounds());

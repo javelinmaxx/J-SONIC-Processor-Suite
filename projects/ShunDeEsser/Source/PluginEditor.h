@@ -1,4 +1,5 @@
 #pragma once
+#include "../../ThreeWaySwitch.h"
 #include "../../PresetStrip.h"
 #include "../../EditorDimming.h"
 #include "../../EditorTooltips.h"
@@ -42,19 +43,14 @@ private:
     juce::String onCaption { "ON" }, offCaption { "OFF" };
 };
 
-class DetectorModeSwitch final : public juce::Slider
+class DetectorModeSwitch final : public ThreeWaySwitch<CompressorTheme>
 {
 public:
-    static constexpr int pivotOffsetY = 38;
-    DetectorModeSwitch();
-    void setTheme (const CompressorTheme& nextTheme) { theme = nextTheme; repaint(); }
-    void paint (juce::Graphics&) override;
-    void mouseDown (const juce::MouseEvent&) override;
-    void mouseDrag (const juce::MouseEvent&) override;
-    void mouseUp (const juce::MouseEvent&) override {}
-private:
-    void selectAt (float y);
-    CompressorTheme theme {};
+    DetectorModeSwitch() : ThreeWaySwitch ("DETECTOR",{"ABSOLUTE","LISTEN","RELATIVE"})
+    {
+        setName ("DETECTOR MODE");
+        setTitle ("Detector Mode");
+    }
 };
 
 class CompressorLookAndFeel final : public juce::LookAndFeel_V4
@@ -88,7 +84,7 @@ public:
     void resized() override;
 private:
     pluginGpu::Renderer gpu;
-    static constexpr int designWidth = 548, designHeight = 741;
+    static constexpr int designWidth = 548, designHeight = 837;
     void timerCallback() override;
     void paintMeter (juce::Graphics&);
     void paintResponseDisplay (juce::Graphics&);
@@ -114,10 +110,10 @@ private:
     DetectorModeSwitch detectorMode;
     juce::Slider algorithm;
     juce::Label algorithmLabel;
-    std::array<juce::Slider, 10> sliders;
-    std::array<juce::Label, 10> labels;
+    std::array<juce::Slider, 14> sliders;
+    std::array<juce::Label, 14> labels;
     using State = juce::AudioProcessorValueTreeState;
-    std::array<std::unique_ptr<State::SliderAttachment>, 10> attachments;
+    std::array<std::unique_ptr<State::SliderAttachment>, 14> attachments;
     std::unique_ptr<State::ButtonAttachment> bypassAttachment;
     std::unique_ptr<State::ButtonAttachment> deltaHistoryAttachment;
     bool lastSpectralMode = false, lastSplitMode = false;

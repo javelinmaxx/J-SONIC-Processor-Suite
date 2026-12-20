@@ -76,6 +76,12 @@ jobs:
           - project: RenTransformer
             product: Ren Transformer
             test_option: REN_TRANSFORMER_BUILD_TESTS
+          - project: RenTape
+            product: Ren Tape
+            test_option: REN_TAPE_BUILD_TESTS
+          - project: Tan
+            product: Tan
+            test_option: TAN_BUILD_TESTS
           - project: KuoVelvet
             product: Kuo Velvet
             test_option: KUO_VELVET_BUILD_TESTS
@@ -200,7 +206,7 @@ jobs:
           $version = $env:SUITE_VERSION
           $products = @(
             'Yinyang Compressor', 'Shun De-Esser', 'Kuo Stereo',
-            'Zao Drive', 'Ren Transformer', 'Kuo Velvet',
+            'Zao Drive', 'Ren Transformer', 'Ren Tape', 'Tan', 'Kuo Velvet',
             'Xuan Phase', 'Lan Reverb', 'Nian Saturator', 'Qin Synth', 'ANG'
           )
           $dist = Join-Path $env:RUNNER_TEMP 'compiled-plugins'

@@ -1,12 +1,12 @@
 # Multi-Compressor
 
-Eleven J-SONIC audio plugins and instruments for synthesis, dynamics, de-essing, stereo width, overdrive,
+Thirteen J-SONIC audio plugins and instruments for synthesis, dynamics, de-essing, stereo width, overdrive,
 transformer coloration, phase alignment, vocal tuning, and adaptive reverb/delay. Built with JUCE and C++17, with VST3 and Standalone
 targets on Windows, macOS, and Linux, plus Audio Units on macOS.
 
 **[Download J-Sonic Suite 0.8.1](https://github.com/javelinmaxx/Multi-Compressor/releases/tag/0.8.1)** · macOS Universal (AU + VST3) · Windows x64 (VST3)
 
-**ANG is available from source and is not included in the published 0.8.1 downloads.**
+**ANG, Tan, Ren Tape and the latest control additions are available from source. The published 0.8.1 downloads predate these changes.**
 
 Hover over any plugin's title to see its developer
 (**J-Sonic Team**), release year (**2026**), and version. The shared release
@@ -24,7 +24,7 @@ The editors support 50%–120% resizing, one-sentence hover hints, host automati
 and session recall. Each plugin is an independent project under `projects/`;
 the JUCE framework is included in this repository.
 
-All eleven editors use JUCE with experimental OpenGL rendering and a software
+All thirteen editors use JUCE with experimental OpenGL rendering and a software
 fallback. See [GPU rendering and validation](projects/GPU_RENDERING.md).
 
 [Plugin collection](#plugin-collection) · [Measured examples](#measured-examples) ·
@@ -41,6 +41,8 @@ two starting points. Use the arrows to step through the library. **Save as** wri
 
 | Plugin | Try this in Showcase | Utility patches |
 | --- | --- | --- |
+| Tan | Tonal Swell softens attacks on tonal peaks while retaining noise. | Flat, Find Attacks |
+| Ren Tape | Bent Capstan combines slow drift and rapid flutter. | Clean Transport, Drive Only |
 | ANG | Round the Edges brightens low notes and darkens high notes while retaining the target pitch. | Chromatic Start, Morph Only |
 | Yinyang Compressor | Inside Out Snare blends negative-ratio compression with the dry hit. | Level Starter, Peak Catcher |
 | Shun De-Esser | Pick Tamer detects pick noise at 2.6 kHz and reduces the bite at 4.2 kHz. | Vocal Starter, Gentle Wideband |
@@ -61,12 +63,14 @@ Use **Copy** and **Paste** to transfer the active sound between instances of
 the same plugin using the system clipboard. Paste changes only the selected
 slot. Bypass stays local to the instance.
 
-[Updated editor previews](docs/ui-refresh/) · [Suite title comparison](docs/ui-refresh/suite-titles.png)
+[Control guide and validation](docs/processing-controls.md) · [Updated editor previews](docs/ui-refresh/) · [Suite title comparison](docs/ui-refresh/suite-titles.png)
 
 ## Plugin collection
 
 | Plugin | Project / build target | Purpose | Main features |
 | --- | --- | --- | --- |
+| [Tan](projects/Tan/README.md) | `Tan` | Spectral transient design | Three-band weighting, tonal/noise focus, external key and transient audition |
+| [Ren Tape](projects/RenTape/README.md) | `RenTape` | Tape coloration | 4× magnetic saturation, speed, head bump, wow, flutter, wear and hiss |
 | [ANG](projects/ANG/README.md) | `ANG` | Vocal tuning | 4× tuning, harmonic and noise separation, four key banks, formant preservation, register morph |
 | [Yinyang Compressor](projects/YinyangCompressor/README.md) | `YinyangCompressor` | Dynamics | Four compressor models, Yin/Yang operation, external sidechain, waveform history, transformer color |
 | [Shun De-Esser](projects/ShunDeEsser/README.md) | `ShunDeEsser` | Sibilance control | Four attenuation modes, relative detection, separate detector and attenuator tuning, delta audition |
@@ -80,6 +84,13 @@ slot. Bypass stays local to the instance.
 | [Qin Synth](projects/QinSynth/README.md) | `QinSynth` | MIDI instrument | 1–16 voices, three oscillators with eight-copy unison, stackable FM, poly legato, presets and built-in effects |
 
 [0.8.1 release notes](release-notes/0.8.1.md) · [Bypass and delta views](docs/dimming-ui-preview.png)
+
+### New processing controls
+
+- **Tan** shapes attacks and sustain from the main signal or an external key. **Ren Tape** adds tape transport and playback coloration to magnetic drive.
+- **Nian** can cut tracked peaks independently above and below the crossover. **Ren Transformer** offers three core profiles. **Zao** adds paired drive and recovery tilt filters.
+- **Yinyang** lets you hear the raw and filtered sidechain. **Shun** adds a second detection band and breath reduction. **ANG** can retain vibrato during correction.
+- **Kuo Stereo** provides independent mid and side gain below each frequency meter.
 
 ### Yinyang Compressor
 
@@ -323,7 +334,7 @@ git clone --branch master https://github.com/javelinmaxx/Multi-Compressor.git
 cd Multi-Compressor
 ```
 
-**macOS — build all eleven plugins as VST3 and AU:** install full Xcode and CMake,
+**macOS — build all thirteen plugins as VST3 and AU:** install full Xcode and CMake,
 then run:
 
 ```bash
@@ -344,7 +355,7 @@ See `./build-macos-all.sh --help` for all options.
 
 **Windows — build VST3:** the
 [All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/Multi-Compressor/actions/workflows/all-plugins-windows.yml)
-builds all eleven plugins when the shared version changes on `master` and publishes
+builds all thirteen plugins when the shared version changes on `master` and publishes
 the suite ZIP under `dist/windows/<version>/`. You can also
 start the workflow manually. On Windows, run
 [`build-windows-all.ps1`](build-windows-all.ps1) to build the suite with Visual

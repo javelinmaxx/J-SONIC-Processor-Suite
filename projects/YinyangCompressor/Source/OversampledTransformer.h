@@ -19,10 +19,10 @@ public:
     }
     void reset() noexcept { converter.reset(); core.reset(); }
     float process (float input, float drive, float evenHarmonics = 0,
-                   float responseAmount = 1.0f) noexcept
+                   float responseAmount = 1.0f, float memoryScale = 1.0f) noexcept
     {
         auto frame = converter.upsample (input);
-        for (auto& sample : frame) sample = core.process (sample, drive, evenHarmonics, responseAmount);
+        for (auto& sample : frame) sample = core.process (sample, drive, evenHarmonics, responseAmount, memoryScale);
         return converter.downsample (frame);
     }
 private:

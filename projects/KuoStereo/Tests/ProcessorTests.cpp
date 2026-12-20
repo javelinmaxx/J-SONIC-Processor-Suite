@@ -419,7 +419,25 @@ int main (int argc, char** argv)
         check (processor.getName() == "Kuo Stereo", "plug-in identity is Kuo Stereo");
         check (std::abs (processor.getCurrentDelayMs() - 12.0f) < 0.001f,
                "active delay initially displays the default center before audio starts");
-        check (processor.getParameters().size() == 12, "all twelve host parameters are registered");
+        {
+            KuoStereoProcessor mono;
+            set (mono,"haasCenter",0); set (mono,"haasRange",0);
+            for (auto id : {"sideLow","sideMid","sideHigh"}) set (mono,id,0);
+            mono.prepareToPlay (48000,512);
+            juce::AudioBuffer<float> signal (2,512);
+            juce::MidiBuffer events;
+            for (int i=0;i<512;++i)
+            {
+                signal.setSample (0,i,.2f*std::sin (.3f*i));
+                signal.setSample (1,i,.1f*std::cos (.04f*i));
+            }
+            mono.processBlock (signal,events);
+            float difference=0;
+            for (int i=0;i<512;++i)
+                difference=std::max (difference,std::abs (signal.getSample (0,i)-signal.getSample (1,i)));
+            check (difference<1.e-6f && signal.getMagnitude (0,512)>.01f,"muting all side bands retains only mid");
+        }
+        check (processor.getParameters().size() == 18, "all eighteen host parameters are registered");
         auto buses = processor.getBusesLayout();
         check (processor.isBusesLayoutSupported (buses), "stereo layout is supported");
         buses.outputBuses.set (0, juce::AudioChannelSet::mono());
@@ -811,7 +829,7 @@ int main (int argc, char** argv)
                    "each frequency-split goniometer receives its own processed band");
             std::unique_ptr<juce::AudioProcessorEditor> editor (preview.createEditor());
             editor->setVisible (true);
-            check (editor && editor->getWidth() == 548 && editor->getHeight() == 658,
+            check (editor && editor->getWidth() == 548 && editor->getHeight() == 706,
                    "editor fits the square sound-field meters");
             suitePresets::Strip strip;
             strip.attach (preview.parameters);
@@ -841,7 +859,7 @@ int main (int argc, char** argv)
                         if (auto* readout = dynamic_cast<juce::Label*> (nested))
                             check (readout->getTooltip() == hint, "Kuo readout shares its control hint");
             }
-            check (tooltipWindows == 1 && hintedControls == 20,
+            check (tooltipWindows == 1 && hintedControls == 26,
                    "Kuo has one tooltip window and hints for every control and caption");
             int knobs = 0;
             juce::Slider* firstKnob = nullptr;
@@ -853,7 +871,7 @@ int main (int argc, char** argv)
                     if (firstKnob == nullptr) firstKnob = slider;
                     if (slider->getName() == "VARIABILITY") variability = slider;
                 }
-            check (knobs == 11, "editor exposes three Velvet band sliders beside the goniometers");
+            check (knobs == 17, "editor exposes Velvet and mid/side faders per band");
             check (firstKnob != nullptr, "editor has a control to verify scaling");
             check (variability != nullptr && variability->getTextFromValue (0.0) == "OFF"
                    && variability->getTextFromValue (6.0) == "6.0 ms"
@@ -890,7 +908,7 @@ int main (int argc, char** argv)
                        && juce::File (argv[2]).replaceWithData (png.getData(), png.getDataSize()),
                        "editor preview writes");
             }
-            for (const auto size : { juce::Point<int> (274, 329), juce::Point<int> (658, 790) })
+            for (const auto size : { juce::Point<int> (274, 353), juce::Point<int> (658, 847) })
             {
                 editor->setSize (size.x, size.y);
                 const auto control = editor->getLocalArea (firstKnob, firstKnob->getLocalBounds());

@@ -149,6 +149,7 @@ int Engine::prepare (double sampleRate, bool threaded)
     remaining = hop;
     controller = {};
     advice = {};
+    vibrato = {};
     recommendedMs = 0;
     activeMs = retuneMs = 35;
     delta = rotation = protection = 0;
@@ -365,7 +366,10 @@ void Engine::frame (int count, const Settings& s)
     const float movement = std::clamp ((retuneMs-35.f)/115.f,0.f,1.f);
     const float effectiveMs = std::clamp (s.speed*(1+allowance*movement),1.f,300.f);
     activeMs = effectiveMs;
-    const float amount = goal >= 0 ? (float (goal)-midi)*s.amount*.01f : 0;
+    // Remove periodic motion from the PID error while correcting its centre.
+    const float keep = s.vibrato > 0 ? vibrato.update (midi,goal,seconds)*s.vibrato*.01f : 0.f;
+    if (s.vibrato <= 0 && vibrato.used > 0) vibrato = {};
+    const float amount = goal >= 0 ? (float (goal)-midi+keep)*s.amount*.01f : 0;
     const float duration = seconds*1000/effectiveMs;
     float phaseRatio = 1;
     if (goal < 0) controller = {};

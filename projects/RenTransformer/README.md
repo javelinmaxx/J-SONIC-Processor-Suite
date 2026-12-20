@@ -29,6 +29,10 @@ Host bypass and the Bypass button return the original input with the same delay.
 All seven parameters support automation and state restoration. Mono and stereo
 layouts are supported.
 
+## Core material
+
+Steel preserves the original response. Nickel and Ferrite lower saturation headroom and change the coupling to the hysteresis model. These are relative voicing profiles without measured material calibration.
+
 ## Build and test
 
 From the repository root, with CMake 3.22+, C++17 and the platform's JUCE dependencies:

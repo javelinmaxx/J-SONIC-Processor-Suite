@@ -32,7 +32,7 @@ public:
 
 private:
     pluginGpu::Renderer gpu;
-    static constexpr int designWidth = 548, designHeight = 658;
+    static constexpr int designWidth = 548, designHeight = 706;
     void timerCallback() override;
     void paintScope (juce::Graphics&, int, juce::Rectangle<float>);
     using Scope = std::array<juce::Point<float>, KuoStereoProcessor::scopePoints>;
@@ -50,6 +50,8 @@ private:
     std::array<juce::Label, 8> labels;
     using State = juce::AudioProcessorValueTreeState;
     std::array<std::unique_ptr<State::SliderAttachment>, 8> attachments;
+    std::array<juce::Slider,6> field;
+    std::array<std::unique_ptr<State::SliderAttachment>,6> fieldLinks;
     std::array<juce::Slider, 3> bandSliders;
     std::array<std::unique_ptr<State::SliderAttachment>, 3> bandAttachments;
     std::unique_ptr<State::ButtonAttachment> bypassAttachment;

@@ -183,8 +183,10 @@ int main(int argc,char** argv)
                || NianSaturatorTestAccess::fDeltaFilterGain(100.f)<.95)
                 throw std::runtime_error("F addition must high-pass sub-40 Hz energy without attenuating upper bass");
         }
+        for (bool cut : {false,true})
         {
             NianSaturatorProcessor capped;
+            set(capped,"peakCut",cut ? 1.f : 0.f);
             set(capped,"crossover",1000); set(capped,"lowDrive",100); set(capped,"highDrive",0);
             capped.prepareToPlay(48000,128);
             NianSaturatorTestAccess::holdBandForGainTest(capped,0,200.f);
@@ -203,7 +205,7 @@ int main(int argc,char** argv)
                     outputPower+=double(tone.getSample(0,i))*tone.getSample(0,i);
             }
             const auto gainDb=10*std::log10(outputPower/inputPower);
-            if(gainDb>6.1 || gainDb<5.0)
+            if(cut ? (gainDb < -6.1 || gainDb > -4) : (gainDb>6.1 || gainDb<5.0))
                 throw std::runtime_error("one fully engaged F band must be capped at 6 dB (measured "
                                          +std::to_string(gainDb)+" dB)");
         }
@@ -693,7 +695,7 @@ int main(int argc,char** argv)
         if(!image.isValid()) throw std::runtime_error("editor must render");
         if(argc>1) { juce::File file(argv[1]); file.getParentDirectory().createDirectory(); auto out=file.createOutputStream(); if(!out || !out->setPosition(0) || out->truncate().failed() || !juce::PNGImageFormat().writeImageToStream(image,*out)) throw std::runtime_error("preview write failed"); }
         juce::ComboBox* selector=nullptr;
-        for(auto* child : editor->getChildren()) if(auto* box=dynamic_cast<juce::ComboBox*>(child)) selector=box;
+        for(auto* child : editor->getChildren()) if(auto* box=dynamic_cast<juce::ComboBox*>(child); box && box->getName()=="Mode") selector=box;
         if(!selector) throw std::runtime_error("mode selector missing");
         selector->setSelectedId(2,juce::sendNotificationSync);
         if(p.parameters.getRawParameterValue("mode")->load()<.5f) throw std::runtime_error("mode selector must update the host parameter");

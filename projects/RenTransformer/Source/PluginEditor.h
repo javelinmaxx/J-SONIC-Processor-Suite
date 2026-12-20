@@ -20,6 +20,8 @@ private:
     suitePresets::Strip comparison;
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     StageBypassButton bypass;
+    juce::ComboBox material;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> materialAttachment;
     std::array<juce::Slider, 5> sliders;
     std::array<juce::Label, 5> labels;
     using State = juce::AudioProcessorValueTreeState;

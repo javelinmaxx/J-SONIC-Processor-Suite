@@ -34,6 +34,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout NianSaturatorProcessor::crea
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"bypass",1},"Bypass",false));
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"deltaSolo",1},"Delta solo",false));
     add("transient","Transient",0,100,0,"%");
+    result.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"peakCut",2},
+        "F polarity",juce::StringArray{"Boost both","Cut low","Cut high","Cut both"},0));
     return result;
 }
 NianSaturatorProcessor::NianSaturatorProcessor() : AudioProcessor(BusesProperties().withInput("Input",juce::AudioChannelSet::stereo(),true).withOutput("Output",juce::AudioChannelSet::stereo(),true)), parameters(*this,nullptr,"NianSaturatorState",createParameterLayout()) {}
@@ -68,6 +70,12 @@ void NianSaturatorProcessor::prepareToPlay(double rate,int) { stopAnalysisWorker
     displayFifo.reset(); setLatencySamples(latency+lookaheadSamples);
     for(size_t i=0;i<window.size();++i)
         window[i]=.5f-.5f*std::cos(juce::MathConstants<float>::twoPi*float(i)/float(window.size()-1));
+    const auto cuts=juce::roundToInt(parameters.getRawParameterValue("peakCut")->load());
+    for (size_t i=0;i<peakGain.size();++i)
+    {
+        peakGain[i].reset(sampleRate,.01);
+        peakGain[i].setCurrentAndTargetValue((cuts & (1<<i)) ? -.49881277f : .9952623f);
+    }
     crossoverAlpha.reset(sampleRate,.02); modeBlend.reset(sampleRate,.02); bypassBlend.reset(sampleRate/4.f,.02);
     mixBlend.reset(sampleRate/4.f,.02); deltaSoloBlend.reset(sampleRate/4.f,.02);
     const auto frequency=std::clamp(parameters.getRawParameterValue("crossover")->load(),80.f,std::min(8000.f,sampleRate*.1f));
@@ -258,6 +266,13 @@ void NianSaturatorProcessor::process(juce::AudioBuffer<float>& b,bool hostBypass
     auto get=[this](const char* id){return parameters.getRawParameterValue(id)->load();};
     const auto crossover=std::clamp(get("crossover"),80.f,std::min(8000.f,sampleRate*.1f));
     const std::array<float,2> amount {get("lowDrive")*.01f,get("highDrive")*.01f};
+    const auto cuts=juce::roundToInt(get("peakCut"));
+    for(int i=0;i<2;++i)
+    {
+        // Preserve the original boost taper. Full subtraction leaves -6 dB at band centre.
+        const auto target=(cuts & (1<<i)) ? -.49881277f : .9952623f;
+        peakGain[size_t(i)].setTargetValue(target);
+    }
     const auto gain=juce::Decibels::decibelsToGain(get("output"));
     const std::array<float,2> drives {1+amount[0]*2,1+amount[1]*2};
     const std::array<float,2> biases {.04f*amount[0],.04f*amount[1]};
@@ -385,6 +400,7 @@ void NianSaturatorProcessor::process(juce::AudioBuffer<float>& b,bool hostBypass
         lookaheadPosition=(lookaheadPosition+1)%lookaheadSamples;
         for(int phase=0;phase<4;++phase)
         {
+            const float signedGain[]{ peakGain[0].getNextValue(),peakGain[1].getNextValue() };
             const auto alpha=crossoverAlpha.getNextValue(), mode=modeBlend.getNextValue();
             if(!peakMode && mode>=.9999f && !fSuspended)
             {
@@ -438,10 +454,7 @@ void NianSaturatorProcessor::process(juce::AudioBuffer<float>& b,bool hostBypass
                         const auto filtered=c[0]*bands[side]+z1[index][band];
                         z1[index][band]=-c[1]*filtered+z2[index][band];
                         z2[index][band]=-c[0]*bands[side]-c[2]*filtered;
-                        // A unity-gain bandpass plus this residual is at most
-                        // +6 dB for one fully engaged, in-phase F band.
-                        constexpr auto maxBandDeltaGain=0.9952623f; // 10^(6/20) - 1
-                        peakDelta+=filtered*amount[side]*maxBandDeltaGain*peakEnvelope[band];
+                        peakDelta+=filtered*amount[side]*signedGain[side]*peakEnvelope[band];
                     }
                 float tube=x;
                 if(mode>0 && !tubeSuspended)

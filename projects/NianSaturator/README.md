@@ -68,3 +68,7 @@ up to 30 Hz without an FFT on the audio callback.
 
 [Editor preview](Previews/nian-saturator.png) · [Processor test report](Tests/Reports/processor.md). Processor tests cover all twelve F bands, the 40 Hz floor, close bass-peak suppression, the F-delta low cut, the +6 dB single-band cap, bass onset,
 the gentler T curve, Mix, bypass, fault recovery, alias suppression, and scaled editor controls.
+
+## Peak cuts
+
+Use Boost both, Cut low, Cut high or Cut both to set the direction of each F band. Low and High set the magnitude up to a nominal 6 dB per tracked peak. The combined response depends on crossover position and overlapping filters. T mode ignores this setting.

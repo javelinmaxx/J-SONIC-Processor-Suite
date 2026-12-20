@@ -55,10 +55,15 @@ private:
     struct BiquadState { float x1 = 0, x2 = 0, y1 = 0, y2 = 0; };
     static float filterSample (float, BiquadState&, const BiquadCoefficients&) noexcept;
     void analyseSpectralDetail (float detectorFrequency, float detectorQ, float attenuationQ) noexcept;
-    std::array<std::atomic<float>*, 16> raw {};
+    std::array<std::atomic<float>*, 20> raw {};
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> deltaSoloBlend;
     std::array<BiquadState, 2> detectorState {}, shelfState {}, bellState {};
     std::array<float, 2> envelopes {}, bandPowers {}, fullPowers {};
+    std::array<BiquadState,2> secondaryState {};
+    std::array<std::array<float,1024>,2> breathRing {};
+    std::array<float,2> breathTarget {}, breathLevel {};
+    int breathSamples=0;
+    float breathScore (size_t channel);
     BiquadCoefficients detectorFilter, shelfFilter, bellFilter;
     juce::dsp::FFT spectralFft { 10 };
     std::array<float, 2048> fftData {};

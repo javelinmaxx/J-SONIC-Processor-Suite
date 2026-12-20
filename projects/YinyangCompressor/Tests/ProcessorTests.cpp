@@ -102,13 +102,13 @@ void waveformTests()
 
 void externalSidechainTests()
 {
-    const auto render = [] (float sideLevel, float ratio)
+    const auto render = [] (float sideLevel, float ratio, float monitor=0)
     {
         YinyangCompressorProcessor processor;
         auto layout = processor.getBusesLayout();
         layout.inputBuses.set (1,juce::AudioChannelSet::stereo());
         check (processor.isBusesLayoutSupported (layout) && processor.setBusesLayout (layout),"stereo external sidechain bus is supported");
-        set (processor,"threshold",-30); set (processor,"ratio",ratio); set (processor,"sidechain",0);
+        set (processor,"threshold",-30); set (processor,"ratio",ratio); set (processor,"sidechain",monitor>0 ? 300 : 0); set (processor,"scMonitor",monitor);
         set (processor,"attack",.1f); set (processor,"mix",100); processor.prepareToPlay (48000,256);
         juce::AudioBuffer<float> audio (4,256); juce::MidiBuffer midi; double energy = 0;
         for (int block = 0; block < 100; ++block)
@@ -125,6 +125,10 @@ void externalSidechainTests()
         }
         return energy;
     };
+    const auto rawMonitor = render (.8f,10,2);
+    const auto filteredMonitor = render (.8f,10,1);
+    check (filteredMonitor > 400 && filteredMonitor < rawMonitor*.75 && render (0,1,1)<.001,
+           "Listen plays the filtered external key and Raw skips detector filtering");
     const auto quiet = render (0,10), loud = render (.8f,10);
     check (loud < quiet*.5,"external sidechain drives compression of the main input");
     const auto unityQuiet = render (0,1), unityLoud = render (.8f,1);
@@ -230,7 +234,7 @@ int runTests (int argc, char** argv)
     externalSidechainTests();
     autoGainTests();
     YinyangCompressorProcessor p;
-    check (p.getParameters().size() == 21, "all host parameters registered");
+    check (p.getParameters().size() == 22, "all host parameters registered");
     check (std::abs (p.parameters.getParameter ("ratio")->getNormalisableRange().interval - 0.01f) < 1.0e-7f,
            "ratio parameter supports 0.01 increments");
     set (p, "ratio", 22.0f);
@@ -394,8 +398,9 @@ int runTests (int argc, char** argv)
                     if (auto* readout = dynamic_cast<juce::Label*> (nested))
                         check (readout->getTooltip() == hint, "Yinyang readout shares its control hint");
         }
-        check (tooltipWindows == 1 && hintedControls == 35,
+        check (tooltipWindows == 1 && hintedControls == 36,
                "Yinyang has one tooltip window and hints for every control and caption");
+        juce::Slider* monitor = nullptr;
         juce::Slider *threshold = nullptr, *knee = nullptr, *ratio = nullptr;
         juce::Slider *attack = nullptr, *release = nullptr, *output = nullptr, *mix = nullptr;
         AnimatedSwitch *transformer = nullptr, *upward = nullptr;
@@ -409,6 +414,7 @@ int runTests (int argc, char** argv)
             check (editor->getLocalBounds().contains (child->getBounds()), "controls fit inside the editor panel");
             if (auto* slider = dynamic_cast<juce::Slider*> (child))
             {
+                if (slider->getName() == "SC MONITOR") monitor = slider;
                 if (slider->getName() == "THRESHOLD") threshold = slider;
                 if (slider->getName() == "KNEE") knee = slider;
                 if (slider->getName() == "RATIO") ratio = slider;
@@ -496,14 +502,14 @@ int runTests (int argc, char** argv)
                && input->getX() + input->getWidth() / 2 - inputLabel->getRight() <= 20,
                "Input caption sits close to and vertically centers on its knob");
         check (transformerDrive->getY() == evenHarmonics->getY()
-               && transformerDrive->getWidth() == detectorHpf->getWidth()
+               && monitor && detectorHpf->getWidth() == scHighTilt->getWidth()
                && transformerDrive->getHeight() == detectorHpf->getHeight()
-               && evenHarmonics->getWidth() == scHighTilt->getWidth()
+               && evenHarmonics->getWidth() == transformerDrive->getWidth()
                && evenHarmonics->getHeight() == scHighTilt->getHeight()
                && std::abs (((scHighTilt->getX() + scHighTilt->getWidth() / 2)
                            - (detectorHpf->getX() + detectorHpf->getWidth() / 2))
-                          - ((midSide->getX() + midSide->getWidth() / 2)
-                           - (scHighTilt->getX() + scHighTilt->getWidth() / 2))) <= 1
+                          - (monitor->getBounds().getCentreX()-scHighTilt->getBounds().getCentreX())) <= 1
+               && midSide->getBounds().getCentreX()-monitor->getBounds().getCentreX()==72
                && std::abs (((evenHarmonics->getX() + evenHarmonics->getWidth() / 2)
                            - (transformerDrive->getX() + transformerDrive->getWidth() / 2))
                           - ((transformer->getX() + transformer->getWidth() / 2)
@@ -750,7 +756,7 @@ int runOutputStageTests (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI juce;
     YinyangCompressorProcessor p;
-    check (p.getParameters().size() == 21, "all compressor parameters registered");
+    check (p.getParameters().size() == 22, "all compressor parameters registered");
     auto* tilt = p.parameters.getParameter ("highTilt");
     check (tilt && tilt == p.getParameters()[13]
            && p.parameters.getParameter ("upward") == p.getParameters()[14],

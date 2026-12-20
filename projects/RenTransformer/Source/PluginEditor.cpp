@@ -42,6 +42,10 @@ RenTransformerEditor::RenTransformerEditor (RenTransformerProcessor& p) : AudioP
         attachments[i] = std::make_unique<State::SliderAttachment> (p.parameters, ids[i], slider);
         editorTooltips::setHint (slider, labels[i], hints[i]);
     }
+    material.addItemList ({"Steel","Nickel","Ferrite"}, 1);
+    material.setTooltip ("Select the core saturation and magnetic memory profile.");
+    addAndMakeVisible (material);
+    materialAttachment = std::make_unique<State::ComboBoxAttachment> (p.parameters, "material", material);
     editorScaling::enable (*this, designWidth, designHeight);
     gpu.attach (*this);
     dimmer.attach (*this, p.parameters, &bypass);
@@ -61,6 +65,8 @@ void RenTransformerEditor::resized()
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);
+    material.setBounds (276,96,134,26);
+    material.setTransform (scale);
     for (auto& slider : sliders) slider.setTransform (scale);
     for (auto& label : labels) label.setTransform (scale);
 }

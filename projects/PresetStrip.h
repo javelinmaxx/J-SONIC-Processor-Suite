@@ -49,8 +49,14 @@ public:
             const auto item = incoming.getChildWithProperty ("id", id);
             // Supply the original defaults for controls added after older presets were saved.
             if (! item.isValid() && ((type == "LanReverbState" && (id == "plate" || id == "grain"))
+                || (type == "RenTransformerState" && id == "material")
+                || (type == "NianSaturatorState" && id == "peakCut")
+                || (type == "YinyangCompressorState" && id == "scMonitor")
+                || (type == "ZaoDriveState" && id == "tilt")
+                || (type == "KuoStereoState" && (id.startsWith ("mid") || id.startsWith ("side")))
+                || (type == "ShunDeEsserState" && (id=="frequencyB" || id=="qB" || id=="levelB" || id=="breath"))
                 || (type == "ANGState"
-                && (id.startsWith ("noteRule") || id == "curve" || id == "formantShift"
+                && (id.startsWith ("noteRule") || id=="vibrato" || id == "curve" || id == "formantShift"
                     || id == "lowFade" || id == "highFade" || id == "inertia" || id == "pitchShift" || id == "gender"
                     || id == "warp" || id == "bandwidth" || id == "glottal" || id == "registerFollow"
                     || id == "breath" || id == "levelMatch"))))

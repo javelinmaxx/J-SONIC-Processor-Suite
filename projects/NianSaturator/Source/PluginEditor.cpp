@@ -37,8 +37,8 @@ NianSaturatorEditor::NianSaturatorEditor (NianSaturatorProcessor& p) : AudioProc
     constexpr std::array<const char*, 6> units { " Hz", " %", " %", " %", " %", " dB" };
     constexpr std::array<const char*, 6> hints {
         "Sets the low/high split on a logarithmic frequency scale.",
-        "Sets the low-band peak enhancement or drive.",
-        "Sets the high-band peak enhancement or drive.",
+        "Sets the low-band peak boost or cut in F mode and drive in T mode.",
+        "Sets the high-band peak boost or cut in F mode and drive in T mode.",
         "Lengthens peak decay in F mode and slows the compressor in T mode.",
         "Blends the processed sound with the latency-aligned original.",
         "Adjusts the final stereo output level." };
@@ -62,13 +62,24 @@ NianSaturatorEditor::NianSaturatorEditor (NianSaturatorProcessor& p) : AudioProc
     }
     sliders[0].textFromValueFunction=[](double value) { return juce::String(juce::roundToInt(value)); };
     sliders[0].updateText();
-    mode.setColour (juce::ComboBox::backgroundColourId, nianPanel);
-    mode.setColour (juce::ComboBox::textColourId, foreground);
-    mode.setColour (juce::ComboBox::outlineColourId, nianGrid);
-    mode.setColour (juce::ComboBox::arrowColourId, nianAccent);
+    mode.setName ("Mode");
+    peakCut.setName ("F polarity");
+    for (auto* box : {&mode,&peakCut})
+    {
+        box->setColour (juce::ComboBox::backgroundColourId, nianPanel);
+        box->setColour (juce::ComboBox::textColourId, foreground);
+        box->setColour (juce::ComboBox::outlineColourId, nianGrid);
+        box->setColour (juce::ComboBox::arrowColourId, nianAccent);
+    }
     mode.addItem ("F / PEAK",1); mode.addItem ("T / DRIVE",2);
     mode.setTooltip ("Selects short twelve-band transient enhancement or dynamically softened tube-style drive.");
     addAndMakeVisible (mode); modeAttachment = std::make_unique<State::ComboBoxAttachment> (p.parameters,"mode",mode);
+    peakCut.addItemList ({"Boost both","Cut low","Cut high","Cut both"}, 1);
+    peakCut.setTooltip ("Choose which F bands attenuate detected peaks by up to 6 dB.");
+    addAndMakeVisible (peakCut);
+    peakCutAttachment = std::make_unique<State::ComboBoxAttachment> (p.parameters, "peakCut", peakCut);
+    mode.onChange = [this] { peakCut.setEnabled (mode.getSelectedId()==1); };
+    mode.onChange();
     editorScaling::enable (*this, designWidth, designHeight);
     gpu.attach (*this);
     signalDisplay.refresh();
@@ -78,7 +89,7 @@ void NianSaturatorEditor::resized()
 {
     titleHint.layoutHeading (JucePlugin_Name, 16, 310);
     bypass.setBounds (346, 10, 82, 28);
-    mode.setBounds (260, 94, 150, 26);
+    mode.setBounds (284, 94, 126, 26);
     for (size_t i = 0; i < sliders.size(); ++i)
     {
         const auto x = 20 + static_cast<int> (i) * 68;
@@ -92,6 +103,8 @@ void NianSaturatorEditor::resized()
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
     bypass.setTransform (scale);
+    peakCut.setBounds (143,94,134,26);
+    peakCut.setTransform (scale);
     mode.setTransform (scale);
     for (auto& slider : sliders) slider.setTransform (scale);
     for (auto& label : labels) label.setTransform (scale);
@@ -109,7 +122,7 @@ void NianSaturatorEditor::paint (juce::Graphics& g)
     g.setColour (foreground); g.setFont (juce::FontOptions (13.0f).withStyle ("bold"));
     g.drawText ("SATURATION", 28, 94, 380, 20, juce::Justification::centredLeft);
     g.setColour (nianLabel); g.setFont (juce::FontOptions (9.0f));
-    g.drawText ("Twelve-band transient lift or gentle tube-style drive", 28, 116, 380, 16, juce::Justification::centredLeft);
+    g.drawText ("Twelve-band transient shaping or gentle tube-style drive", 28, 116, 380, 16, juce::Justification::centredLeft);
     g.restoreState();
 }
 NianSaturatorEditor::SignalDisplay::SignalDisplay (NianSaturatorProcessor& p) : processor (p)

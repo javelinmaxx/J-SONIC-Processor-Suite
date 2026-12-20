@@ -30,6 +30,9 @@ YinyangCompressorEditor::YinyangCompressorEditor (YinyangCompressorProcessor& p)
     addAndMakeVisible (model);
     addAndMakeVisible (transformer);
     addAndMakeVisible (bypass);
+    addAndMakeVisible (monitor);
+    monitor.setTooltip ("Normal plays the mix, Listen auditions the filtered detector and Raw plays the detector before HPF and tilt.");
+    monitorLink = std::make_unique<State::SliderAttachment> (p.parameters,"scMonitor",monitor);
     addAndMakeVisible (autoGain);
     addAndMakeVisible (upward);
     addAndMakeVisible (midSide);
@@ -581,8 +584,8 @@ void YinyangCompressorEditor::resized()
     place (5, 62, 390, 80, 60);
     place (12, 204, 390, 80, 60);
     labels[1].setText ("THRES", juce::dontSendNotification);
-    place (8, 30, 520, 80, 66);
-    place (13, 130, 520, 80, 66);
+    place (8, 30, 520, 72, 66);
+    place (13, 102, 520, 72, 66);
     place (9, 30, 648, 80, 66);
     place (11, 130, 648, 80, 66);
     place (6, 344, 648, 60, 66);
@@ -599,13 +602,15 @@ void YinyangCompressorEditor::resized()
     labels[11].setText ("DC BIAS", juce::dontSendNotification);
     labels[13].setText ("SC HIGH TILT", juce::dontSendNotification);
     upward.setBounds (32, up (146), 112, 28);
-    midSide.setBounds (241, up (535), 58, 64);
+    monitor.setBounds (178, up (525), 64, 76);
+    midSide.setBounds (253, up (535), 58, 64);
     transformer.setBounds (241, up (663), 58, 64);
 
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
     comparison.setBounds (24, 45, designWidth - 48, suitePresets::Strip::barHeight);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
+    monitor.setTransform (scale);
     historyToggle.setTransform (scale);
     model.setTransform (scale);
     for (auto& slider : sliders) slider.setTransform (scale);
@@ -689,4 +694,5 @@ void YinyangCompressorEditor::applyTheme()
     for (auto& label : labels) label.setColour (juce::Label::textColourId, theme.text);
     for (auto* control : { &transformer, &upward, &bypass, &midSide, &autoGain })
         control->setTheme (theme);
+    monitor.setTheme (theme);
 }

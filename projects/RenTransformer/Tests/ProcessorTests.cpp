@@ -13,6 +13,20 @@ void transformerTests()
         check(std::abs(character::transformerTanh.evaluate(x)-std::tanh(x))<8.e-7f,
               "shared transformer lookup matches analytic tanh through clipping and overload");
     }
+    std::array<float,3> levels {};
+    for (int material=0; material<3; ++material)
+    {
+        RenTransformerProcessor processor;
+        set (processor,"material",float(material));
+        processor.prepareToPlay (48000,2048);
+        juce::AudioBuffer<float> tone (2,2048);
+        juce::MidiBuffer midi;
+        for (int i=0;i<2048;++i)
+            for (int c=0;c<2;++c) tone.setSample (c,i,.75f*std::sin (.018f*i));
+        processor.processBlock (tone,midi);
+        levels[size_t(material)] = tone.getRMSLevel (0,1024,1024);
+    }
+    check (levels[0]>levels[1] && levels[1]>levels[2],"Core profiles progressively lower saturation headroom");
     character::TransformerCore driveOnly;
     driveOnly.prepare (192000);
     double driveError = 0;
@@ -130,7 +144,7 @@ int main (int argc, char** argv)
         }
         juce::ScopedJuceInitialiser_GUI gui;
         verifyParameterRetention<RenTransformerProcessor>();
-        stateTests<RenTransformerProcessor> (7); transformerTests();
+        stateTests<RenTransformerProcessor> (8); transformerTests();
         blockSizeTests<RenTransformerProcessor>();
         if (argc > 2 && juce::String (argv[1]) == "--editor")
         {

@@ -1037,7 +1037,24 @@ void greyNoiseTests()
 void processorTests()
 {
     ZaoDriveProcessor processor;
-    check (processor.getName() == "Zao Drive" && processor.getParameters().size() == 18,
+    {
+        auto renderTilt = [] (bool tilt,float mix)
+        {
+            zao::DriveEngine engine;
+            engine.prepare (48000,256,false);
+            zao::Settings settings;
+            settings.tilt=tilt; settings.clear=false; settings.mix=mix;
+            juce::AudioBuffer<float> audio (2,8192);
+            for (int i=0;i<8192;++i)
+                for (int c=0;c<2;++c)
+                    audio.setSample (c,i,.35f*std::sin (.04f*i)+.3f*std::sin (1.1f*i));
+            engine.process (audio,settings);
+            return audio.getRMSLevel (0,6144,2048);
+        };
+        check (std::abs (renderTilt (true,0)-renderTilt (false,0))<1.e-6f, "Tilt leaves the dry branch unchanged");
+        check (std::abs (renderTilt (true,1)-renderTilt (false,1))>.0001f, "Tilt changes nonlinear excitation");
+    }
+    check (processor.getName() == "Zao Drive" && processor.getParameters().size() == 19,
            "all circuits register legacy parameters plus independent Wavefolder and Stage controls");
     processor.prepareToPlay (48000, 64);
     const auto latency = processor.getLatencySamples();

@@ -75,3 +75,7 @@ ctest --test-dir build-kuo-stereo --output-on-failure
 
 The Linux and macOS build requirements are the same as the other plug-ins in
 the root [README](../../README.md).
+
+## Frequency field
+
+Vertical faders feed Velvet. Horizontal M and S faders act after Haas and Velvet, with complementary first-order splits at 250 Hz and 2.5 kHz. Double-click to restore 100%. Muting the three S faders removes both the original and generated side signals.

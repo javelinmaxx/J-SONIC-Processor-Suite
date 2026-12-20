@@ -4,6 +4,10 @@ ANG tunes one vocal melody in real time. Insert it on a mono or stereo voice tra
 
 ![ANG showing a key change and pitch correction in cents](../../docs/ui-refresh/ANG.png)
 
+## Vibrato preservation
+
+Vibrato controls how much periodic movement is excluded from the pitch error sent to the PID controller. It looks for two similar cycles at roughly 3.5–9 Hz on the same target. The detector resets when the target changes or voicing disappears. Short notes and vibrato that crosses scale targets may therefore still be corrected. Zero keeps the original tuning behavior and skips this analysis.
+
 ## First take
 
 Start with **Utility → Chromatic Start**. Tune sets the strength of correction. Retune sets the baseline correction time. Try 60–120 ms for exposed vocals and 5–20 ms for tighter tuning. The display shows the detected frequency, target note and four seconds of correction history. Positive cents raise the pitch. The graph spans ±100 cents and the readout shows the full value. Middle C is labeled C3.

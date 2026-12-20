@@ -4,8 +4,8 @@
 
 namespace
 {
-constexpr std::array<const char*, 21> ids { "model", "input", "threshold", "ratio", "attack",
-    "release", "knee", "output", "mix", "sidechain", "drive", "transformer", "bypass", "highTilt", "upward", "stereoLink", "midSide", "evenHarmonics", "variTransient", "scHighTilt", "autoGain" };
+constexpr std::array<const char*, 22> ids { "model", "input", "threshold", "ratio", "attack",
+    "release", "knee", "output", "mix", "sidechain", "drive", "transformer", "bypass", "highTilt", "upward", "stereoLink", "midSide", "evenHarmonics", "variTransient", "scHighTilt", "autoGain", "scMonitor" };
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout YinyangCompressorProcessor::layout()
@@ -68,6 +68,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout YinyangCompressorProcessor::
         juce::AudioParameterFloatAttributes().withLabel ("dB")));
     result.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "autoGain", 7 },
         "Auto Gain", false));
+    result.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID {"scMonitor",8},
+        "Sidechain monitor",juce::StringArray {"Normal","Listen","Raw"},0));
     return result;
 }
 
@@ -103,6 +105,7 @@ character::Parameters YinyangCompressorProcessor::readParameters() const noexcep
     p.midSide = value (16) >= 0.5f;
     p.evenHarmonics = value (17);
     p.variTransient = value (18);
+    p.monitor = juce::roundToInt (value (21));
     p.autoGain = value (20) >= 0.5f;
     return p;
 }

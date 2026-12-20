@@ -9,3 +9,4 @@
 | Mix | Blends transformer coloration with the latency-aligned clean signal. |
 | Output | Adjusts output gain before the transformer, also changing its input level. |
 | Bypass | Bypasses processing while preserving the plugin's latency. |
+| Core material | Select the core saturation and magnetic memory profile. |

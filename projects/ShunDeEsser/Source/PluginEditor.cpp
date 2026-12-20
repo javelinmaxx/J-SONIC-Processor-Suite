@@ -146,71 +146,6 @@ void AnimatedSwitch::paintButton (juce::Graphics& g, bool highlighted, bool down
     }
 }
 
-DetectorModeSwitch::DetectorModeSwitch()
-{
-    setSliderStyle (juce::Slider::LinearVertical);
-    setRange (0.0, 2.0, 1.0);
-    setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
-    setName ("DETECTOR MODE");
-    setTitle ("Detector mode");
-    textFromValueFunction = [] (double value)
-    {
-        constexpr std::array<const char*, 3> captions { "ABSOLUTE", "LISTEN", "RELATIVE" };
-        return juce::String (captions[static_cast<size_t> (std::clamp (juce::roundToInt (value), 0, 2))]);
-    };
-    valueFromTextFunction = [] (const juce::String& text)
-    {
-        if (text.equalsIgnoreCase ("LISTEN")) return 1.0;
-        if (text.equalsIgnoreCase ("RELATIVE")) return 2.0;
-        return 0.0;
-    };
-}
-
-void DetectorModeSwitch::selectAt (float y)
-{
-    // These boundaries sit halfway between the three painted lever tips.
-    setValue (y < 32.0f ? 2.0 : y < 44.0f ? 1.0 : 0.0, juce::sendNotificationSync);
-}
-
-void DetectorModeSwitch::mouseDown (const juce::MouseEvent& event)
-{
-    if (event.mods.isLeftButtonDown())
-    {
-        if (event.getNumberOfClicks() > 1) setValue (0.0, juce::sendNotificationSync);
-        else selectAt (event.position.y);
-    }
-}
-
-void DetectorModeSwitch::mouseDrag (const juce::MouseEvent& event)
-{
-    if (event.mods.isLeftButtonDown()) selectAt (event.position.y);
-}
-
-void DetectorModeSwitch::paint (juce::Graphics& g)
-{
-    const auto position = std::clamp (juce::roundToInt (getValue()), 0, 2);
-    g.setColour (theme.secondary);
-    g.setFont (juce::FontOptions (9.0f));
-    g.drawText ("DETECTOR", 0, 0, getWidth(), 16, juce::Justification::centred);
-    const auto cx = static_cast<float> (getWidth()) * 0.5f;
-    constexpr auto pivotY = static_cast<float> (DetectorModeSwitch::pivotOffsetY);
-    const auto tipY = pivotY + (1.0f - static_cast<float> (position)) * 13.0f;
-    const auto flange = analogToggleHardware::draw (g, cx, pivotY, tipY, 15.0f, 11.0f, 4.4f,
-                                                    theme.control, theme.secondary,
-                                                    theme.switchSurface, true);
-    for (int index = 0; index < 3; ++index)
-    {
-        g.setColour (index == position ? theme.control : theme.secondary.withAlpha (0.55f));
-        g.fillEllipse (cx + 22.0f, pivotY + (1.0f - static_cast<float> (index)) * 11.0f - 1.5f,
-                       3.0f, 3.0f);
-    }
-    g.setColour (theme.control);
-    g.setFont (juce::FontOptions (9.5f).withStyle ("bold"));
-    g.drawText (getTextFromValue (position), 0, 60, getWidth(), 14, juce::Justification::centred);
-    if (hasKeyboardFocus (true))
-        g.drawEllipse (flange.expanded (3.0f, 4.0f), 1.0f);
-}
-
 void CompressorLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
                                               float value, float start, float end, juce::Slider& slider)
 {
@@ -356,12 +291,12 @@ ShunDeEsserEditor::ShunDeEsserEditor (ShunDeEsserProcessor& p)
     addAndMakeVisible (deltaHistory);
     deltaHistoryAttachment = std::make_unique<State::ButtonAttachment> (p.parameters, "deltaSolo", deltaHistory);
 
-    const std::array<const char*, 10> ids { "frequency", "q", "attenuationFrequency", "attenuationQ",
-        "threshold", "depth", "attack", "release", "output", "stereoLink" };
-    const std::array<const char*, 10> names { "DET FREQ", "DET Q", "ATT FREQ", "ATT Q", "THRESHOLD",
-        "RANGE", "ATTACK", "RELEASE", "OUTPUT", "ST LINK" };
-    const std::array<const char*, 10> units { " Hz", " Q", " Hz", " Q", " dB", " dB", " ms", " ms", " dB", " %" };
-    const std::array<const char*, 10> hints {
+    const std::array<const char*, 14> ids { "frequency", "q", "attenuationFrequency", "attenuationQ",
+        "threshold", "depth", "attack", "release", "output", "stereoLink", "frequencyB","qB","levelB","breath" };
+    const std::array<const char*, 14> names { "A FREQ", "A Q", "ATT FREQ", "ATT Q", "THRESHOLD",
+        "RANGE", "ATTACK", "RELEASE", "OUTPUT", "ST LINK","B FREQ","B Q","B LEVEL","BREATH" };
+    const std::array<const char*, 14> units { " Hz", " Q", " Hz", " Q", " dB", " dB", " ms", " ms", " dB", " %"," Hz"," Q"," %"," dB" };
+    const std::array<const char*, 14> hints {
         "Sets the frequency emphasized by the sibilance detector.",
         "Adjusts detector focus or spectral averaging, depending on the mode.",
         "Sets the center of the frequency region being attenuated.",
@@ -371,7 +306,11 @@ ShunDeEsserEditor::ShunDeEsserEditor (ShunDeEsserProcessor& p)
         "Sets how quickly attenuation engages after sibilance is detected.",
         "Sets how quickly attenuation fades after sibilance ends.",
         "Adjusts the final output level.",
-        "Links left and right detection to keep stereo de-essing balanced."
+        "Links left and right detection to keep stereo de-essing balanced.",
+        "Sets the second detection band centre.",
+        "Sets the focus of detector B.",
+        "Raises the second detector sensitivity from off to full.",
+        "Reduces quiet broadband breaths by up to this amount."
     };
     for (size_t i = 0; i < sliders.size(); ++i)
     {
@@ -417,15 +356,15 @@ void ShunDeEsserEditor::paint (juce::Graphics& g)
     g.saveState();
     g.addTransform (juce::AffineTransform::translation (0.0f, -50.0f));
     drawBrushedMetalPanel (g, { 24, 140, 300, 252 }, 10, theme.card, theme.grid);
-    drawAnalogPanel (g, { 24, 514, 300, 116 }, 10, theme.card, theme.grid);
-    drawAnalogPanel (g, { 24, 642, 300, 116 }, 10, theme.card, theme.grid);
-    drawAnalogPanel (g, { 344, 642, 180, 116 }, 10, theme.card, theme.grid);
+    drawAnalogPanel (g, { 24, 514, 300, 212 }, 10, theme.card, theme.grid);
+    drawAnalogPanel (g, { 24, 738, 300, 116 }, 10, theme.card, theme.grid);
+    drawAnalogPanel (g, { 344, 642, 180, 212 }, 10, theme.card, theme.grid);
     g.setColour (theme.text);
     g.setFont (juce::FontOptions (13.0f).withStyle ("bold"));
     g.drawText ("DE-ESSER", 38, 148, 250, 20, juce::Justification::centredLeft);
     g.drawText ("DETECTOR", 38, 522, 250, 18, juce::Justification::centredLeft);
-    g.drawText ("ATTENUATOR", 38, 650, 250, 18, juce::Justification::centredLeft);
-    g.drawText ("OUTPUT", 358, 650, 152, 18, juce::Justification::centredLeft);
+    g.drawText ("ATTENUATOR", 38, 746, 250, 18, juce::Justification::centredLeft);
+    g.drawText ("BREATH / OUTPUT", 358, 650, 152, 18, juce::Justification::centredLeft);
     paintResponseDisplay (g);
     paintMeter (g);
     g.restoreState();
@@ -604,8 +543,12 @@ void ShunDeEsserEditor::paintResponseDisplay (juce::Graphics& g)
         const auto detectorDenominator = std::sqrt (
             std::pow (1.0f - detectorRatio * detectorRatio, 2.0f)
             + std::pow (detectorRatio / detectorQ, 2.0f));
+        const auto ratioB = frequency / float(sliders[10].getValue());
+        const auto qB = float(sliders[11].getValue());
+        const float responseB = .01f*float(sliders[12].getValue())/
+            std::sqrt (1.f+std::pow (qB*(ratioB-1.f/ratioB),2.f));
         const auto detectorDb = 20.0f * std::log10 (std::max (
-            (detectorRatio / detectorQ) / detectorDenominator, 1.0e-5f));
+            (detectorRatio / detectorQ) / detectorDenominator, std::max (1.0e-5f,responseB)));
 
         const auto relative = frequency / attenuationFrequency;
         const auto cut = splitBand
@@ -740,15 +683,19 @@ void ShunDeEsserEditor::resized()
     place (7, 208, 325, 76, 64);
     place (0, 30, 570, 76, 64);
     place (1, 122, 570, 76, 64);
-    place (2, 30, 702, 76, 64);
-    place (3, 122, 702, 76, 64);
-    place (8, 358, 702, 76, 64);
-    place (9, 434, 702, 76, 64);
+    place (10,30,666,76,64);
+    place (11,122,666,76,64);
+    place (12,225,666,76,64);
+    place (13,386,694,96,64);
+    place (2, 30, 798, 76, 64);
+    place (3, 122, 798, 76, 64);
+    place (8, 358, 798, 76, 64);
+    place (9, 434, 798, 76, 64);
     const auto knobLayout = look.getSliderLayout (sliders[0]);
     const auto knobCentreY = up (570 + 20) + knobLayout.sliderBounds.getCentreY();
     detectorMode.setBounds (207, knobCentreY - DetectorModeSwitch::pivotOffsetY, 112, 76);
-    algorithmLabel.setBounds (205, up (702) + 3, 112, 16);
-    algorithm.setBounds (205, up (702) + 19, 112, 65);
+    algorithmLabel.setBounds (205, up (798) + 3, 112, 16);
+    algorithm.setBounds (205, up (798) + 19, 112, 65);
 
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
     comparison.setBounds (24, 54, designWidth - 48, suitePresets::Strip::barHeight);

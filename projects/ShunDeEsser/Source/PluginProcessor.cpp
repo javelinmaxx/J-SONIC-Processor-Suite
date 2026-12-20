@@ -5,8 +5,8 @@ namespace
 {
 // Keep this order aligned with raw[] and the positional reads in process().
 // The IDs themselves are persisted in host automation and saved sessions.
-constexpr std::array<const char*, 16> parameterIds { "mode", "frequency", "q", "attenuationFrequency",
-    "attenuationQ", "threshold", "depth", "attack", "release", "output", "stereoLink", "bypass", "listen", "smart", "relative", "deltaSolo" };
+constexpr std::array<const char*, 20> parameterIds { "mode", "frequency", "q", "attenuationFrequency",
+    "attenuationQ", "threshold", "depth", "attack", "release", "output", "stereoLink", "bypass", "listen", "smart", "relative", "deltaSolo","frequencyB","qB","levelB","breath" };
 constexpr float pi = 3.14159265358979323846f;
 }
 
@@ -41,6 +41,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout ShunDeEsserProcessor::create
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "smart", 1 }, "Brilliant / Smooth", false));
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "relative", 1 }, "Relative detector", false));
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "deltaSolo", 1 }, "Delta audition", false));
+    addFloat ("frequencyB","Detector B frequency",2000,16000,10,10000,7000,"Hz");
+    addFloat ("qB","Detector B Q",.5f,maximumFilterQ,.01f,2,1.2f,"Q");
+    addFloat ("levelB","Detector B sensitivity",0,100,1,0,50,"%");
+    addFloat ("breath","Breath reduction",0,18,.1f,0,6,"dB");
     return layout;
 }
 
@@ -60,7 +64,10 @@ void ShunDeEsserProcessor::prepareToPlay (double rate, int)
     deltaSoloBlend.setCurrentAndTargetValue (raw[15]->load (std::memory_order_relaxed) >= 0.5f ? 1.0f : 0.0f);
     displaySampleRate.store (sampleRate, std::memory_order_relaxed);
     sparkleFrequencies = {};
-    detectorState = {};
+    detectorState = secondaryState = {};
+    breathRing = {};
+    breathTarget = breathLevel = {};
+    breathSamples=0;
     shelfRunning = bellRunning = detailRunning = false;
     shelfState = {};
     bellState = {};
@@ -70,6 +77,32 @@ void ShunDeEsserProcessor::prepareToPlay (double rate, int)
     analysisPosition = hopCounter = 0; spectralFlatness = spectralAttenuation = 0;
     lastDetectorFrequency = lastDetectorQ = lastAttenuationFrequency = lastAttenuationQ = lastDepth = -1;
     reduction.store (0, std::memory_order_relaxed);
+}
+
+// Breath is quiet, broadband and weakly voiced. Reject isolated whistles,
+// bass-heavy vowels and loud attacks. Reuse the detail FFT scratch space.
+float ShunDeEsserProcessor::breathScore (size_t channel)
+{
+    for (size_t i=0; i<1024; ++i)
+        fftData[i] = breathRing[channel][(size_t(analysisPosition)+1+i)%1024]
+                   * (.5f-.5f*std::cos (2*pi*float(i)/1023));
+    spectralFft.performFrequencyOnlyForwardTransform (fftData.data());
+    float energy=0, low=0, sum=0, logs=0, bins=0;
+    for (int i=1; i<=512; ++i)
+    {
+        const float hz = i*sampleRate/1024.f, x=fftData[size_t(i)];
+        energy += x*x;
+        if (hz<650) low += x*x;
+        if (hz>=1000 && hz<=8500)
+        {
+            sum += x;
+            logs += std::log (x+1.e-10f);
+            ++bins;
+        }
+    }
+    if (energy<.003f || energy>1200.f || bins<3 || sum<1.e-5f) return 0;
+    const auto flatness=std::exp (logs/bins)*bins/sum;
+    return std::clamp ((flatness-.46f)*3.f,0.f,1.f)*std::clamp (1.5f-4.f*low/energy,0.f,1.f);
 }
 
 void ShunDeEsserProcessor::analyseSpectralDetail (float detectorFrequency, float detectorQ,
@@ -162,7 +195,10 @@ void ShunDeEsserProcessor::analyseSpectralDetail (float detectorFrequency, float
 void ShunDeEsserProcessor::releaseResources()
 {
     shelfRunning = bellRunning = detailRunning = false;
-    detectorState = {};
+    detectorState = secondaryState = {};
+    breathRing = {};
+    breathTarget = breathLevel = {};
+    breathSamples=0;
     shelfState = {};
     bellState = {};
     envelopes = {};
@@ -364,6 +400,16 @@ void ShunDeEsserProcessor::process (juce::AudioBuffer<float>& buffer, bool hostB
         || std::abs (attenuationQ - lastAttenuationQ) > 0.001f
         || std::abs (depth - lastDepth) > 0.001f)
         updateFilterCoefficients (detectorFrequency, detectorQ, attenuationFrequency, attenuationQ, depth);
+    const auto omegaB = 2*pi*std::min (value (16),.45f*sampleRate)/sampleRate;
+    const auto alphaB = std::sin (omegaB)/(2*value (17));
+    const auto normB = 1.f/(1+alphaB);
+    const BiquadCoefficients filterB {alphaB*normB,0,-alphaB*normB,-2*std::cos (omegaB)*normB,(1-alphaB)*normB};
+    const float sensitivity = value (18)*.01f, breathDb = value (19);
+    const float breathAttack = 1-std::exp (-1.f/(sampleRate*.024f));
+    const float breathRelease = 1-std::exp (-1.f/(sampleRate*.065f));
+    if (sensitivity<=0) secondaryState = {};
+    // Refill from fresh audio after Breath is turned back on.
+    if (breathDb<=0) breathSamples=0;
     const auto attack = std::exp (-1.0f / (0.001f * attackMs * sampleRate));
     const auto release = std::exp (-1.0f / (0.001f * releaseMs * sampleRate));
     float blockReduction = 0, displaySpectralAmount = 0;
@@ -371,6 +417,7 @@ void ShunDeEsserProcessor::process (juce::AudioBuffer<float>& buffer, bool hostB
     for (int i = 0; i < buffer.getNumSamples(); ++i)
     {
         const auto deltaSolo = deltaSoloBlend.getNextValue();
+        if (breathDb>0 && breathSamples<1024) ++breathSamples;
         std::array<float, 2> dry {}, detected {}, detectorLevel {};
         for (int ch = 0; ch < channels; ++ch)
         {
@@ -389,13 +436,24 @@ void ShunDeEsserProcessor::process (juce::AudioBuffer<float>& buffer, bool hostB
                 }
             }
             detected[c] = filterSample (dry[c], detectorState[c], detectorFilter);
-            const auto magnitude = std::abs (detected[c]);
+            const float second = sensitivity>0 ? sensitivity*filterSample (dry[c],secondaryState[c],filterB) : 0.f;
+            const auto magnitude = std::max (std::abs (detected[c]), std::abs (second));
+            if (listen) detected[c] = (detected[c]+second)/(1.f+sensitivity);
+            if (breathDb>0)
+            {
+                breathRing[c][size_t(analysisPosition)] = dry[c];
+                if (breathSamples==1024 && analysisPosition%512==511)
+                    breathTarget[c] = breathScore (c)*(1-juce::Decibels::decibelsToGain (-breathDb));
+            }
+            else breathTarget[c] = 0;
+            breathLevel[c] += (breathTarget[c]-breathLevel[c])*
+                (breathTarget[c]>breathLevel[c] ? breathAttack : breathRelease);
             auto& envelope = envelopes[c];
             const auto coefficient = magnitude > envelope ? attack : release;
             envelope = magnitude + coefficient * (envelope - magnitude);
             // Track actual band and full-signal energy even while Relative is
             // off so switching modes never starts from an empty denominator.
-            const auto bandEnergy = detected[c] * detected[c];
+            const auto bandEnergy = magnitude*magnitude;
             const auto fullEnergy = dry[c] * dry[c];
             auto& bandPower = bandPowers[c];
             auto& fullPower = fullPowers[c];
@@ -432,6 +490,12 @@ void ShunDeEsserProcessor::process (juce::AudioBuffer<float>& buffer, bool hostB
                 for (size_t peak = 0; peak < sparkleWeights.size(); ++peak)
                     wet += filterSample (dry[c], sparkleStates[c][peak], sparkleFilters[peak])
                          * spectralAmount * sparkleWeights[peak] * (smoothMode ? -1.0f : 1.0f);
+            }
+            if (!listen)
+            {
+                const auto attenuation = breathLevel[c]+stereoLink*(std::max (breathLevel[0],breathLevel[1])-breathLevel[c]);
+                wet *= 1.f-attenuation;
+                if (attenuation>0) blockReduction = std::max (blockReduction,reductionDb-juce::Decibels::gainToDecibels (1.f-attenuation));
             }
             // Audition only the attenuation difference, before output makeup gain.
             // A short fade prevents a click when the history panel is toggled.

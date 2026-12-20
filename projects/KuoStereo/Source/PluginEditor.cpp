@@ -65,8 +65,16 @@ juce::Label* KuoLookAndFeel::createSliderTextBox (juce::Slider& slider)
 }
 
 void KuoLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height,
-    float sliderPos, float, float, const juce::Slider::SliderStyle, juce::Slider&)
+    float sliderPos, float, float, const juce::Slider::SliderStyle style, juce::Slider&)
 {
+    if (style == juce::Slider::LinearHorizontal)
+    {
+        g.setColour (accent.withAlpha (.4f));
+        g.fillRoundedRectangle (float(x),float(y+height/2-2),float(width),4.f,2.f);
+        g.setColour (accent);
+        g.fillRoundedRectangle (sliderPos-3,float(y+height/2-6),6.f,12.f,2.f);
+        return;
+    }
     const auto centre = static_cast<float> (x + width / 2);
     const auto top = static_cast<float> (y + 5);
     const auto bottom = static_cast<float> (y + height - 5);
@@ -182,6 +190,20 @@ KuoStereoEditor::KuoStereoEditor (KuoStereoProcessor& p)
         bandAttachments[i] = std::make_unique<State::SliderAttachment> (
             p.parameters, bandIds[i], slider);
     }
+    for (size_t i=0; i<field.size(); ++i)
+    {
+        auto& f=field[i];
+        f.setSliderStyle (juce::Slider::LinearHorizontal);
+        f.setTextBoxStyle (juce::Slider::TextBoxRight,false,47,18);
+        f.setTextValueSuffix ("%");
+        f.setColour (juce::Slider::textBoxOutlineColourId,juce::Colours::transparentBlack);
+        const auto id = KuoStereoProcessor::fieldIds[i];
+        f.setName (p.parameters.getParameter (id)->getName (40));
+        editorTooltips::setHint (f,i<3 ? "Sets the final mid level in this band." : "Sets the final side level including Haas and Velvet in this band.");
+        addAndMakeVisible (f);
+        fieldLinks[i]=std::make_unique<State::SliderAttachment> (p.parameters,id,f);
+        f.setDoubleClickReturnValue (true,100);
+    }
     editorScaling::enable (*this, designWidth, designHeight);
     gpu.attach (*this);
     startTimerHz (30);
@@ -212,6 +234,11 @@ void KuoStereoEditor::resized()
         bandSliders[i].setBounds (bandX[i], 482, 16, 100);
 
     const auto scale = editorScaling::transform (*this, designWidth, designHeight);
+    for (int i=0; i<6; ++i)
+    {
+        field[size_t(i)].setBounds (55+161*(i%3),620+24*(i/3),132,20);
+        field[size_t(i)].setTransform (scale);
+    }
     comparison.setBounds (24, 54, designWidth - 48, suitePresets::Strip::barHeight);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
@@ -253,7 +280,7 @@ void KuoStereoEditor::paint (juce::Graphics& g)
     titleHint.drawHeading (g, headerSecondary, foreground);
     drawPanel (g, { 24, 90, 500, 150 });
     drawPanel (g, { 24, 250, 500, 150 });
-    drawPanel (g, { 24, 410, 500, 224 });
+    drawPanel (g, { 24, 410, 500, 272 });
     g.setColour (secondary);
     g.setFont (juce::FontOptions (13.0f).withStyle ("bold"));
     g.drawText ("SMART HAAS", 38, 102, 250, 20, juce::Justification::centredLeft);
@@ -265,7 +292,7 @@ void KuoStereoEditor::paint (juce::Graphics& g)
                 juce::Justification::centredLeft);
     g.drawText ("Sparse stereo texture with transient protection", 38, 284, 390, 16,
                 juce::Justification::centredLeft);
-    g.drawText ("LOW  /  MID  /  HIGH    -    AUTO SCALE  /  VELVET LEVEL", 38, 444, 472, 16,
+    g.drawText ("VERTICAL   VELVET LEVEL      •      HORIZONTAL   MID / SIDE OUTPUT", 38, 444, 472, 16,
                 juce::Justification::centredLeft);
     g.setColour (secondary);
     g.setFont (juce::FontOptions (7.2f));
@@ -281,6 +308,8 @@ void KuoStereoEditor::paint (juce::Graphics& g)
     paintScope (g, 2, { 361, 470, 124, 124 });
     g.setColour (secondary);
     g.setFont (juce::FontOptions (9.0f));
+    for (int i=0; i<6; ++i)
+        g.drawText (i<3 ? "M" : "S",39+161*(i%3),620+24*(i/3),15,20,juce::Justification::centred);
     g.drawText ("BELOW 250 Hz", 39, 601, 148, 16, juce::Justification::centred);
     g.drawText ("250 Hz - 2.5 kHz", 200, 601, 148, 16, juce::Justification::centred);
     g.drawText ("ABOVE 2.5 kHz", 361, 601, 148, 16, juce::Justification::centred);

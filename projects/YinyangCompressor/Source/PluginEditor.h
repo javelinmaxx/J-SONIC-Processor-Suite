@@ -1,4 +1,5 @@
 #pragma once
+#include "../../ThreeWaySwitch.h"
 #include "../../PresetStrip.h"
 #include "../../EditorDimming.h"
 #include "../../EditorTooltips.h"
@@ -10,6 +11,16 @@ struct CompressorTheme
 {
     juce::Colour background, card, meterPanel, text, secondary, control, meter,
                  switchSurface, gaugeTrack, grid, knobTop, knobBottom;
+};
+
+class DetectorModeSwitch final : public ThreeWaySwitch<CompressorTheme>
+{
+public:
+    DetectorModeSwitch() : ThreeWaySwitch ("MONITOR",{"NORMAL","LISTEN","RAW"})
+    {
+        setName ("SC MONITOR");
+        setTitle ("Sc Monitor");
+    }
 };
 
 class AnimatedSwitch final : public juce::ToggleButton
@@ -110,6 +121,8 @@ private:
     editorTooltips::TitleHint titleHint { JucePlugin_VersionString };
     juce::ComboBox model;
     AnimatedSwitch transformer { "OUTPUT TRANSFORMER" }, bypass { "BYPASS", true, false, true };
+    DetectorModeSwitch monitor;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> monitorLink;
     AnimatedSwitch autoGain { "AUTO", true, false, true };
     AnimatedSwitch upward { "YIN/YANG MODE", true, false, true };
     AnimatedSwitch midSide { "MID / SIDE MODE" };

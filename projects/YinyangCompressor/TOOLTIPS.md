@@ -26,3 +26,4 @@
 | VariTransient | Slows attack and speeds release when the detector is three to six decibels above Threshold. |
 | SC High Tilt | Boosts high frequencies in the sidechain to increase their compression sensitivity. |
 | History display | Click to show or hide translucent input and output waveforms on a zero to minus forty-eight dBFS scale behind the gain history. |
+| Monitor | Normal plays the mix, Listen auditions the filtered detector and Raw plays the detector before HPF and tilt. |
