@@ -343,10 +343,10 @@ then run:
 The suite builds in one CMake tree and shares one parallel job budget. Both
 macOS scripts use Ninja when available and use `ccache` automatically with
 Ninja if it is installed. The scripts install completed bundles into your
-user plugin folders and collect them in
+user plugin folders and create symbolic links to them in
 `dist/macos/<version>/<architecture>/VST3/` and `dist/macos/<version>/<architecture>/AU/`.
-The suite script also creates `J-Sonic-Suite-<version>-macOS-<architecture>-AU-VST3.zip`
-beside the format folders with the bundles and `VERSION.md`.
+Add `--zip` to create `J-Sonic-Suite-<version>-macOS-<architecture>-AU-VST3.zip`
+beside the format folders with the actual bundles and `VERSION.md`. Suite ZIP creation is off by default.
 Use `--no-install` to export without installing, `--parallel NUMBER` to override
 the job count, `--generator xcode` to select Xcode, or `--arch universal` for
 Apple Silicon and Intel.
@@ -358,8 +358,8 @@ builds all thirteen plugins when a plugin or package version changes on `master`
 the suite ZIP under `dist/windows/<version>/`. You can also
 start the workflow manually. On Windows, run
 [`build-windows-all.ps1`](build-windows-all.ps1) to build the suite with Visual
-Studio 2022's C++ tools. It installs to your user VST3 folder and exports bundles
-to `dist/windows/<version>/VST3/`. The [build guide](docs/BUILDING.md#windows-vst3) covers local commands,
+Studio 2022's C++ tools. It installs to your user VST3 folder and creates directory junctions in
+`dist/windows/<version>/VST3/`. Add `-Zip` for a local suite ZIP or `-NoInstall` for standalone bundles. The [build guide](docs/BUILDING.md#windows-vst3) covers local commands,
 workflow artifacts, and installation.
 
 **One project — CMake:** for example, build Zao Drive's native VST3:

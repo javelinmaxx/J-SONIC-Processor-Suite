@@ -4,7 +4,7 @@ Build and install the J-Sonic Windows x64 VST3 suite.
 .EXAMPLE
 .\build-windows-all.ps1
 .EXAMPLE
-.\build-windows-all.ps1 -NoInstall -Parallel 8
+.\build-windows-all.ps1 -NoInstall -Parallel 8 -Zip
 #>
 [CmdletBinding()]
 param (
@@ -13,6 +13,7 @@ param (
     [string]$BuildDirectory = 'build/windows-all',
     [ValidateSet('Auto', 'Ninja', 'VisualStudio')]
     [string]$Generator = 'Auto',
+    [switch]$Zip,
     [switch]$NoInstall
 )
 
@@ -80,16 +81,38 @@ if (-not $NoInstall) {
 }
 foreach ($bundle in $bundles) {
     $name = Split-Path -Path $bundle -Leaf
-    Copy-Item -LiteralPath $bundle -Destination $dist -Recurse -Force
     $product = Join-Path $dist $name
-    Write-Host "Product: $product"
     if (-not $NoInstall) {
-        Copy-Item -LiteralPath $product -Destination $installed -Recurse -Force
-        Write-Host "Installed: $(Join-Path $installed $name)"
+        $target = Join-Path $installed $name
+        Copy-Item -LiteralPath $bundle -Destination $installed -Recurse -Force
+        Write-Host "Installed: $target"
     }
+
+    # Delete a junction itself without traversing its installed target.
+    $previous = Get-Item -LiteralPath $product -Force -ErrorAction SilentlyContinue
+    if ($previous -and ($previous.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        [IO.Directory]::Delete($product)
+    } elseif ($previous -and -not $NoInstall) {
+        if (-not (Test-Path -LiteralPath (Join-Path $product "Contents/x86_64-win/$name") -PathType Leaf)) {
+            throw "Unexpected item at $product. Move it before rebuilding."
+        }
+        Remove-Item -LiteralPath $product -Force -Recurse
+    }
+    if ($NoInstall) {
+        Copy-Item -LiteralPath $bundle -Destination $dist -Recurse -Force
+    } else {
+        New-Item -ItemType Junction -Path $product -Target $target | Out-Null
+    }
+    Write-Host "Product: $product"
 }
 
 $note = Join-Path $PSScriptRoot "dist/windows/$version/VERSION.md"
 & cmake "-DRELEASE_VERSION=$version" "-DNOTE_PATH=$note" `
     -P (Join-Path $PSScriptRoot 'scripts/export-version-note.cmake')
 if ($LASTEXITCODE -ne 0) { throw "Version note export failed (exit $LASTEXITCODE)." }
+
+if ($Zip) {
+    $archive = Join-Path $PSScriptRoot "dist/windows/$version/J-Sonic-Suite-$version-Windows-x64-VST3.zip"
+    Compress-Archive -LiteralPath ($bundles + @($note)) -DestinationPath $archive -Force
+    Write-Host "Release ZIP: $archive"
+}

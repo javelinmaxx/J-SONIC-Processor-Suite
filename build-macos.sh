@@ -14,7 +14,7 @@ Usage: ./build-macos.sh [vst3|au|all] [options]
   --no-install                  Collect bundles in the repo without installing
   --help                        Show this help
 
-Finished bundles go to <repo>/dist/macos/<version>/<architecture>/{VST3,AU}/.
+Installed bundles are linked from <repo>/dist/macos/<version>/<architecture>/{VST3,AU}/.
 A release ZIP is written beside the format folders.
 
 Examples:

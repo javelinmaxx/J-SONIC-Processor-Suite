@@ -15,10 +15,11 @@ Build all plugin projects under projects/ in Release as both VST3 and AU.
   --generator ninja|xcode       Default: Ninja if available, otherwise Xcode
   --install                     Install into your user plug-in folders (default)
   --no-install                  Collect bundles in the repo without installing
+  --zip                         Create a portable suite ZIP (default: off)
   --help                        Show this help
 
-Finished bundles go to <repo>/dist/macos/<version>/<architecture>/{VST3,AU}/.
-A release ZIP is written beside the format folders.
+Installed bundles are linked from <repo>/dist/macos/<version>/<architecture>/{VST3,AU}/.
+With --no-install, these folders contain standalone bundles.
 
 Requires macOS, full Xcode, and CMake 3.22 or newer. Tests are not built or run.
 All projects share one build tree and one parallel job budget.
@@ -36,6 +37,7 @@ build_root=""
 parallel=""
 generator=auto
 install_requested=true
+zip_requested=false
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --arch|--deployment-target|--parallel|--generator|--build-root)
@@ -51,6 +53,7 @@ while [[ $# -gt 0 ]]; do
                 --build-root) build_root=$2 ;;
             esac
             shift 2 ;;
+        --zip) zip_requested=true; shift ;;
         --install) install_requested=true; shift ;;
         --no-install) install_requested=false; shift ;;
         -h|--help) usage; exit 0 ;;
@@ -115,4 +118,6 @@ while IFS= read -r bundle; do
 done < "$manifest"
 
 export_macos_version_note
-archive_macos_bundles J-Sonic-Suite AU-VST3
+if [[ $zip_requested == true ]]; then
+    archive_macos_bundles J-Sonic-Suite AU-VST3
+fi

@@ -107,8 +107,10 @@ From PowerShell on Windows with Visual Studio 2022 and CMake installed:
 ```
 
 The script uses one build tree and the machine's logical processor count.
-It exports all VST3 bundles to `dist/windows/<version>/VST3/` and installs
-them to `%LOCALAPPDATA%\Programs\Common\VST3`. Use `-NoInstall` for export only,
+It installs VST3 bundles to `%LOCALAPPDATA%\Programs\Common\VST3` and creates
+directory junctions in `dist/windows/<version>/VST3/` pointing to the installed bundles.
+Local suite ZIP creation is off by default. Add `-Zip` to package the actual bundles
+and `VERSION.md`. Use `-NoInstall` for standalone exports without installation,
 `-Parallel 8` to set a job count, or `-BuildDirectory PATH` to relocate build files.
 In an x64 Visual Studio Developer PowerShell, the script prefers Ninja when
 available and uses `sccache` if installed. Use `-Generator VisualStudio` to
@@ -201,12 +203,18 @@ from a fresh build directory. If you use Homebrew, install both with
 architecture and generator under `build/macos-all/`. Subsequent runs reuse
 the selected tree.
 
-Finished bundles are collected in `dist/macos/<version>/<architecture>/VST3/` and
-`dist/macos/<version>/<architecture>/AU/`. The script installs them into the user VST3
-and Components folders by default. Each suite build also creates
-`J-Sonic-Suite-<version>-macOS-<architecture>-AU-VST3.zip` beside the format
-folders. It contains the bundles from that build and `VERSION.md` at the ZIP root.
-Use `--no-install` to export the bundles and ZIP without installing them. Use `--build-root PATH` to relocate the CMake build
+Both macOS scripts install into your user VST3 and Components folders. They
+create symbolic links to those installations under
+`dist/macos/<version>/<architecture>/{VST3,AU}/`. These links always open the
+currently installed build, even after a later version or architecture replaces it.
+Use `--no-install` to export standalone bundles instead.
+
+The suite skips ZIP creation by default. Run `./build-macos-all.sh --zip`
+to create `J-Sonic-Suite-<version>-macOS-<architecture>-AU-VST3.zip` beside
+the format folders. It contains the actual bundles from that build and
+`VERSION.md`. You can combine `--zip` with `--no-install`.
+
+Use `--build-root PATH` to relocate the CMake build
 trees or `--help` for all options.
 
 Every suite export writes `VERSION.md` beside the version's builds. The Windows
@@ -222,8 +230,7 @@ For an **Apple Silicon Mac**, run from the repository root:
 ./build-macos.sh vst3 --arch arm64 --install
 ```
 
-This collects the VST3 in the repo, creates a Yinyang ZIP for the requested
-format, and installs the bundle in your user plug-in folder.
+This installs the VST3, links it from the repo and creates a Yinyang ZIP for the requested format.
 Use `--no-install` to collect it only. Use `--arch x86_64` for Intel or `--arch universal`
 for both architectures. Run `./build-macos.sh --help` for all options.
 

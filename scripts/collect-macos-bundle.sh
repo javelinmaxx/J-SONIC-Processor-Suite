@@ -14,7 +14,7 @@ macos_bundles=()
 
 # Used by both macOS build scripts after a successful build.
 collect_macos_bundle() {
-    local bundle=$1 name format install_format output destination
+    local bundle=$1 name format install_format output destination product
     name=$(basename "$bundle")
     case "$name" in
         *.vst3) format=VST3; install_format=VST3 ;;
@@ -23,16 +23,34 @@ collect_macos_bundle() {
 
     output="$repo_root/dist/macos/$bundle_version/$architecture/$format"
     mkdir -p "$output"
-    ditto "$bundle" "$output/$name"
-    macos_bundles+=("$bundle")
-    printf 'Product: %s/%s\n' "$output" "$name"
-
+    product="$output/$name"
     if [[ $install_requested == true ]]; then
         destination="$HOME/Library/Audio/Plug-Ins/$install_format"
         mkdir -p "$destination"
-        ditto "$output/$name" "$destination/$name"
+        ditto "$bundle" "$destination/$name"
         printf 'Installed: %s/%s\n' "$destination" "$name"
     fi
+
+    # Unlink first, including dangling links. An export-only build must
+    # never write through a previous link into the DAW's plug-in folder.
+    if [[ -L $product ]]; then
+        unlink "$product"
+    elif [[ $install_requested == true && -e $product ]]; then
+        # Replace only a previous bundle export, never an unrelated folder.
+        if [[ ! -f "$product/Contents/Info.plist" ]]; then
+            printf 'Unexpected item at %s. Move it before rebuilding.\n' "$product" >&2
+            return 1
+        fi
+        rm -rf -- "$product"
+    fi
+    if [[ $install_requested == true ]]; then
+        ln -s "$destination/$name" "$product"
+    else
+        ditto "$bundle" "$product"
+    fi
+    # Always archive the actual build artifacts, never machine-local links.
+    macos_bundles+=("$bundle")
+    printf 'Product: %s\n' "$product"
 }
 
 export_macos_version_note() {
