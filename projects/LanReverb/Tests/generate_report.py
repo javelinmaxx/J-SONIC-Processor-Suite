@@ -175,7 +175,7 @@ def main():
     grain = load(source,"shimmer-grains.csv")
     grain_rows = "\n".join(f"| {r['rate']/1000:g} | {r['input_hz']:.1f} | {r['target_hz']:.1f} | {r['peak_hz']:.2f} | {r['error_cents']:+.2f} |" for r in grain)
     version_file = Path(__file__).resolve().parents[2]/"PluginVersion.cmake"
-    version = re.search(r'set\(J_SONIC_PLUGIN_VERSION\s+"([^"]+)"\)', version_file.read_text()).group(1)
+    version = re.search(r'set\(J_SONIC_VERSION_LanReverb\s+"([^"]+)"\)', version_file.read_text()).group(1)
     text = f'''# Lan Reverb engineering measurements
 
 Version {version}. These are reproducible synthetic engineering tests, not listening results or a claim that every resonance can be removed.

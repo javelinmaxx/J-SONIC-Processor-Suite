@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 include("${CMAKE_CURRENT_LIST_DIR}/../PluginVersion.cmake")
-project(KuoStereo VERSION ${J_SONIC_PLUGIN_VERSION} LANGUAGES C CXX)
+project(KuoStereo VERSION ${J_SONIC_VERSION_KuoStereo} LANGUAGES C CXX)
 
 set(JUCE_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../.." CACHE PATH "JUCE checkout")
 if(NOT TARGET juce::juce_core)

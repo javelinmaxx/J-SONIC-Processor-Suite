@@ -6,7 +6,7 @@ if(APPLE)
     set(CMAKE_OSX_ARCHITECTURES "x86_64" CACHE STRING "Target architectures")
 endif()
 include("${CMAKE_CURRENT_LIST_DIR}/../PluginVersion.cmake")
-project(YinyangCompressor VERSION ${J_SONIC_PLUGIN_VERSION} LANGUAGES C CXX)
+project(YinyangCompressor VERSION ${J_SONIC_VERSION_YinyangCompressor} LANGUAGES C CXX)
 
 set(JUCE_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../.." CACHE PATH "JUCE checkout")
 if(NOT TARGET juce::juce_core)

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 include("${CMAKE_CURRENT_LIST_DIR}/../PluginVersion.cmake")
-project(XuanPhase VERSION ${J_SONIC_PLUGIN_VERSION} LANGUAGES C CXX)
+project(XuanPhase VERSION ${J_SONIC_VERSION_XuanPhase} LANGUAGES C CXX)
 set(JUCE_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../.." CACHE PATH "JUCE checkout")
 if(NOT TARGET juce::juce_core)
     add_subdirectory("${JUCE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/JUCE")

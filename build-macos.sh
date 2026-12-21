@@ -115,7 +115,7 @@ if [[ $format == au || $format == all ]]; then
     collect_macos_bundle "$bundle"
 fi
 
-export_macos_version_note
+export_macos_version_note YinyangCompressor
 case "$format" in
     vst3) archive_macos_bundles Yinyang-Compressor VST3 ;;
     au) archive_macos_bundles Yinyang-Compressor AU ;;

@@ -64,11 +64,10 @@ private:
     {
         if (! isShowing()) return;
         const auto latest = releases->poll();
-        if (latest == tag) return;
-        tag = latest;
-        update.setTooltip ("Copy the release link for J-Sonic " + tag + ".");
-        update.setVisible (suiteRelease::newer (tag, installed));
         startTimer (60000);
+        tag = latest.tag;
+        update.setTooltip ("Copy the release link for J-Sonic " + tag + ".");
+        update.setVisible (suiteRelease::newer (latest.version, installed));
     }
 
     juce::SharedResourcePointer<suiteRelease::Check> releases;

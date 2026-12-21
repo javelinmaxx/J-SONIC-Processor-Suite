@@ -1,2 +1,16 @@
-# Shared release version for every independent plugin project.
-set(J_SONIC_PLUGIN_VERSION "0.8.1")
+# Archive label only. Each plugin below has its own host and binary version.
+set(J_SONIC_PACKAGE_VERSION "0.8.5")
+
+set(J_SONIC_VERSION_ANG "0.8.5")
+set(J_SONIC_VERSION_KuoStereo "0.8.5")
+set(J_SONIC_VERSION_KuoVelvet "0.8.5")
+set(J_SONIC_VERSION_LanReverb "0.8.5")
+set(J_SONIC_VERSION_NianSaturator "0.8.5")
+set(J_SONIC_VERSION_QinSynth "0.8.5")
+set(J_SONIC_VERSION_RenTape "0.8.5")
+set(J_SONIC_VERSION_RenTransformer "0.8.5")
+set(J_SONIC_VERSION_ShunDeEsser "0.8.5")
+set(J_SONIC_VERSION_Tan "0.8.5")
+set(J_SONIC_VERSION_XuanPhase "0.8.5")
+set(J_SONIC_VERSION_YinyangCompressor "0.8.5")
+set(J_SONIC_VERSION_ZaoDrive "0.8.5")

@@ -4,7 +4,7 @@ CPU measurements for cached pan gains and interpolated noise glide coefficients,
 plus the TB-303 lookup stability probe, are in
 [the performance optimization report](Tests/PERFORMANCE_OPTIMIZATION.md).
 
-Qin Synth is a stereo MIDI instrument with adjustable 1–16-note polyphony, three virtual-analog oscillators per note, and up to eight unison copies per oscillator. It is version 0.8.1 in the J-Sonic suite.
+Qin Synth is a stereo MIDI instrument with adjustable 1–16-note polyphony, three virtual-analog oscillators per note, and up to eight unison copies per oscillator.
 The oscillator sine and three envelope shapes use interpolated lookup curves during voice rendering; controls remain continuous under automation.
 The editor uses red panels on a black background, red knob and slider accents, and blue waveform, envelope, filter, and glide curves. Buttons are compact, with knob white when inactive and pale ring red when active. Retrig uses the same draggable readout control as OCT, displaying OFF in white and ON in pale red.
 Click the preset name to open the [preset library](#preset-library).
@@ -52,7 +52,7 @@ The stepped Circuit knob selects Zao Drive's BJT common emitter, op-amp feedback
 The FLT Resonance slider uses a logarithmic taper with finer control near 100%, while keeping the same 0–100% filter setting.
 The FLT preview is compact to leave more travel for the ADSRC sliders. At full positive Env Amount, even a 30 Hz base cutoff reaches the fully open response; the final quarter of the cutoff range fades out the filter models' residual high-frequency rolloff. Raise FLT Sustain to keep the filter open after the attack. MOD Depth uses a slower relative drag for fine adjustments.
 
-The instrument outputs stereo VST3 and Standalone formats on Windows, macOS, and Linux, plus AU on macOS. The shared suite version is defined in `../PluginVersion.cmake`.
+The instrument outputs stereo VST3 and Standalone formats on Windows, macOS, and Linux, plus AU on macOS. The independent Qin Synth version is defined in `../PluginVersion.cmake`.
 
 Build the native processor tests with:
 

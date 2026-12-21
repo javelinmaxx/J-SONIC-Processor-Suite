@@ -9,15 +9,14 @@ targets on Windows, macOS, and Linux, plus Audio Units on macOS.
 **ANG, Tan, Ren Tape and the latest control additions are available from source. The published 0.8.1 downloads predate these changes.**
 
 Hover over any plugin's title to see its developer
-(**J-Sonic Team**), release year (**2026**), and version. The shared release
-version is defined in [`projects/PluginVersion.cmake`](projects/PluginVersion.cmake).
+(**J-Sonic Team**), release year (**2026**), and version. Each plugin has its own version in [`projects/PluginVersion.cmake`](projects/PluginVersion.cmake).
 
 Most editors use dark satin panels, illuminated knob rings and subtle glows on
 selected curves. A **NEW** badge beside the title indicates a newer published
-suite version. Click it to copy the GitHub release link and see a confirmation.
+version of that plugin. Click it to copy the GitHub release link and see a confirmation.
 While an editor is visible, a background check reads the public GitHub releases
 API. The suite caches a successful result for 24 hours and includes numeric
-tags marked as prereleases. Set `J_SONIC_DISABLE_UPDATES=1` in the host
+and plugin-specific tags marked as prereleases. Set `J_SONIC_DISABLE_UPDATES=1` in the host
 environment to disable checks. Linux builds require libcurl development headers.
 
 The editors support 50%–120% resizing, one-sentence hover hints, host automation,
@@ -355,7 +354,7 @@ See `./build-macos-all.sh --help` for all options.
 
 **Windows — build VST3:** the
 [All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/Multi-Compressor/actions/workflows/all-plugins-windows.yml)
-builds all thirteen plugins when the shared version changes on `master` and publishes
+builds all thirteen plugins when a plugin or package version changes on `master` and publishes
 the suite ZIP under `dist/windows/<version>/`. You can also
 start the workflow manually. On Windows, run
 [`build-windows-all.ps1`](build-windows-all.ps1) to build the suite with Visual

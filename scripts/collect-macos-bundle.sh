@@ -36,8 +36,9 @@ collect_macos_bundle() {
 }
 
 export_macos_version_note() {
-    cmake "-DRELEASE_VERSION=$bundle_version" \
-        "-DNOTE_PATH=$repo_root/dist/macos/$bundle_version/VERSION.md" \
+    version_note="$repo_root/dist/macos/$bundle_version/${1:+$1-}VERSION.md"
+    cmake "-DRELEASE_VERSION=$bundle_version" "-DPLUGIN_PROJECT=${1:-}" \
+        "-DNOTE_PATH=$version_note" \
         -P "$repo_root/scripts/export-version-note.cmake"
 }
 
@@ -50,7 +51,7 @@ archive_macos_bundles() (
     trap 'rm -rf -- "$scratch"' EXIT
 
     mkdir -p "$scratch/payload"
-    cp "$repo_root/dist/macos/$bundle_version/VERSION.md" "$scratch/payload/VERSION.md"
+    cp "$version_note" "$scratch/payload/VERSION.md"
     for bundle in "${macos_bundles[@]}"; do
         case "$bundle" in
             *.vst3) format=VST3 ;;

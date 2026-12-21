@@ -24,14 +24,42 @@ inline bool newer (const juce::String& tag, const juce::String& installed)
     return parseVersion (tag, a) && parseVersion (installed, b) && a > b;
 }
 
-inline juce::String latestTag (const juce::var& releases)
+struct Release
 {
-    juce::String latest = "0.0.0";
+    juce::String tag, version;
+};
+
+inline Release latestRelease (const juce::var& releases, const juce::String& product)
+{
+    const auto project = product.removeCharacters (" -");
+    const auto prefix = project + "-";
+    Release latest { {}, "0.0.0" };
     if (auto* list = releases.getArray())
         for (const auto& item : *list)
         {
+            if ((bool) item["draft"]) continue;
             const auto tag = item["tag_name"].toString();
-            if (! (bool) item["draft"] && newer (tag, latest)) latest = tag;
+            juce::String version;
+            if (tag.startsWith (prefix))
+                version = tag.substring (prefix.length());
+            else
+            {
+                // A numeric tag identifies the archive. Only its manifest
+                // tells us whether this particular binary has changed.
+                std::array<int, 3> parts {};
+                if (! parseVersion (tag, parts)) continue;
+                for (const auto& line : juce::StringArray::fromLines (item["body"].toString()))
+                {
+                    auto cells = juce::StringArray::fromTokens (line, "|", "");
+                    cells.trim();
+                    if (cells.size() == 4 && cells[1] == project)
+                    {
+                        version = cells[2];
+                        break;
+                    }
+                }
+            }
+            if (newer (version, latest.version)) latest = { tag, version };
         }
     return latest;
 }
@@ -52,7 +80,7 @@ public:
         waitForThreadToExit (-1);
     }
 
-    juce::String poll()
+    Release poll()
     {
         const auto now = juce::Time::currentTimeMillis();
         if (now >= nextCheck && ! isThreadRunning())
@@ -61,42 +89,44 @@ public:
             startThread (Priority::low);
         }
         const juce::ScopedLock lock (mutex);
-        return tag;
+        return release;
     }
 
 private:
     void run() override
     {
         const auto cache = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                               .getChildFile ("J-Sonic/release-tag.txt");
+                               .getChildFile ("J-Sonic/releases.json");
         const auto age = juce::Time::getCurrentTime() - cache.getLastModificationTime();
-        auto value = cache.getSize() < 32 ? cache.loadFileAsString().trim() : juce::String();
-        std::array<int, 3> parts {};
-        if (! parseVersion (value, parts) || age.inHours() >= 24 || age.inSeconds() < 0)
+        constexpr int limit = 1024 * 1024;
+        juce::var releases;
+        if (age.inHours() < 24 && age.inSeconds() >= 0 && cache.getSize() < limit)
+            releases = juce::JSON::parse (cache);
+        if (! releases.isArray())
         {
             // Published suite releases may be marked pre-release on GitHub.
             {
                 const juce::ScopedLock lock (mutex);
                 stream = std::make_unique<juce::WebInputStream> (juce::URL (
-                    "https://api.github.com/repos/javelinmaxx/Multi-Compressor/releases?per_page=10"), false);
+                    "https://api.github.com/repos/javelinmaxx/Multi-Compressor/releases?per_page=30"), false);
             }
             stream->withConnectionTimeout (3500).withExtraHeaders ("User-Agent: J-Sonic-Suite\r\n");
             if (threadShouldExit() || ! stream->connect (nullptr) || stream->getStatusCode() != 200) return;
             juce::MemoryOutputStream data;
-            data.writeFromInputStream (*stream, 512 * 1024);
+            data.writeFromInputStream (*stream, limit);
             if (threadShouldExit()) return;
-            const auto releases = juce::JSON::parse (data.toUTF8());
+            releases = juce::JSON::parse (data.toUTF8());
             if (! releases.isArray()) return;
-            value = latestTag (releases);
-            if (cache.getParentDirectory().createDirectory().wasOk()) cache.replaceWithText (value);
+            if (cache.getParentDirectory().createDirectory().wasOk()) cache.replaceWithText (data.toUTF8());
         }
+        const auto result = latestRelease (releases, JucePlugin_Name);
         const juce::ScopedLock lock (mutex);
-        tag = value;
+        release = result;
     }
 
     std::unique_ptr<juce::WebInputStream> stream;
     juce::CriticalSection mutex;
-    juce::String tag;
+    Release release;
     juce::int64 nextCheck = 0;
 };
 }

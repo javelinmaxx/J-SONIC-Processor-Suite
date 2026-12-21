@@ -114,9 +114,26 @@ In an x64 Visual Studio Developer PowerShell, the script prefers Ninja when
 available and uses `sccache` if installed. Use `-Generator VisualStudio` to
 choose Visual Studio explicitly.
 
+### Versioning
+
+Each project has an independent `J_SONIC_VERSION_<project>` entry in
+[`projects/PluginVersion.cmake`](../projects/PluginVersion.cmake), starting at
+0.8.5. Change only the entries for plugins you are updating. Use three numeric
+components. JUCE uses the project version for the binary and title tooltip.
+
+`J_SONIC_PACKAGE_VERSION` labels the full archive and its distribution folder.
+Bump it when publishing a new suite ZIP to keep the previous export. Rebuilding
+with the same package number replaces that export. The single-plugin macOS
+script uses Yinyang Compressor's version instead.
+
+For a numeric GitHub release, paste the generated `VERSION.md` table into
+the release description. Each editor checks its own row. For a standalone
+release use a project tag such as `QinSynth-v0.8.6`. A numeric release without
+a matching row cannot trigger an update notice for that plugin.
+
 ### Build with GitHub Actions
 
-A push to `master` that changes the version in
+A push to `master` that changes any version in
 [`projects/PluginVersion.cmake`](../projects/PluginVersion.cmake) triggers a build
 of **all thirteen plugins**. Each build job restores its compiler object cache into
 `build/windows/.sccache` from GitHub Actions, then saves new cached objects for

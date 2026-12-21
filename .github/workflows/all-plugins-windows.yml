@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   version:
-    name: Check suite version
+    name: Check package and plugin versions
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           version_file=projects/PluginVersion.cmake
-          version_pattern='s/^[[:space:]]*set\(J_SONIC_PLUGIN_VERSION[[:space:]]+"([0-9]+\.[0-9]+\.[0-9]+)"\)[[:space:]]*$/\1/p'
+          version_pattern='s/^[[:space:]]*set\(J_SONIC_PACKAGE_VERSION[[:space:]]+"([0-9]+\.[0-9]+\.[0-9]+)"\)[[:space:]]*$/\1/p'
           version=$(sed -nE "$version_pattern" "$version_file")
           if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo 'Expected one major.minor.patch suite version.' >&2
@@ -45,8 +45,11 @@ jobs:
           if [[ $GITHUB_EVENT_NAME == push && $BEFORE_SHA != 0000000000000000000000000000000000000000 ]]; then
             git fetch --filter=blob:none --no-tags --depth=1 origin "$BEFORE_SHA"
             if git cat-file -e "$BEFORE_SHA:$version_file"; then
-              previous=$(git show "$BEFORE_SHA:$version_file" | sed -nE "$version_pattern")
-              if [[ $previous == "$version" ]]; then changed=false; fi
+              # An individual plugin can change without a new archive label.
+              declarations='^[[:space:]]*set\(J_SONIC_(PACKAGE_VERSION|VERSION_[A-Za-z0-9_]+)[[:space:]]'
+              previous=$(git show "$BEFORE_SHA:$version_file" | grep -E "$declarations" || true)
+              current=$(grep -E "$declarations" "$version_file")
+              if [[ $previous == "$current" ]]; then changed=false; fi
             fi
           fi
           printf 'version=%s\nchanged=%s\n' "$version" "$changed" >> "$GITHUB_OUTPUT"
@@ -189,6 +192,7 @@ jobs:
           sparse-checkout: |
             /release-notes/
             /scripts/export-version-note.cmake
+            /projects/PluginVersion.cmake
           sparse-checkout-cone-mode: false
 
       - name: Collect plugin bundles

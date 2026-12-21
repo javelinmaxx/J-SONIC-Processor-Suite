@@ -564,8 +564,13 @@ int main(int argc,char** argv)
                 throw std::runtime_error("Init must restore the startup patch after a dry utility sound");
             if(manager.categories().size()!=6) throw std::runtime_error("Missing default categories");
             const auto published=juce::JSON::parse(R"([{"tag_name":"v1.0.0","draft":true},
-                {"tag_name":"v0.10.0","prerelease":true},{"tag_name":"0.9.8"}])");
-            if(suiteRelease::latestTag(published)!="v0.10.0" || !suiteRelease::newer("v0.10.0","0.9.9")
+                {"tag_name":"v0.10.0","prerelease":true,"body":"| QinSynth | 0.8.6 |\r\n| Tan | 0.8.5 |"},
+                {"tag_name":"0.9.8"},{"tag_name":"Tan-v0.8.7"},{"tag_name":"QinSynth-v0.8.5"},
+                {"tag_name":"QinSynth-v1.0.0","draft":true}])");
+            const auto qin=suiteRelease::latestRelease(published,"Qin Synth");
+            if(qin.tag!="v0.10.0" || qin.version!="0.8.6"
+               || suiteRelease::latestRelease(published,"Tan").tag!="Tan-v0.8.7"
+               || suiteRelease::latestRelease(published,"ANG").tag.isNotEmpty() || !suiteRelease::newer("v0.10.0","0.9.9")
                || suiteRelease::newer("0.8.1","0.8.1") || suiteRelease::newer("../1.2.3","0.8.1"))
                 throw std::runtime_error("Release comparison failed");
             for(auto bank:{"Origins","Current","Mist","Prism"})
