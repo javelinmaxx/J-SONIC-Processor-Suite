@@ -190,12 +190,12 @@ jobs:
           sparse-checkout: |
             /dist/windows/
             /scripts/check-windows-artifacts.py
+          sparse-checkout-cone-mode: false
       - name: Retrieve the original version notes
         uses: actions/download-artifact@v4
         with:
           name: windows-build-transfer
           path: ${{ runner.temp }}/export
-          sparse-checkout-cone-mode: false
 
       - name: Download individual artifacts
         uses: actions/download-artifact@v4

@@ -139,7 +139,11 @@ a matching row cannot trigger an update notice for that plugin.
 
 A push to `master` that changes any version in
 [`projects/PluginVersion.cmake`](../projects/PluginVersion.cmake) triggers a build
-of **all thirteen plugins**. Each build job restores its compiler object cache into
+of **all thirteen plugins**. The Windows job tests junction migration and
+export-only builds, then runs `build-windows-all.ps1` with installation enabled.
+It checks that the build outputs moved to `dist`, compares the installed binaries
+and metadata with the exports, and verifies the individual downloads byte for byte.
+The build job restores its compiler object cache into
 `build/windows/.sccache` from GitHub Actions, then saves new cached objects for
 later runs. Unchanged compiler inputs can reuse cached objects across commits.
 Those files stay in the Actions cache, outside Git history.
