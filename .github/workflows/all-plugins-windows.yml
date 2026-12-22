@@ -80,11 +80,6 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            /*
-            !/dist/
-          sparse-checkout-cone-mode: false
 
       - name: Set up MSVC x64
         uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
@@ -193,24 +188,22 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  publish:
-    name: Verify and publish individual Windows plugins
+  verify:
+    name: Verify individual Windows artifacts
     needs: [version, build, downloads]
     runs-on: ubuntu-latest
     permissions:
       actions: write
-      contents: write
+      contents: read
     env:
       PLUGINS: ${{ needs.version.outputs.plugins }}
-      SUITE_VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            /dist/windows/
             /scripts/check-windows-artifacts.py
           sparse-checkout-cone-mode: false
-      - name: Retrieve the original version notes
+      - name: Retrieve the original exports
         uses: actions/download-artifact@v4
         with:
           name: windows-build-transfer
@@ -237,29 +230,3 @@ jobs:
             await github.rest.actions.deleteArtifact({
               owner, repo, artifact_id: Number('${{ needs.build.outputs.transfer }}')
             });
-
-      - name: Publish separate bundles and version notes
-        if: github.ref == 'refs/heads/master'
-        shell: bash
-        run: |
-          set -euo pipefail
-          directory="dist/windows/$SUITE_VERSION"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          for attempt in 1 2 3; do
-            git fetch --filter=blob:none --no-tags --depth=1 origin refs/heads/master
-            git switch --detach FETCH_HEAD
-            mkdir -p "$directory"
-            for bundle in "$RUNNER_TEMP"/windows-plugins/*/*.vst3; do
-              target="$directory/$(basename "$bundle")"
-              rsync -a --delete "$bundle/" "$target/"
-              git add -f -- "$target"
-            done
-            cp "$RUNNER_TEMP/export/VERSION.md" "$directory/VERSION.md"
-            git add -f -- "$directory/VERSION.md"
-            if git diff --cached --quiet; then exit 0; fi
-            git commit -m "Publish Windows VST3 plugins $SUITE_VERSION" -m "Source: $GITHUB_SHA"
-            if git push origin HEAD:refs/heads/master; then exit 0; fi
-          done
-          echo 'Could not publish Windows plugins after three attempts.' >&2
-          exit 1

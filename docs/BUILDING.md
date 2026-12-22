@@ -34,9 +34,25 @@ workflow publishes thirteen individual VST3 bundles.
 Download the main development branch with Git:
 
 ```bash
-git clone --branch master https://github.com/javelinmaxx/J-SONIC-Processor-Suite.git
+git clone --depth 1 --branch master https://github.com/javelinmaxx/J-SONIC-Processor-Suite.git
 cd J-SONIC-Processor-Suite
 ```
+
+The shallow clone skips historical binaries and the compiler cache branch.
+Use `git fetch --unshallow` for full source history. The vendored JUCE tree
+contains the framework modules, CMake integration and juceaide. Upstream demo
+projects and optional tools are available in [JUCE](https://github.com/juce-framework/JUCE).
+
+### Suite compilation
+
+`cmake -S projects -B build/suite -DCMAKE_BUILD_TYPE=Release` configures all
+plugins. Build with `cmake --build build/suite --config Release --target JSonicPlugins`.
+Common JUCE translation units compile once. Files that depend on plugin identity,
+including the main GUI unit and format wrappers, compile separately. Set
+`-DJ_SONIC_SHARE_MODULES=OFF` to compare with independent compilation.
+Suite builds omit standalone dependencies by default. Use
+`-DJ_SONIC_STANDALONE=ON` to generate individual standalone targets, such as
+`Tan_Standalone`. Single-project builds include those targets by default.
 
 Build requirements common to all platforms: **CMake 3.22 or newer**, Git, and
 an appropriate C++17 compiler. The commands below build Release plug-ins and
@@ -159,12 +175,26 @@ in Actions and select **Run workflow** on `master`. Each plugin builds with
 MSVC from Visual Studio 2022 and Ninja for Windows x64 Release, with tests disabled and the MSVC
 runtime linked statically.
 
-Successful `master` builds publish individual bundles under
-`dist/windows/<version>/<product>.vst3/` with a shared `VERSION.md`. The workflow
-checks the exact artifact list against the CMake projects, then verifies each
-bundle name and its x64 binary. Individual downloads remain under **Artifacts**
-for 30 days. Extract the GitHub download and install the entire `.vst3` folder
-in `C:\Program Files\Common Files\VST3\`. No suite ZIP is created.
+The workflow checks the exact artifact list against the CMake projects and
+verifies each bundle name and x64 binary. Individual downloads remain under
+**Artifacts** for 30 days. Install the entire extracted `.vst3` directory.
+
+## Publishing a release
+
+Local builds still export to `dist/`. Git ignores this directory. Keep the authored
+version notes in `release-notes/`. For current binaries, use
+[GitHub Releases](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases).
+
+1. Push the version declarations, source and release notes to `master`.
+2. Create a numeric draft pinned to the full commit SHA. For example, run
+   `gh release create "$version" --draft --target "$(git rev-parse HEAD)" --notes-file "release-notes/$version.md"`
+   with `version` set to the new suite version. Include the plugin version table
+   from the exported `VERSION.md` in the release description for the update checker.
+3. Run [Attach individual plugins to a draft release](../.github/workflows/upload-release-assets.yml)
+   on `master` with that tag. It builds the pinned source on macOS and Windows,
+   packages each plugin individually, checks every archive and attaches
+   `SHA256SUMS.txt` alongside the downloads. The draft stays unpublished.
+4. Review the download list and version table before publishing.
 
 ## macOS VST3
 

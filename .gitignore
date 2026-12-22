@@ -76,3 +76,6 @@ CMakeUserPresets.json
 projects/ANG/Tests/Audio
 
 
+
+# Local build exports are distributed through GitHub Releases.
+/dist/

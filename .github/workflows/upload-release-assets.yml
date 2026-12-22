@@ -9,10 +9,15 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  upload:
+  source:
+    # GitHub restricts draft visibility to users with push access.
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.draft.outputs.sha }}
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     env:
@@ -29,49 +34,89 @@ jobs:
             --jq 'select(.isDraft) | .targetCommitish')
           [[ $sha =~ ^[0-9a-f]{40}$ ]]
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: source
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        include:
+          - runner: macos-latest
+            platform: macos
+          - runner: windows-2022
+            platform: windows
+    steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.draft.outputs.sha }}
+          ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
-          sparse-checkout: |
-            /dist/macos/${{ inputs.version }}/
-            /dist/windows/${{ inputs.version }}/
-            /projects/PluginVersion.cmake
-            /projects/*/CMakeLists.txt
-            /scripts/windows-plugin-matrix.py
-          sparse-checkout-cone-mode: false
+      - name: Configure MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+        with:
+          arch: x64
+      - name: Build Windows VST3
+        if: runner.os == 'Windows'
+        run: ./build-windows-all.ps1 -Generator Ninja -NoInstall -Parallel 4
+      - name: Build universal macOS VST3 and AU
+        if: runner.os == 'macOS'
+        run: ./build-macos-all.sh --arch universal --no-install --parallel 3
+      - name: Preserve bundle permissions in transit
+        run: tar -cf ${{ matrix.platform }}.tar dist/${{ matrix.platform }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exports-${{ matrix.platform }}
+          path: ${{ matrix.platform }}.tar
+          retention-days: 1
+          if-no-files-found: error
 
+  package:
+    needs: [source, build]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: exports-*
+          merge-multiple: true
       - name: Package and verify one archive per plugin and platform
         run: |
-          set -euo pipefail
-          out="$RUNNER_TEMP/assets"
-          mkdir "$out"
-          python3 scripts/windows-plugin-matrix.py > "$RUNNER_TEMP/plugins.json"
-          jq -r '.[] | [.project,.product] | @tsv' "$RUNNER_TEMP/plugins.json" > "$RUNNER_TEMP/plugins.tsv"
-          while IFS=$'\t' read -r key product; do
-            prefix="$out/J-Sonic-$key-$VERSION"
-            (
-              cd "dist/macos/$VERSION/universal"
-              test -x "AU/$product.component/Contents/MacOS/$product"
-              test -x "VST3/$product.vst3/Contents/MacOS/$product"
-              zip -qr "$prefix-macOS-universal-AU-VST3.zip" "AU/$product.component" "VST3/$product.vst3"
-            )
-            (
-              cd "dist/windows/$VERSION"
-              test -s "$product.vst3/Contents/x86_64-win/$product.vst3"
-              zip -qr "$prefix-Windows-x64-VST3.zip" "$product.vst3"
-            )
-          done < "$RUNNER_TEMP/plugins.tsv"
-          cd "$out"
-          files=(*.zip)
-          [[ ${#files[@]} -eq $((2 * $(jq length "$RUNNER_TEMP/plugins.json"))) ]]
-          for archive in *.zip; do unzip -tq "$archive"; done
-          sha256sum *.zip > SHA256SUMS.txt
+          tar -xf macos.tar
+          tar -xf windows.tar
+          bash scripts/package-release.sh "$VERSION" assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-release
+          path: assets/
+          retention-days: 1
+          if-no-files-found: error
 
+  upload:
+    needs: [source, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release
+          path: assets
       - name: Attach downloads without publishing the draft
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          SHA: ${{ needs.source.outputs.sha }}
         run: |
           set -euo pipefail
-          test "$(gh release view "$VERSION" --json isDraft --jq .isDraft)" = true
-          gh release upload "$VERSION" "$RUNNER_TEMP"/assets/*
+          cd assets
+          sha256sum --check SHA256SUMS.txt
+          current=$(gh release view "$VERSION" -R "$GITHUB_REPOSITORY" --json isDraft,targetCommitish \
+            --jq 'select(.isDraft) | .targetCommitish')
+          test "$current" = "$SHA"
+          gh release upload "$VERSION" -R "$GITHUB_REPOSITORY" ./*.zip SHA256SUMS.txt

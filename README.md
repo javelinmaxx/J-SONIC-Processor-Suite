@@ -21,7 +21,8 @@ environment to disable checks. Linux builds require libcurl development headers.
 
 The editors support 50%–120% resizing, one-sentence hover hints, host automation,
 and session recall. Each plugin is an independent project under `projects/`;
-the JUCE framework is included in this repository.
+the JUCE modules and build tools are included in this repository. Shared UI and
+DSP code lives in [projects/Shared](projects/Shared).
 
 All thirteen editors use JUCE with experimental OpenGL rendering and a software
 fallback. See [GPU rendering and validation](projects/GPU_RENDERING.md).
@@ -351,7 +352,7 @@ The source includes JUCE; no separate framework checkout is needed. Start from
 the repository root:
 
 ```bash
-git clone --branch master https://github.com/javelinmaxx/J-SONIC-Processor-Suite.git
+git clone --depth 1 --branch master https://github.com/javelinmaxx/J-SONIC-Processor-Suite.git
 cd J-SONIC-Processor-Suite
 ```
 
@@ -376,8 +377,10 @@ See `./build-macos-all.sh --help` for all options.
 
 **Windows — build VST3:** the
 [All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/all-plugins-windows.yml)
-builds all thirteen plugins when a plugin or package version changes on `master`. It verifies one Windows x64 VST3 per project and publishes
-separate bundles under `dist/windows/<version>/`. Download any plugin individually from the run’s **Artifacts** section. You can also
+builds all thirteen plugins when a plugin or package version changes on `master`. It verifies one Windows x64 VST3 per project.
+Download individual builds from the run’s **Artifacts** section. Published binaries
+are available on [GitHub Releases](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases).
+Local build exports in `dist/` are ignored by Git. You can also
 start the workflow manually. On Windows, run
 [`build-windows-all.ps1`](build-windows-all.ps1) to build the suite with Visual
 Studio 2022's C++ tools. It moves finished bundles into `dist/windows/<version>/VST3/`
