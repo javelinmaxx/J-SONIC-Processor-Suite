@@ -47,7 +47,7 @@ public:
         g.drawText ("J-SONIC", getX(), 3, getWidth(), 12, juce::Justification::centredLeft);
         g.setColour (nameColour);
         g.setFont (headingFont());
-        g.drawText (heading, getBounds().withTrimmedRight (badgeSpace), juce::Justification::centredLeft);
+        g.drawFittedText (heading, getBounds().withTrimmedRight (badgeSpace), juce::Justification::centredLeft, 1);
     }
 
     void resized() override

@@ -195,7 +195,7 @@ private:
         void resized() override
         {
             const auto scale=editorScaling::transform (*this,designWidth,396);
-            title.layoutHeading (JucePlugin_Name,16,310);
+            title.layoutHeading (JucePlugin_Name,16,designWidth-122);
             title.setTransform (scale);
             auto place=[&] (juce::Component& item,int x,int y,int w,int h)
             { item.setBounds (x,y,w,h); item.setTransform (scale); };
