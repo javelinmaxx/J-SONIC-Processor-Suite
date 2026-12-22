@@ -1,14 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 include("${CMAKE_CURRENT_LIST_DIR}/../PluginVersion.cmake")
 project(ANG VERSION ${J_SONIC_VERSION_ANG} LANGUAGES C CXX)
-set(JUCE_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../.." CACHE PATH "JUCE checkout")
-if(NOT TARGET juce::juce_core)
-    add_subdirectory("${JUCE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/JUCE")
-endif()
-set(plugin_formats VST3 Standalone)
-if(APPLE)
-    list(APPEND plugin_formats AU)
-endif()
+include("${CMAKE_CURRENT_LIST_DIR}/../PluginSetup.cmake")
 juce_add_binary_data(ANGModel NAMESPACE angModel SOURCES Model/tiny.bin Model/CREPE-LICENSE.txt Model/torchcrepe-LICENSE.txt)
 juce_add_plugin(ANG
     COMPANY_NAME "J-SONIC"
@@ -22,11 +15,7 @@ juce_add_plugin(ANG
     COPY_PLUGIN_AFTER_BUILD FALSE NEEDS_WEB_BROWSER FALSE NEEDS_CURL TRUE
     VST3_CATEGORIES Fx PitchShift)
 target_sources(ANG PRIVATE ../Shared/DSP/PhaseEngine.cpp Source/Engine.cpp Source/Tracker.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp ../Shared/StagePluginStyle.cpp)
-target_compile_features(ANG PUBLIC cxx_std_17)
-target_compile_definitions(ANG PUBLIC
-    JUCE_WEB_BROWSER=0 JUCE_VST3_CAN_REPLACE_VST2=0)
-target_link_libraries(ANG PRIVATE ANGModel juce::juce_audio_utils juce::juce_dsp juce::juce_opengl
-    PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+jsonic_configure_plugin(ANG ANGModel juce::juce_dsp)
 option(ANG_BUILD_TESTS "Build ANG tests" ON)
 if(ANG_BUILD_TESTS)
     enable_testing()

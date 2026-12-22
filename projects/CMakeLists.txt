@@ -5,6 +5,12 @@ project(JSonicSuite VERSION ${J_SONIC_PACKAGE_VERSION} LANGUAGES C CXX)
 set(JUCE_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/.." CACHE PATH "JUCE checkout")
 add_subdirectory("${JUCE_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/JUCE")
 
+option(J_SONIC_STANDALONE "Include standalone applications" OFF)
+option(J_SONIC_SHARE_MODULES "Reuse common JUCE objects across suite plugins" ON)
+if(J_SONIC_SHARE_MODULES)
+    include(SharedModules.cmake)
+endif()
+
 add_custom_target(JSonicPlugins)
 set(bundle_manifest "")
 file(GLOB project_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*/CMakeLists.txt")

@@ -8,15 +8,7 @@ endif()
 include("${CMAKE_CURRENT_LIST_DIR}/../PluginVersion.cmake")
 project(YinyangCompressor VERSION ${J_SONIC_VERSION_YinyangCompressor} LANGUAGES C CXX)
 
-set(JUCE_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../.." CACHE PATH "JUCE checkout")
-if(NOT TARGET juce::juce_core)
-    add_subdirectory("${JUCE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/JUCE")
-endif()
-
-set(plugin_formats VST3 Standalone)
-if(APPLE)
-    list(APPEND plugin_formats AU)
-endif()
+include("${CMAKE_CURRENT_LIST_DIR}/../PluginSetup.cmake")
 juce_add_plugin(YinyangCompressor
     COMPANY_NAME "J-SONIC"
     BUNDLE_ID "audio.jsonic.yinyangcompressor"
@@ -35,11 +27,7 @@ juce_add_plugin(YinyangCompressor
     AU_MAIN_TYPE kAudioUnitType_Effect)
 target_sources(YinyangCompressor PRIVATE
     Source/PluginProcessor.cpp Source/PluginEditor.cpp)
-target_compile_features(YinyangCompressor PUBLIC cxx_std_17)
-target_compile_definitions(YinyangCompressor PUBLIC
-    JUCE_WEB_BROWSER=0 JUCE_VST3_CAN_REPLACE_VST2=0)
-target_link_libraries(YinyangCompressor PRIVATE juce::juce_audio_utils juce::juce_opengl
-    PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+jsonic_configure_plugin(YinyangCompressor)
 
 option(YINYANG_COMPRESSOR_BUILD_TESTS "Build DSP and plug-in integration tests" ON)
 if(YINYANG_COMPRESSOR_BUILD_TESTS)
