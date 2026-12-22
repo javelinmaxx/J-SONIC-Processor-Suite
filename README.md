@@ -377,7 +377,7 @@ See `./build-macos-all.sh --help` for all options.
 **Windows — build VST3:** the
 [All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/all-plugins-windows.yml)
 builds all thirteen plugins when a plugin or package version changes on `master`. It verifies one Windows x64 VST3 per project and publishes
-the suite ZIP under `dist/windows/<version>/`. You can also
+separate bundles under `dist/windows/<version>/`. Download any plugin individually from the run’s **Artifacts** section. You can also
 start the workflow manually. On Windows, run
 [`build-windows-all.ps1`](build-windows-all.ps1) to build the suite with Visual
 Studio 2022's C++ tools. It installs to your user VST3 folder and creates directory junctions in

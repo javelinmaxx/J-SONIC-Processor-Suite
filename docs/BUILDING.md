@@ -29,7 +29,7 @@ Build Shun De-Esser, Kuo Stereo, and Zao Drive with CMake using their
 [Zao](../projects/ZaoDrive/README.md)
 instructions. The `build-macos-all.sh` script builds all thirteen projects as
 VST3 and AU; the individual platform scripts build Yinyang Compressor. The Windows
-workflow builds a thirteen-plugin suite ZIP, while the older two-plugin workflow builds
+workflow publishes thirteen individual VST3 bundles, while the older two-plugin workflow builds
 Yinyang Compressor and Shun De-Esser separately.
 
 Download the main development branch with Git:
@@ -148,13 +148,12 @@ in Actions and select **Run workflow** on `master`. Each plugin builds with
 MSVC from Visual Studio 2022 and Ninja for Windows x64 Release, with tests disabled and the MSVC
 runtime linked statically.
 
-Successful `master` builds publish
-`dist/windows/<version>/J-Sonic-Suite-<version>-Windows-x64-VST3.zip` to the repo.
-Each version has its own folder. The ZIP is also available under **Artifacts**
-on the workflow run for 30 days. Extract it and install the complete `.vst3`
-folders in `C:\Program Files\Common Files\VST3\`. Publication requires the
-workflow token to be able to push to `master`. A ZIP above GitHub's 100 MiB
-per-file limit remains available through Actions.
+Successful `master` builds publish individual bundles under
+`dist/windows/<version>/<product>.vst3/` with a shared `VERSION.md`. The workflow
+checks the exact artifact list against the CMake projects, then verifies each
+bundle name and its x64 binary. Individual downloads remain under **Artifacts**
+for 30 days. Extract the GitHub download and install the entire `.vst3` folder
+in `C:\Program Files\Common Files\VST3\`. No suite ZIP is created.
 
 The existing two-plugin workflow also remains available:
 
@@ -218,7 +217,7 @@ Use `--build-root PATH` to relocate the CMake build
 trees or `--help` for all options.
 
 Every suite export writes `VERSION.md` beside the version's builds. The Windows
-workflow also includes it inside the suite ZIP. Add release highlights to
+workflow publishes it alongside the separate bundles. Add release highlights to
 `release-notes/<version>.md` alongside a version bump. A version without
 authored notes still exports a note with its version and available Git revision.
 
