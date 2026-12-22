@@ -202,11 +202,13 @@ from a fresh build directory. If you use Homebrew, install both with
 architecture and generator under `build/macos-all/`. Subsequent runs reuse
 the selected tree.
 
-Both macOS scripts install into your user VST3 and Components folders. They
-create symbolic links to those installations under
-`dist/macos/<version>/<architecture>/{VST3,AU}/`. These links always open the
-currently installed build, even after a later version or architecture replaces it.
-Use `--no-install` to export standalone bundles instead.
+Both macOS scripts move the finished AU and VST3 bundles out of the build
+tree into `dist/macos/<version>/<architecture>/{VST3,AU}/`. The build tree
+retains the CMake cache and intermediate objects for subsequent builds.
+Existing export links are replaced with real bundles on the next build.
+By default, the scripts copy those bundles into your user VST3 and Components
+folders. Use `--no-install` to update only the export. Later installations
+will leave previously exported versions and architectures intact.
 
 The suite skips ZIP creation by default. Run `./build-macos-all.sh --zip`
 to create `J-Sonic-Suite-<version>-macOS-<architecture>-AU-VST3.zip` beside
@@ -229,7 +231,7 @@ For an **Apple Silicon Mac**, run from the repository root:
 ./build-macos.sh vst3 --arch arm64 --install
 ```
 
-This installs the VST3, links it from the repo and creates a Yinyang ZIP for the requested format.
+This moves the VST3 to `dist`, installs a copy and creates a Yinyang ZIP for the requested format.
 Use `--no-install` to collect it only. Use `--arch x86_64` for Intel or `--arch universal`
 for both architectures. Run `./build-macos.sh --help` for all options.
 

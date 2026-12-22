@@ -10,11 +10,11 @@ Usage: ./build-macos.sh [vst3|au|all] [options]
   --deployment-target VERSION   Default: 11.0 (arm64/universal), 10.15 (Intel)
   --parallel NUMBER             Build jobs (default: detected CPU count)
   --generator ninja|xcode       Default: Ninja if available, otherwise Xcode
-  --install                     Install into your user plug-in folders (default)
+  --install                     Copy from dist to your user plug-in folders (default)
   --no-install                  Collect bundles in the repo without installing
   --help                        Show this help
 
-Installed bundles are linked from <repo>/dist/macos/<version>/<architecture>/{VST3,AU}/.
+Finished bundles move to <repo>/dist/macos/<version>/<architecture>/{VST3,AU}/.
 A release ZIP is written beside the format folders.
 
 Examples:

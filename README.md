@@ -364,9 +364,9 @@ then run:
 
 The suite builds in one CMake tree and shares one parallel job budget. Both
 macOS scripts use Ninja when available and use `ccache` automatically with
-Ninja if it is installed. The scripts install completed bundles into your
-user plugin folders and create symbolic links to them in
+Ninja if it is installed. Both scripts move complete bundles from the build tree into
 `dist/macos/<version>/<architecture>/VST3/` and `dist/macos/<version>/<architecture>/AU/`.
+By default, they also install copies from `dist` into your user plugin folders.
 Add `--zip` to create `J-Sonic-Suite-<version>-macOS-<architecture>-AU-VST3.zip`
 beside the format folders with the actual bundles and `VERSION.md`. Suite ZIP creation is off by default.
 Use `--no-install` to export without installing, `--parallel NUMBER` to override

@@ -13,13 +13,12 @@ Build all plugin projects under projects/ in Release as both VST3 and AU.
   --parallel NUMBER             Total concurrent build jobs (default: detected CPU count)
   --build-root PATH             Default: <repo>/build/macos-all/<architecture>
   --generator ninja|xcode       Default: Ninja if available, otherwise Xcode
-  --install                     Install into your user plug-in folders (default)
+  --install                     Copy from dist to your user plug-in folders (default)
   --no-install                  Collect bundles in the repo without installing
   --zip                         Create a portable suite ZIP (default: off)
   --help                        Show this help
 
-Installed bundles are linked from <repo>/dist/macos/<version>/<architecture>/{VST3,AU}/.
-With --no-install, these folders contain standalone bundles.
+Finished bundles move to <repo>/dist/macos/<version>/<architecture>/{VST3,AU}/.
 
 Requires macOS, full Xcode, and CMake 3.22 or newer. Tests are not built or run.
 All projects share one build tree and one parallel job budget.

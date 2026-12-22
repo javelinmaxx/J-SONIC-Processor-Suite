@@ -12,6 +12,33 @@ read_macos_bundle_version() {
 # Record this invocation's bundles so archives cannot include older exports.
 macos_bundles=()
 
+# Swap whole bundles so obsolete files cannot survive a rebuild. Move old
+# symlinks themselves (including dangling links), never their installed targets.
+replace_macos_bundle() {
+    local source=$1 target=$2 action=$3 stage
+    if [[ -e $target && ! -L $target && ! -f "$target/Contents/Info.plist" ]]; then
+        printf 'Unexpected item at %s. Move it before rebuilding.\n' "$target" >&2
+        return 1
+    fi
+    stage=$(mktemp -d "${target%/*}/.bundle.XXXXXXXX")
+    # Stage on the destination volume, including for an external --build-root.
+    if ! "$action" "$source" "$stage/new"; then
+        rm -rf -- "$stage"
+        return 1
+    fi
+    if [[ -e $target || -L $target ]]; then
+        mv "$target" "$stage/previous"
+    fi
+    if ! mv "$stage/new" "$target"; then
+        if [[ -e $stage/previous || -L $stage/previous ]]; then
+            mv "$stage/previous" "$target"
+        fi
+        printf 'Could not publish %s. Staged bundle retained in %s.\n' "$target" "$stage" >&2
+        return 1
+    fi
+    rm -rf -- "$stage"
+}
+
 # Used by both macOS build scripts after a successful build.
 collect_macos_bundle() {
     local bundle=$1 name format install_format output destination product
@@ -19,38 +46,26 @@ collect_macos_bundle() {
     case "$name" in
         *.vst3) format=VST3; install_format=VST3 ;;
         *.component) format=AU; install_format=Components ;;
+        *) printf 'Unsupported plugin bundle: %s\n' "$bundle" >&2; return 1 ;;
     esac
+    if [[ -L $bundle || ! -f "$bundle/Contents/Info.plist" ]]; then
+        printf 'Expected a complete plugin bundle at %s\n' "$bundle" >&2
+        return 1
+    fi
 
     output="$repo_root/dist/macos/$bundle_version/$architecture/$format"
     mkdir -p "$output"
     product="$output/$name"
+    replace_macos_bundle "$bundle" "$product" mv
+    macos_bundles+=("$product")
+    printf 'Product: %s\n' "$product"
+
     if [[ $install_requested == true ]]; then
         destination="$HOME/Library/Audio/Plug-Ins/$install_format"
         mkdir -p "$destination"
-        ditto "$bundle" "$destination/$name"
+        replace_macos_bundle "$product" "$destination/$name" ditto
         printf 'Installed: %s/%s\n' "$destination" "$name"
     fi
-
-    # Unlink first, including dangling links. An export-only build must
-    # never write through a previous link into the DAW's plug-in folder.
-    if [[ -L $product ]]; then
-        unlink "$product"
-    elif [[ $install_requested == true && -e $product ]]; then
-        # Replace only a previous bundle export, never an unrelated folder.
-        if [[ ! -f "$product/Contents/Info.plist" ]]; then
-            printf 'Unexpected item at %s. Move it before rebuilding.\n' "$product" >&2
-            return 1
-        fi
-        rm -rf -- "$product"
-    fi
-    if [[ $install_requested == true ]]; then
-        ln -s "$destination/$name" "$product"
-    else
-        ditto "$bundle" "$product"
-    fi
-    # Always archive the actual build artifacts, never machine-local links.
-    macos_bundles+=("$bundle")
-    printf 'Product: %s\n' "$product"
 }
 
 export_macos_version_note() {
