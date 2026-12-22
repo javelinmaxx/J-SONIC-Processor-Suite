@@ -193,6 +193,50 @@ The workflow checks the exact artifact list against the CMake projects and
 verifies each bundle name and x64 binary. Individual downloads remain under
 **Artifacts** for 30 days. Install the entire extracted `.vst3` directory.
 
+## Independent macOS releases
+
+Install the GitHub CLI (`brew install gh`) and Python 3.9 or newer, then run
+`gh auth login` for github.com. The account needs release access to the selected
+plugin repositories and the suite.
+
+1. Commit and push each plugin to its `main` branch. Optionally include
+   `release-notes/<plugin-version>.md` inside the plugin for its release notes.
+2. In the suite, stage the updated submodule references and bump the corresponding
+   `J_SONIC_VERSION_<project>` entries in `projects/PluginVersion.cmake`.
+   Leave `J_SONIC_PACKAGE_VERSION` unchanged for an independent release.
+   Commit and push to `master`. The publisher checks the source pins and refuses
+   local edits. It never increments versions or pushes commits.
+3. From a clean suite checkout, choose one of these commands.
+
+```bash
+./build-macos-all.sh --publish --plugin QinSynth
+./build-macos-all.sh --publish --plugins ANG,Tan --no-install
+./build-macos-all.sh --publish
+./build-macos-all.sh --publish --draft --no-install
+```
+
+The script skips existing releases and drafts before building. Each new version
+gets a universal AU + VST3 ZIP and SHA-256 checksum file in its own repository.
+The numeric tag targets the pinned plugin commit. The notes link the matching
+suite commit, which supplies shared dependencies. Local installation is on by
+default. Use `--no-install` to avoid replacing installed plugins.
+
+Publication checks both architectures, bundle versions, the build manifest,
+ZIP integrity and uploaded digests. It does not sign, notarize or run DAW tests.
+Use `--draft` for review before public distribution. All uploads are staged
+as drafts before any are published. If staging fails, inspect the drafts in
+GitHub. Existing drafts are never replaced or published by a later invocation.
+
+A public run adds a managed macOS table to the
+[latest suite release](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/latest).
+It preserves the original suite notes, Windows downloads and assets. The table
+also supplies the version rows used by the in-editor update checker. Keep
+the generated block at the top of the notes. Drafts leave the index unchanged.
+After publishing drafts manually, replacing the suite release, or recovering from
+an interrupted index update, rerun `--publish` to refresh links to already published
+archives. GitHub releases are independent, so a failure can leave some plugins
+public and others in draft.
+
 ## Publishing a release
 
 Local builds still export to `dist/`. Git ignores this directory. Keep the authored

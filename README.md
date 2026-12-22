@@ -389,6 +389,13 @@ the job count, `--generator xcode` to select Xcode, or `--arch universal` for
 Apple Silicon and Intel.
 See `./build-macos-all.sh --help` for all options.
 
+**Publishing on macOS** — After pushing the plugin and suite version changes,
+run `./build-macos-all.sh --publish --plugin QinSynth` to publish a universal
+AU + VST3 release in Qin’s own repository. Omit `--plugin` to publish all
+new versions. Add `--draft` to review first. See the
+[publishing guide](docs/BUILDING.md#independent-macos-releases) for prerequisites,
+checksums and the central download index.
+
 **Windows — build VST3:** the
 [All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/all-plugins-windows.yml)
 builds all thirteen plugins when a plugin or package version changes on `master`. It verifies one Windows x64 VST3 per project.

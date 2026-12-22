@@ -20,6 +20,8 @@ Build Release VST3 and AU plugins. By default sync and build the entire suite.
   --generator ninja|xcode       Default: Ninja if available, otherwise Xcode
   --install                     Copy from dist to your user plug-in folders (default)
   --no-install                  Collect bundles in the repo without installing
+  --publish                     Publish new universal Mac versions per plugin (requires gh and Python 3)
+  --draft                       With --publish, stage private drafts without updating the index
   --zip                         Create a portable suite ZIP (default: off)
   --help                        Show this help
 
@@ -33,6 +35,7 @@ Examples:
   ./build-macos-all.sh --arch universal --parallel 4
   ./build-macos-all.sh --plugin QinSynth
   ./build-macos-all.sh --plugins Tan,ANG --no-install
+  ./build-macos-all.sh --publish --plugin QinSynth --draft --no-install
 HELP
 }
 
@@ -49,6 +52,8 @@ parallel=""
 generator=auto
 install_requested=true
 zip_requested=false
+publish=false
+draft=false
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --list) printf '%s\n' "$inventory"; exit 0 ;;
@@ -79,6 +84,8 @@ while [[ $# -gt 0 ]]; do
                 --build-root) build_root=$2 ;;
             esac
             shift 2 ;;
+        --publish) publish=true; shift ;;
+        --draft) draft=true; shift ;;
         --zip) zip_requested=true; shift ;;
         --install) install_requested=true; shift ;;
         --no-install) install_requested=false; shift ;;
@@ -87,6 +94,15 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+if [[ $draft == true && $publish != true ]]; then
+    printf '%s\n' '--draft requires --publish.' >&2; exit 2
+fi
+if [[ $publish == true ]]; then
+    if [[ -n $architecture && $architecture != universal ]]; then
+        printf '%s\n' '--publish requires a universal build.' >&2; exit 2
+    fi
+    architecture=universal
+fi
 architecture=${architecture:-$(uname -m)}
 case "$architecture" in
     arm64) cmake_arch=arm64; deployment=${deployment:-11.0} ;;
@@ -125,6 +141,16 @@ while IFS= read -r name; do
     fi
 done <<< "$inventory"
 sync_macos_plugins "${plugins[@]}"
+if [[ $publish == true ]]; then
+    publisher="$repo_root/scripts/publish-macos.py"
+    staging=$(mktemp -d "${TMPDIR:-/tmp}/js-publish.XXXXXXXX")
+    trap 'rm -rf -- "$staging"' EXIT
+    python3 "$publisher" prepare "$staging" "$draft" "${plugins[@]}"
+    pending=$(cat "$staging/pending")
+    if [[ -z $pending ]]; then exit 0; fi
+    # Keep the suite manifest when all projects are new.
+    if [[ -n $selection || $pending != "${inventory//$'\n'/;}" ]]; then selection=$pending; fi
+fi
 build_root=${build_root:-"$repo_root/build/macos-all/$architecture"}
 build_dir="$build_root/suite-$generator_id"
 
@@ -159,4 +185,7 @@ else
 fi
 if [[ $zip_requested == true ]]; then
     archive_macos_bundles "$archive_name" AU-VST3
+fi
+if [[ $publish == true ]]; then
+    python3 "$publisher" upload "$staging" "$bundle_version" "$manifest"
 fi
