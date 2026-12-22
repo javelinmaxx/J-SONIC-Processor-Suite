@@ -380,8 +380,8 @@ builds all thirteen plugins when a plugin or package version changes on `master`
 separate bundles under `dist/windows/<version>/`. Download any plugin individually from the run’s **Artifacts** section. You can also
 start the workflow manually. On Windows, run
 [`build-windows-all.ps1`](build-windows-all.ps1) to build the suite with Visual
-Studio 2022's C++ tools. It installs to your user VST3 folder and creates directory junctions in
-`dist/windows/<version>/VST3/`. Add `-Zip` for a local suite ZIP or `-NoInstall` for standalone bundles. The [build guide](docs/BUILDING.md#windows-vst3) covers local commands,
+Studio 2022's C++ tools. It moves finished bundles into `dist/windows/<version>/VST3/`
+and installs independent copies in your user VST3 folder. Add `-Zip` for a local suite ZIP or `-NoInstall` for standalone bundles. The [build guide](docs/BUILDING.md#windows-vst3) covers local commands,
 workflow artifacts, and installation.
 
 **One project — CMake:** for example, build Zao Drive's native VST3:

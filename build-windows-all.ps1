@@ -79,31 +79,16 @@ if (-not $NoInstall) {
     $installed = Join-Path $env:LOCALAPPDATA 'Programs/Common/VST3'
     New-Item -ItemType Directory -Force -Path $installed | Out-Null
 }
-foreach ($bundle in $bundles) {
-    $name = Split-Path -Path $bundle -Leaf
-    $product = Join-Path $dist $name
+. (Join-Path $PSScriptRoot 'scripts/collect-windows-bundle.ps1')
+$products = @(foreach ($bundle in $bundles) {
+    Publish-Vst3Bundle -Source $bundle -Directory $dist -Move
+})
+foreach ($product in $products) {
+    Write-Host "Product: $product"
     if (-not $NoInstall) {
-        $target = Join-Path $installed $name
-        Copy-Item -LiteralPath $bundle -Destination $installed -Recurse -Force
+        $target = Publish-Vst3Bundle -Source $product -Directory $installed
         Write-Host "Installed: $target"
     }
-
-    # Delete a junction itself without traversing its installed target.
-    $previous = Get-Item -LiteralPath $product -Force -ErrorAction SilentlyContinue
-    if ($previous -and ($previous.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        [IO.Directory]::Delete($product)
-    } elseif ($previous -and -not $NoInstall) {
-        if (-not (Test-Path -LiteralPath (Join-Path $product "Contents/x86_64-win/$name") -PathType Leaf)) {
-            throw "Unexpected item at $product. Move it before rebuilding."
-        }
-        Remove-Item -LiteralPath $product -Force -Recurse
-    }
-    if ($NoInstall) {
-        Copy-Item -LiteralPath $bundle -Destination $dist -Recurse -Force
-    } else {
-        New-Item -ItemType Junction -Path $product -Target $target | Out-Null
-    }
-    Write-Host "Product: $product"
 }
 
 $note = Join-Path $PSScriptRoot "dist/windows/$version/VERSION.md"
@@ -113,6 +98,6 @@ if ($LASTEXITCODE -ne 0) { throw "Version note export failed (exit $LASTEXITCODE
 
 if ($Zip) {
     $archive = Join-Path $PSScriptRoot "dist/windows/$version/J-Sonic-Suite-$version-Windows-x64-VST3.zip"
-    Compress-Archive -LiteralPath ($bundles + @($note)) -DestinationPath $archive -Force
+    Compress-Archive -LiteralPath ($products + @($note)) -DestinationPath $archive -Force
     Write-Host "Release ZIP: $archive"
 }

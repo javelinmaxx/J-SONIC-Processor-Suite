@@ -107,8 +107,10 @@ From PowerShell on Windows with Visual Studio 2022 and CMake installed:
 ```
 
 The script uses one build tree and the machine's logical processor count.
-It installs VST3 bundles to `%LOCALAPPDATA%\Programs\Common\VST3` and creates
-directory junctions in `dist/windows/<version>/VST3/` pointing to the installed bundles.
+It moves complete VST3 bundles from the build tree to `dist/windows/<version>/VST3/`
+and installs independent copies from there into `%LOCALAPPDATA%\Programs\Common\VST3`.
+On the next build, real bundles replace any existing export junctions.
+The build tree retains its cache and intermediate files for faster rebuilds.
 Local suite ZIP creation is off by default. Add `-Zip` to package the actual bundles
 and `VERSION.md`. Use `-NoInstall` for standalone exports without installation,
 `-Parallel 8` to set a job count, or `-BuildDirectory PATH` to relocate build files.
@@ -137,7 +139,11 @@ a matching row cannot trigger an update notice for that plugin.
 
 A push to `master` that changes any version in
 [`projects/PluginVersion.cmake`](../projects/PluginVersion.cmake) triggers a build
-of **all thirteen plugins**. Each build job restores its compiler object cache into
+of **all thirteen plugins**. The Windows job tests junction migration and
+export-only builds, then runs `build-windows-all.ps1` with installation enabled.
+It checks that the build outputs moved to `dist`, compares the installed binaries
+and metadata with the exports, and verifies the individual downloads byte for byte.
+The build job restores its compiler object cache into
 `build/windows/.sccache` from GitHub Actions, then saves new cached objects for
 later runs. Unchanged compiler inputs can reuse cached objects across commits.
 Those files stay in the Actions cache, outside Git history.

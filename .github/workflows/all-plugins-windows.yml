@@ -63,22 +63,19 @@ jobs:
   build:
     needs: version
     if: needs.version.outputs.changed == 'true'
-    name: ${{ matrix.product }} - Windows x64 Release
+    name: Build and test Windows suite
     runs-on: windows-2022
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.version.outputs.plugins) }}
+    timeout-minutes: 90
+    outputs:
+      transfer: ${{ steps.transfer.outputs.artifact-id }}
     defaults:
       run:
         shell: pwsh
     env:
-      PLUGIN_PROJECT: ${{ matrix.project }}
-      PLUGIN_PRODUCT: ${{ matrix.product }}
-      PLUGIN_TEST_OPTION: ${{ matrix.test_option }}
+      SUITE_VERSION: ${{ needs.version.outputs.version }}
+      PLUGINS: ${{ needs.version.outputs.plugins }}
       SCCACHE_DIR: ${{ github.workspace }}/build/windows/.sccache
-      SCCACHE_CACHE_SIZE: 256M
+      SCCACHE_CACHE_SIZE: 1G
 
     steps:
       - name: Check out source
@@ -98,55 +95,91 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.SCCACHE_DIR }}
-          key: msvc-x64-sccache-v1-${{ matrix.project }}-${{ github.sha }}
+          key: msvc-x64-suite-v1-${{ github.sha }}
           restore-keys: |
-            msvc-x64-sccache-v1-${{ matrix.project }}-
+            msvc-x64-suite-v1-
 
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@d651010b8da762cde178750d8eda7b5febfe147a # v0.0.9
         with:
           version: v0.10.0
 
-      - name: Configure VST3
-        run: |
-          $source = Join-Path $env:GITHUB_WORKSPACE "projects/$env:PLUGIN_PROJECT"
-          $build = Join-Path $env:GITHUB_WORKSPACE "build/windows/$env:PLUGIN_PROJECT"
-          & cmake -S $source -B $build -G Ninja -DCMAKE_BUILD_TYPE=Release `
-            -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache `
-            "-D$($env:PLUGIN_TEST_OPTION)=OFF" `
-            '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:Debug>:Debug>'
-          if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed (exit $LASTEXITCODE)." }
+      - name: Test junction migration, export-only mode and ZIP contents
+        run: ./scripts/test-windows-bundles.ps1
 
-      - name: Build VST3
-        run: |
-          $build = Join-Path $env:GITHUB_WORKSPACE "build/windows/$env:PLUGIN_PROJECT"
-          & cmake --build $build --config Release --target "$($env:PLUGIN_PROJECT)_VST3" --parallel 4
-          if ($LASTEXITCODE -ne 0) { throw "VST3 build failed (exit $LASTEXITCODE)." }
+      - name: Build, export and install all plugins
+        run: ./build-windows-all.ps1 -Generator Ninja -Parallel 4
 
-      - name: Check Windows bundle
+      - name: Check exported and installed bundles
         run: |
-          $build = Join-Path $env:GITHUB_WORKSPACE "build/windows/$env:PLUGIN_PROJECT"
-          $bundle = Join-Path $build "$($env:PLUGIN_PROJECT)_artefacts/Release/VST3/$($env:PLUGIN_PRODUCT).vst3"
-          $binary = Join-Path $bundle "Contents/x86_64-win/$($env:PLUGIN_PRODUCT).vst3"
-          if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) {
-            throw "Windows VST3 binary missing: $binary"
+          $dist = "dist/windows/$env:SUITE_VERSION"
+          $plugins = @(ConvertFrom-Json $env:PLUGINS)
+          $exports = @(Get-ChildItem "$dist/VST3" -Directory -Filter '*.vst3')
+          if ($exports.Count -ne $plugins.Count) { throw "Unexpected bundle count: $($exports.Count)" }
+          if (!(Test-Path "$dist/VERSION.md") -or (Get-ChildItem "$dist/*.zip")) {
+            throw "Expected version notes and no suite ZIP."
           }
-          Get-ChildItem -LiteralPath $bundle -Recurse
+          foreach ($path in Get-Content build/windows-all/ninja/bundles-Release.txt) {
+            if (Test-Path -LiteralPath $path) { throw "Build product was not moved: $path" }
+          }
+          foreach ($plugin in $plugins) {
+            $name = "$($plugin.product).vst3"
+            $export = "$dist/VST3/$name"
+            $install = "$env:LOCALAPPDATA/Programs/Common/VST3/$name"
+            foreach ($folder in @($export, $install)) {
+              if ((Get-Item -LiteralPath $folder).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                throw "Unexpected link: $folder"
+              }
+            }
+            foreach ($file in @("Contents/x86_64-win/$name", "Contents/Resources/moduleinfo.json")) {
+              if ((Get-FileHash "$export/$file").Hash -ne (Get-FileHash "$install/$file").Hash) {
+                throw "Installed file differs from export: $name/$file"
+              }
+            }
+            Write-Host "Verified move and independent installation of $name"
+          }
 
-      - name: Upload Windows VST3
+      - name: Transfer verified exports to download jobs
+        id: transfer
         uses: actions/upload-artifact@v4
         with:
+          name: windows-build-transfer
+          path: dist/windows/${{ needs.version.outputs.version }}/
+          if-no-files-found: error
+          retention-days: 1
+
+  downloads:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    name: ${{ matrix.product }} download
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.version.outputs.plugins) }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-build-transfer
+          path: export
+      - name: Stage one complete bundle
+        env:
+          PRODUCT: ${{ matrix.product }}
+        run: |
+          mkdir plugin
+          mv "export/VST3/$PRODUCT.vst3" plugin/
+      - uses: actions/upload-artifact@v4
+        with:
           name: ${{ matrix.project }}-Windows-x64-VST3
-          path: build/windows/${{ matrix.project }}/${{ matrix.project }}_artefacts/Release/VST3/*.vst3/**
+          path: plugin/
           if-no-files-found: error
           retention-days: 30
 
   publish:
     name: Verify and publish individual Windows plugins
-    needs: [version, build]
+    needs: [version, build, downloads]
     runs-on: ubuntu-latest
     permissions:
-      actions: read
+      actions: write
       contents: write
     env:
       PLUGINS: ${{ needs.version.outputs.plugins }}
@@ -157,20 +190,34 @@ jobs:
           sparse-checkout: |
             /dist/windows/
             /scripts/check-windows-artifacts.py
-            /scripts/export-version-note.cmake
-            /projects/PluginVersion.cmake
-            /release-notes/
           sparse-checkout-cone-mode: false
+      - name: Retrieve the original version notes
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-build-transfer
+          path: ${{ runner.temp }}/export
 
       - name: Download individual artifacts
         uses: actions/download-artifact@v4
         with:
+          pattern: "*-Windows-x64-VST3"
           path: ${{ runner.temp }}/windows-plugins
 
       - name: Verify artifact names, count and binaries
         run: |
           python3 scripts/check-windows-artifacts.py "$RUNNER_TEMP/windows-plugins"
-          cmake "-DRELEASE_VERSION=$SUITE_VERSION" "-DNOTE_PATH=$RUNNER_TEMP/VERSION.md" -P scripts/export-version-note.cmake
+          for bundle in "$RUNNER_TEMP"/windows-plugins/*/*.vst3; do
+            diff -qr "$bundle" "$RUNNER_TEMP/export/VST3/$(basename "$bundle")"
+          done
+
+      - name: Remove only the internal transfer artifact
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            await github.rest.actions.deleteArtifact({
+              owner, repo, artifact_id: Number('${{ needs.build.outputs.transfer }}')
+            });
 
       - name: Publish separate bundles and version notes
         if: github.ref == 'refs/heads/master'
@@ -189,7 +236,7 @@ jobs:
               rsync -a --delete "$bundle/" "$target/"
               git add -f -- "$target"
             done
-            cp "$RUNNER_TEMP/VERSION.md" "$directory/VERSION.md"
+            cp "$RUNNER_TEMP/export/VERSION.md" "$directory/VERSION.md"
             git add -f -- "$directory/VERSION.md"
             if git diff --cached --quiet; then exit 0; fi
             git commit -m "Publish Windows VST3 plugins $SUITE_VERSION" -m "Source: $GITHUB_SHA"
