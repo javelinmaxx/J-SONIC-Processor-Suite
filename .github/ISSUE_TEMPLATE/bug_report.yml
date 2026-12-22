@@ -5,12 +5,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting an issue with JUCE.
+        Please include the J-SONIC plugin name and version.
   - type: textarea
     id: repro
     attributes:
       label: Detailed steps on how to reproduce the bug
-      description: If possible please use already existing JUCE code such as the examples or the demo plug-in
+      description: Include the sample rate, buffer size and settings that trigger the issue.
     validations:
       required: true
   - type: textarea
@@ -29,8 +29,6 @@ body:
         - Windows
         - macOS
         - Linux
-        - iOS
-        - Android
         - Other
     validations:
       required: true
@@ -49,9 +47,6 @@ body:
       options:
         - x86_64
         - Arm64/aarch64
-        - Arm64EC (Windows)
-        - x86 (Windows, Android)
-        - 32 bit Arm (Linux, Android)
         - Unsupported
     validations:
       required: true
@@ -67,27 +62,13 @@ body:
       label: Plug-in formats (if applicable)
       multiple: true
       options:
-        - VST2
         - VST3
         - AU
-        - AUv3
-        - AAX
-        - LV2
         - Standalone
   - type: textarea
     id: pluginhost
     attributes:
       label: Plug-in host applications (DAWs) (if applicable)
-  - type: dropdown
-    id: branch
-    attributes:
-      label: Testing on the `develop` branch
-      description: We have often already fixed bugs on our `develop` branch. Please confirm if you have tested with the latest commit.
-      options:
-        - The bug is present on the `develop` branch
-        - I have not tested against the `develop` branch
-    validations:
-      required: true
   - type: checkboxes
     id: terms
     attributes:

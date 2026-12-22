@@ -1,4 +1,5 @@
-Thank you for submitting a pull request.
+## What changed and which plugins are affected?
 
-Please make sure you have read and followed our contribution guidelines (.github/contributing.md in this repository). Your pull request will not be accepted if you have not followed the instructions.
+## How did you test the change?
 
+Include the host, platform and format for audio or editor changes.
