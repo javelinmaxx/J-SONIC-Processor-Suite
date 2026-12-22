@@ -226,7 +226,30 @@ To build **all thirteen plugins as both VST3 and AU**, run:
 ./build-macos-all.sh
 ```
 
-It defaults to the current shell architecture. For Apple Silicon and Intel
+Both Mac build scripts synchronize submodule URLs and check out the commits
+pinned by the current suite before configuring CMake. A regular Git clone is
+enough. Run `git pull` in the suite when you want newer pins. The scripts
+do not pull the parent or follow plugin branch tips. Use `--no-sync` to build
+local plugin branches or unpublished commits. Git can stop if a checkout would
+overwrite uncommitted work.
+
+To build a subset, use the exact project names printed by `--list`.
+
+```bash
+./build-macos-all.sh --list
+./build-macos-all.sh --plugin QinSynth
+./build-macos-all.sh --plugins ANG,Tan --zip --no-install
+./build-macos-all.sh --plugin ANG --plugin Tan --no-sync
+```
+
+Only the requested projects are synchronized, configured, built and exported.
+A selection uses its own version note and optional ZIP, for example
+`J-Sonic-ANG-Tan-VERSION.md` and
+`J-Sonic-ANG-Tan-<version>-macOS-<architecture>-AU-VST3.zip`.
+Previous exports remain in place. Running without a selection restores the
+full build even if the last invocation selected one plugin.
+
+The script defaults to the current shell architecture. For Apple Silicon and Intel
 bundles, use `./build-macos-all.sh --arch universal`. The suite configures JUCE
 once, then schedules work across plugins in one build. The Mac's logical CPU
 count sets the total job budget. Use `--parallel NUMBER` to override it.

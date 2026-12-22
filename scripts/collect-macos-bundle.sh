@@ -69,9 +69,11 @@ collect_macos_bundle() {
 }
 
 export_macos_version_note() {
-    version_note="$repo_root/dist/macos/$bundle_version/${1:+$1-}VERSION.md"
+    local label=${1:-}
+    if [[ -n ${2:-} ]]; then label="J-Sonic-${2//;/-}"; fi
+    version_note="$repo_root/dist/macos/$bundle_version/${label:+$label-}VERSION.md"
     cmake "-DRELEASE_VERSION=$bundle_version" "-DPLUGIN_PROJECT=${1:-}" \
-        "-DNOTE_PATH=$version_note" \
+        "-DPLUGIN_SELECTION=${2:-}" "-DNOTE_PATH=$version_note" \
         -P "$repo_root/scripts/export-version-note.cmake"
 }
 

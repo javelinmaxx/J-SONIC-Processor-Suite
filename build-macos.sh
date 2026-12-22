@@ -11,6 +11,7 @@ Usage: ./build-macos.sh [vst3|au|all] [options]
   --parallel NUMBER             Build jobs (default: detected CPU count)
   --generator ninja|xcode       Default: Ninja if available, otherwise Xcode
   --install                     Copy from dist to your user plug-in folders (default)
+  --no-sync                     Use the local Yinyang checkout
   --no-install                  Collect bundles in the repo without installing
   --help                        Show this help
 
@@ -37,6 +38,7 @@ deployment=""
 parallel=""
 generator=auto
 install_requested=true
+sync_requested=true
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --arch|--deployment-target|--parallel|--generator)
@@ -51,6 +53,7 @@ while [[ $# -gt 0 ]]; do
                 --generator) generator=$2 ;;
             esac
             shift 2 ;;
+        --no-sync) sync_requested=false; shift ;;
         --install) install_requested=true; shift ;;
         --no-install) install_requested=false; shift ;;
         -h|--help) usage; exit 0 ;;
@@ -90,6 +93,8 @@ repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$repo_root/scripts/collect-macos-bundle.sh"
 source "$repo_root/scripts/macos-build-generator.sh"
 configure_macos_generator "$generator"
+source "$repo_root/scripts/macos-plugins.sh"
+sync_macos_plugins YinyangCompressor
 build_dir="$repo_root/build-yinyang-mac-$architecture"
 if [[ $generator_id == ninja ]]; then build_dir="$build_dir-ninja"; fi
 targets=()

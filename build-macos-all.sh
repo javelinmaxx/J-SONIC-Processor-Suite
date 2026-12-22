@@ -6,7 +6,12 @@ usage() {
     cat <<'HELP'
 Usage: ./build-macos-all.sh [options]
 
-Build all plugin projects under projects/ in Release as both VST3 and AU.
+Build Release VST3 and AU plugins. By default sync and build the entire suite.
+
+  --list                        Print the available project names and exit
+  --plugin NAME                 Build one project (repeat for multiple projects)
+  --plugins NAME,NAME           Build a comma-separated selection
+  --no-sync                     Use current local submodule checkouts
 
   --arch arm64|x86_64|universal   Default: current shell architecture
   --deployment-target VERSION   Default: 11.0 (arm64), 10.15 (Intel/universal)
@@ -26,10 +31,17 @@ All projects share one build tree and one parallel job budget.
 Examples:
   ./build-macos-all.sh
   ./build-macos-all.sh --arch universal --parallel 4
-  ./build-macos-all.sh --arch arm64 --install
+  ./build-macos-all.sh --plugin QinSynth
+  ./build-macos-all.sh --plugins Tan,ANG --no-install
 HELP
 }
 
+repo_root=$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+source "$repo_root/scripts/macos-plugins.sh"
+inventory=$(macos_plugin_names)
+[[ -n $inventory ]] || { printf 'No registered plugins found.\n' >&2; exit 1; }
+sync_requested=true
+selection=""
 architecture=""
 deployment=""
 build_root=""
@@ -39,12 +51,27 @@ install_requested=true
 zip_requested=false
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --arch|--deployment-target|--parallel|--generator|--build-root)
+        --list) printf '%s\n' "$inventory"; exit 0 ;;
+        --no-sync) sync_requested=false; shift ;;
+        --plugin|--plugins|--arch|--deployment-target|--parallel|--generator|--build-root)
             if [[ $# -lt 2 || -z $2 || $2 == --* ]]; then
                 printf 'Missing value for %s\n' "$1" >&2
                 exit 2
             fi
             case "$1" in
+                --plugin|--plugins)
+                    if [[ ! $2 =~ ^[A-Za-z0-9_]+(,[A-Za-z0-9_]+)*$ ]]; then
+                        printf 'Expected project names. See --list.\n' >&2; exit 2
+                    fi
+                    IFS=, read -r -a names <<< "$2"
+                    for name in "${names[@]}"; do
+                        if ! grep -Fxq "$name" <<< "$inventory"; then
+                            printf 'Unknown plugin: %s. See --list.\n' "$name" >&2; exit 2
+                        fi
+                        if [[ ";$selection;" != *";$name;"* ]]; then
+                            selection="${selection:+$selection;}$name"
+                        fi
+                    done ;;
                 --arch) architecture=$2 ;;
                 --deployment-target) deployment=$2 ;;
                 --parallel) parallel=$2 ;;
@@ -88,14 +115,21 @@ done
 xcodebuild -version
 printf 'Build jobs: %s\n' "$parallel"
 
-repo_root=$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$repo_root/scripts/collect-macos-bundle.sh"
 source "$repo_root/scripts/macos-build-generator.sh"
 configure_macos_generator "$generator"
+plugins=()
+while IFS= read -r name; do
+    if [[ -z $selection || ";$selection;" == *";$name;"* ]]; then
+        plugins+=("$name")
+    fi
+done <<< "$inventory"
+sync_macos_plugins "${plugins[@]}"
 build_root=${build_root:-"$repo_root/build/macos-all/$architecture"}
 build_dir="$build_root/suite-$generator_id"
 
 cmake -S "$repo_root/projects" -B "$build_dir" "${generator_options[@]}" \
+    "-DJ_SONIC_PLUGINS:STRING=$selection" \
     "-DCMAKE_OSX_ARCHITECTURES=$cmake_arch" \
     "-DCMAKE_OSX_DEPLOYMENT_TARGET=$deployment"
 read_macos_bundle_version "$build_dir"
@@ -116,7 +150,13 @@ while IFS= read -r bundle; do
     collect_macos_bundle "$bundle"
 done < "$manifest"
 
-export_macos_version_note
+archive_name=J-Sonic-Suite
+if [[ -n $selection ]]; then
+    archive_name="J-Sonic-${selection//;/-}"
+    export_macos_version_note "" "$selection"
+else
+    export_macos_version_note
+fi
 if [[ $zip_requested == true ]]; then
-    archive_macos_bundles J-Sonic-Suite AU-VST3
+    archive_macos_bundles "$archive_name" AU-VST3
 fi

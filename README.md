@@ -367,6 +367,16 @@ then run:
 ./build-macos-all.sh
 ```
 
+The Mac script syncs the required submodules to the revisions pinned by your
+suite checkout. Omit the selection to build everything. Use `--no-sync` to keep
+local plugin revisions while developing.
+
+```bash
+./build-macos-all.sh --list
+./build-macos-all.sh --plugin QinSynth
+./build-macos-all.sh --plugins Tan,ANG --no-install
+```
+
 The suite builds in one CMake tree and shares one parallel job budget. Both
 macOS scripts use Ninja when available and use `ccache` automatically with
 Ninja if it is installed. Both scripts move complete bundles from the build tree into
