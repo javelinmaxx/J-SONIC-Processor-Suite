@@ -1,7 +1,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
-#include "../../LanReverb/Source/ReverbEngine.h"
-#include "../../RenTransformer/Source/TransformerStage.h"
+#include "../../Shared/DSP/ReverbEngine.h"
+#include "../../Shared/DSP/TransformerStage.h"
 #include "DriveCircuitBank.h"
 #include "DriveInputFilter.h"
 #include "WaveBlend.h"
@@ -9,7 +9,7 @@
 #include "FmRouting.h"
 #include "TuningTable.h"
 #include "ModulationTargets.h"
-#include "../../LanReverb/Source/DelayTiming.h"
+#include "../../Shared/DSP/DelayTiming.h"
 #include <juce_dsp/juce_dsp.h>
 #include <array>
 #include <atomic>

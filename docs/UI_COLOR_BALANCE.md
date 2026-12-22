@@ -20,6 +20,6 @@ separate from these panel colors.
 | Nian Saturator | `#29445A` | 0.375 | 0.050 |
 | Qin Synth | `#69283A` | 0.376 | 0.095 |
 
-The source values live in [`projects/PerceptualPanelPalette.h`](../projects/PerceptualPanelPalette.h).
+The source values live in [`projects/Shared/PerceptualPanelPalette.h`](../projects/Shared/PerceptualPanelPalette.h).
 OKLCH measures the nominal panel fill; bevels and gradients add small local
 lightness differences in the rendered editor.

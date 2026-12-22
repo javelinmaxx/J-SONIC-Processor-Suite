@@ -1,5 +1,5 @@
 #pragma once
-#include "ReverbEngine.h"
+#include "../../Shared/DSP/ReverbEngine.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
 class LanReverbProcessor final : public juce::AudioProcessor

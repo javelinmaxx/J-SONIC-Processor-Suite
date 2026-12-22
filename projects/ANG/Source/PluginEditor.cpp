@@ -1,5 +1,5 @@
 #include "PluginEditor.h"
-#include "../../EditorScaling.h"
+#include "../../Shared/EditorScaling.h"
 
 namespace
 {

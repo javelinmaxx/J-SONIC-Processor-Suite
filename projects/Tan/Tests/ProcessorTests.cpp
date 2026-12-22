@@ -1,7 +1,7 @@
-#include "../../StreamStabilityTests.h"
+#include "../../Shared/StreamStabilityTests.h"
 #include "../Source/PluginProcessor.h"
-#include "../../ParameterRetentionTests.h"
-#include "../../StagePluginTests.h"
+#include "../../Shared/ParameterRetentionTests.h"
+#include "../../Shared/StagePluginTests.h"
 using namespace stageTests;
 int main (int argc, char** argv)
 {

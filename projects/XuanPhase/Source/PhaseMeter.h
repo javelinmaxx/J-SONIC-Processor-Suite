@@ -1,6 +1,6 @@
 #pragma once
 #include "PluginProcessor.h"
-#include "../../StagePluginStyle.h"
+#include "../../Shared/StagePluginStyle.h"
 
 // A three-second input spectrogram: newest at left, older data moving right.
 // Colour describes observed arrival error; white (L) and gold (R) curves show

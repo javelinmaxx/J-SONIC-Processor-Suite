@@ -1,9 +1,9 @@
 #pragma once
-#include "Circuits.h"
+#include "../../Shared/DSP/Circuits.h"
 #include "SmartHarmonics.h"
 #include "ClearStage.h"
 #include "AutoCompensator.h"
-#include "../../YinyangCompressor/Source/OversampledTransformer.h"
+#include "../../Shared/DSP/OversampledTransformer.h"
 #include <juce_dsp/juce_dsp.h>
 #include <memory>
 

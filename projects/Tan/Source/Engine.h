@@ -1,5 +1,5 @@
 #pragma once
-#include "../../MagneticControls.h"
+#include "../../Shared/MagneticControls.h"
 #include <juce_dsp/juce_dsp.h>
 
 namespace tanfx

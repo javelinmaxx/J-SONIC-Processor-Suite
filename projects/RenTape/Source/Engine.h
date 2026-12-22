@@ -1,8 +1,8 @@
 #pragma once
-#include "../../MagneticControls.h"
-#include "../../YinyangCompressor/Source/Oversampling4x.h"
-#include "../../YinyangCompressor/Source/MagneticHysteresis.h"
-#include "../../YinyangCompressor/Source/TransformerTanh.h"
+#include "../../Shared/MagneticControls.h"
+#include "../../Shared/DSP/Oversampling4x.h"
+#include "../../Shared/DSP/MagneticHysteresis.h"
+#include "../../Shared/DSP/TransformerTanh.h"
 
 namespace tape
 {

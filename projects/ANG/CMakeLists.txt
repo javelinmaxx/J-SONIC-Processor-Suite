@@ -21,7 +21,7 @@ juce_add_plugin(ANG
     IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE
     COPY_PLUGIN_AFTER_BUILD FALSE NEEDS_WEB_BROWSER FALSE NEEDS_CURL TRUE
     VST3_CATEGORIES Fx PitchShift)
-target_sources(ANG PRIVATE ../XuanPhase/Source/PhaseEngine.cpp Source/Engine.cpp Source/Tracker.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp ../StagePluginStyle.cpp)
+target_sources(ANG PRIVATE ../Shared/DSP/PhaseEngine.cpp Source/Engine.cpp Source/Tracker.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp ../Shared/StagePluginStyle.cpp)
 target_compile_features(ANG PUBLIC cxx_std_17)
 target_compile_definitions(ANG PUBLIC
     JUCE_WEB_BROWSER=0 JUCE_VST3_CAN_REPLACE_VST2=0)

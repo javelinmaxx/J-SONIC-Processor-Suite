@@ -90,7 +90,7 @@ closed while Auto is enabled, keeping audio and preview calibration identical. W
 displayed shape rather than jumping.
 
 The optional **Transformer Stage** directly includes Yinyang's
-[`OversampledTransformer`](../YinyangCompressor/Source/OversampledTransformer.h)
+[`OversampledTransformer`](../Shared/DSP/OversampledTransformer.h)
 class. Core Drive and DC Bias have the same behavior, including hysteresis,
 frequency response, and filtering of generated distortion. The transformer
 stops processing once its Off fade finishes; re-enabling warms its delay before

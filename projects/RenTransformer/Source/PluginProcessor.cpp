@@ -1,4 +1,4 @@
-#include "../../MagneticControls.h"
+#include "../../Shared/MagneticControls.h"
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 

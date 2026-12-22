@@ -1,10 +1,10 @@
 #pragma once
-#include "../../PresetStrip.h"
-#include "../../EditorDimming.h"
-#include "../../PluginGpuRenderer.h"
-#include "../../EditorTooltips.h"
+#include "../../Shared/PresetStrip.h"
+#include "../../Shared/EditorDimming.h"
+#include "../../Shared/PluginGpuRenderer.h"
+#include "../../Shared/EditorTooltips.h"
 #include "PluginProcessor.h"
-#include "../../StagePluginStyle.h"
+#include "../../Shared/StagePluginStyle.h"
 #include "PhaseMeter.h"
 class XuanPhaseEditor final : public juce::AudioProcessorEditor, private juce::Timer, private juce::ComponentMovementWatcher
 {

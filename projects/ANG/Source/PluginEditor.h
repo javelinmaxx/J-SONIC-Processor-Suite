@@ -1,10 +1,10 @@
 #pragma once
 #include "PluginProcessor.h"
-#include "../../PresetStrip.h"
-#include "../../EditorDimming.h"
-#include "../../EditorTooltips.h"
-#include "../../PluginGpuRenderer.h"
-#include "../../StagePluginStyle.h"
+#include "../../Shared/PresetStrip.h"
+#include "../../Shared/EditorDimming.h"
+#include "../../Shared/EditorTooltips.h"
+#include "../../Shared/PluginGpuRenderer.h"
+#include "../../Shared/StagePluginStyle.h"
 
 class ANGEditor final : public juce::AudioProcessorEditor, private juce::Timer
 {

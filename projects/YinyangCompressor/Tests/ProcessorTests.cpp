@@ -1,6 +1,6 @@
-#include "../../StreamStabilityTests.h"
+#include "../../Shared/StreamStabilityTests.h"
 #include "../Source/PluginProcessor.h"
-#include "../../ParameterRetentionTests.h"
+#include "../../Shared/ParameterRetentionTests.h"
 #include "../Source/PluginEditor.h"
 #include "../Source/HistoryDisplayScale.h"
 #include <cstdlib>

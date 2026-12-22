@@ -1,7 +1,7 @@
 #include "PluginEditor.h"
-#include "../../EditorScaling.h"
-#include "../../EditorTooltips.h"
-#include "../../PerceptualPanelPalette.h"
+#include "../../Shared/EditorScaling.h"
+#include "../../Shared/EditorTooltips.h"
+#include "../../Shared/PerceptualPanelPalette.h"
 using namespace stageStyle;
 RenTransformerEditor::RenTransformerEditor (RenTransformerProcessor& p) : AudioProcessorEditor (&p)
 {

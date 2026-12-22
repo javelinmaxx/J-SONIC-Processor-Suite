@@ -56,7 +56,7 @@ Both Kuo processors pass raw channel samples into their dry delay and the
 shared Velvet stage. A non-finite sample can enter the recursive detector and
 band filters, where subsequent finite samples do not clear it. The stream
 remained non-finite in the clean phase, which lasted about 25,000 samples.
-[Velvet stage](../projects/KuoStereo/Source/VelvetStage.h)
+[Velvet stage](../projects/Shared/DSP/VelvetStage.h)
 
 The ten existing processor suites also passed. Kuo Stereo’s adaptive Haas
 settling assertion failed during the concurrent run and passed when rerun in

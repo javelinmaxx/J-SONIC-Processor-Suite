@@ -1,7 +1,7 @@
 #pragma once
 #include "Tracker.h"
-#include "../../KuoStereo/Source/VelvetStage.h"
-#include "../../XuanPhase/Source/PhaseEngine.h"
+#include "../../Shared/DSP/VelvetStage.h"
+#include "../../Shared/DSP/PhaseEngine.h"
 
 namespace ang
 {

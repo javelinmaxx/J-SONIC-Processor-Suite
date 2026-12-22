@@ -1,6 +1,6 @@
-#include "../../StreamStabilityTests.h"
+#include "../../Shared/StreamStabilityTests.h"
 #include "../Source/PluginEditor.h"
-#include "../../ParameterRetentionTests.h"
+#include "../../Shared/ParameterRetentionTests.h"
 #include <fstream>
 #include <iostream>
 #include <random>

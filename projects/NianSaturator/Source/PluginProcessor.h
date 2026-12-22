@@ -6,7 +6,7 @@
 #include <mutex>
 #include <condition_variable>
 #include <cmath>
-#include "../../YinyangCompressor/Source/Oversampling4x.h"
+#include "../../Shared/DSP/Oversampling4x.h"
 
 class NianSaturatorProcessor final : public juce::AudioProcessor
 {

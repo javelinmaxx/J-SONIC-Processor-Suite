@@ -1,6 +1,6 @@
 #include "../Source/PluginEditor.h"
-#include "../../ParameterRetentionTests.h"
-#include "../../StreamStabilityTests.h"
+#include "../../Shared/ParameterRetentionTests.h"
+#include "../../Shared/StreamStabilityTests.h"
 #include <iostream>
 #include <fstream>
 #include <chrono>

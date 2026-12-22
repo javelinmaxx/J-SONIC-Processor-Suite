@@ -1,8 +1,8 @@
-#include "../../StreamStabilityTests.h"
+#include "../../Shared/StreamStabilityTests.h"
 #include "../Source/PluginEditor.h"
-#include "../../EditorDimmingPreview.h"
-#include "../../ParameterRetentionTests.h"
-#include "../../StagePluginTests.h"
+#include "../../Shared/EditorDimmingPreview.h"
+#include "../../Shared/ParameterRetentionTests.h"
+#include "../../Shared/StagePluginTests.h"
 #include <complex>
 #include <random>
 namespace xuan

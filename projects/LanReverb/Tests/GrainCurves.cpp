@@ -1,5 +1,5 @@
 // Build against each revision's engine. Write stereo energy in 10 ms bins.
-#include "../Source/ReverbEngine.h"
+#include "../../Shared/DSP/ReverbEngine.h"
 #include <iomanip>
 #include <iostream>
 

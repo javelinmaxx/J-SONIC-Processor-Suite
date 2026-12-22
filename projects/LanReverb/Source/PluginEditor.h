@@ -1,12 +1,12 @@
 #pragma once
-#include "../../PresetStrip.h"
-#include "../../EditorDimming.h"
-#include "../../PluginGpuRenderer.h"
+#include "../../Shared/PresetStrip.h"
+#include "../../Shared/EditorDimming.h"
+#include "../../Shared/PluginGpuRenderer.h"
 #include "PluginProcessor.h"
 #include "SpectrumShelfHandle.h"
 #include "SpectrumDisplaySmoothing.h"
-#include "../../StagePluginStyle.h"
-#include "../../EditorTooltips.h"
+#include "../../Shared/StagePluginStyle.h"
+#include "../../Shared/EditorTooltips.h"
 class LanReverbEditor final : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:

@@ -1,5 +1,5 @@
 #pragma once
-#include "../../KuoStereo/Source/VelvetStage.h"
+#include "../../Shared/DSP/VelvetStage.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
 class KuoVelvetProcessor final : public juce::AudioProcessor

@@ -20,7 +20,7 @@ juce_add_plugin(XuanPhase
     IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE
     COPY_PLUGIN_AFTER_BUILD FALSE NEEDS_WEB_BROWSER FALSE NEEDS_CURL TRUE
     VST3_CATEGORIES Fx Tools)
-target_sources(XuanPhase PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/PhaseEngine.cpp Source/PhaseMeter.cpp ../StagePluginStyle.cpp)
+target_sources(XuanPhase PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp ../Shared/DSP/PhaseEngine.cpp Source/PhaseMeter.cpp ../Shared/StagePluginStyle.cpp)
 target_compile_features(XuanPhase PUBLIC cxx_std_17)
 target_compile_definitions(XuanPhase PUBLIC
     JUCE_WEB_BROWSER=0 JUCE_VST3_CAN_REPLACE_VST2=0)

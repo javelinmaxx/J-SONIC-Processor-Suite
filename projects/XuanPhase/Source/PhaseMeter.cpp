@@ -1,4 +1,4 @@
-#include "../../DisplaySmoothing.h"
+#include "../../Shared/DisplaySmoothing.h"
 #include "PhaseMeter.h"
 using namespace stageStyle;
 namespace

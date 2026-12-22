@@ -1,7 +1,7 @@
-#include "../../StreamStabilityTests.h"
+#include "../../Shared/StreamStabilityTests.h"
 #include "../Source/PluginProcessor.h"
-#include "../../EditorDimmingPreview.h"
-#include "../../ParameterRetentionTests.h"
+#include "../../Shared/EditorDimmingPreview.h"
+#include "../../Shared/ParameterRetentionTests.h"
 #include <cmath>
 #include <cstring>
 #include <complex>

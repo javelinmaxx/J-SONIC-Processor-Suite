@@ -1,12 +1,12 @@
-#include "../../DisplaySmoothing.h"
+#include "../../Shared/DisplaySmoothing.h"
 #include "PluginEditor.h"
 #include "LegatoCurve.h"
 #include "WaveformSync.h"
 #include "UnisonDetune.h"
-#include "../../EditorScaling.h"
-#include "../../PanelSurface.h"
-#include "../../AnalogToggleHardware.h"
-#include "../../PerceptualPanelPalette.h"
+#include "../../Shared/EditorScaling.h"
+#include "../../Shared/PanelSurface.h"
+#include "../../Shared/AnalogToggleHardware.h"
+#include "../../Shared/PerceptualPanelPalette.h"
 #include <cmath>
 #include <complex>
 

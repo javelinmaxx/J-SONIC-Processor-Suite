@@ -1,4 +1,4 @@
-#include "../../PresetStrip.h"
+#include "../../Shared/PresetStrip.h"
 #include "PresetManager.h"
 #include "ModulationTargets.h"
 #include "PluginProcessor.h"

@@ -7,7 +7,7 @@ and Output in one row, with three band sliders below.
 
 ![Native editor with tooltip](Previews/kuo-velvet-tooltip.png)
 
-Kuo Stereo and Kuo Velvet now use the **same** `KuoStereo/Source/VelvetStage.h`.
+Kuo Stereo and Kuo Velvet now use the **same** `Shared/DSP/VelvetStage.h`.
 The shared stage retains its deterministic 16-tap sparse convolution, four-band
 spectral onset detector, Transient and Attack controls, and smoothed Width.
 Opposite additions to left and right preserve the input mid signal before

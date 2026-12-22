@@ -36,9 +36,13 @@ def build(directory, old=False):
     measure.mkdir()
     for header in (HERE.parent / 'Source').glob('*.h'):
         shutil.copy(header, source)
+    for header in (HERE.parents[1] / 'Shared/DSP').glob('*.h'):
+        shutil.copy(header, source)
+    dsp = source / 'CompressorDSP.h'
+    dsp.write_text(dsp.read_text().replace('../../Shared/DSP/', ''))
     shutil.copy(HERE / 'render.cpp', measure)
     shutil.copy(HERE / 'baseline/transformer_before_phase.h' if old else
-                HERE.parent / 'Source/OversampledTransformer.h', source / 'OversampledTransformer.h')
+                HERE.parents[1] / 'Shared/DSP/OversampledTransformer.h', source / 'OversampledTransformer.h')
     if old:
         dsp_header = source / 'CompressorDSP.h'
         code = dsp_header.read_text()
@@ -47,7 +51,7 @@ def build(directory, old=False):
         dsp_header.write_text(code.replace(current_call,
             'transformers[c].process (mixed, values[drive])'))
     if not old:
-        shutil.copy(HERE.parent / 'Source/TransformerResponse.h', source)
+        shutil.copy(HERE.parents[1] / 'Shared/DSP/TransformerResponse.h', source)
     destination = directory / 'render.so'
     subprocess.run(['c++', '-std=c++17', '-O3', '-fPIC', '-shared',
                     str(measure / 'render.cpp'), '-o', str(destination)], check=True)
@@ -143,7 +147,7 @@ metrics = {
     'predicted_square50_droop_percent': float(expected_droop),
     'disabled_transformer_is_exact_delayed_input': True,
     'before_transformer_sha256': hashlib.sha256((HERE / 'baseline/transformer_before_phase.h').read_bytes()).hexdigest(),
-    'source_sha256': {p: hashlib.sha256((HERE.parent / 'Source' / p).read_bytes()).hexdigest()
+    'source_sha256': {p: hashlib.sha256(((HERE.parents[1] / 'Shared/DSP' if p.startswith(('Oversampled', 'Transformer')) else HERE.parent / 'Source') / p).read_bytes()).hexdigest()
                       for p in ['CompressorDSP.h', 'OversampledTransformer.h', 'TransformerResponse.h', 'HighTilt.h']},
     'verification': 'passed',
 }

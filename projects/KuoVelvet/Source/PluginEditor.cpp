@@ -1,7 +1,7 @@
 #include "PluginEditor.h"
-#include "../../EditorScaling.h"
-#include "../../EditorTooltips.h"
-#include "../../KuoPalette.h"
+#include "../../Shared/EditorScaling.h"
+#include "../../Shared/EditorTooltips.h"
+#include "../../Shared/KuoPalette.h"
 using namespace stageStyle;
 void KuoVelvetLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height,
     float sliderPos, float, float, juce::Slider::SliderStyle, juce::Slider&)

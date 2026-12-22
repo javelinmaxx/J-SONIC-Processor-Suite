@@ -1,5 +1,5 @@
 #pragma once
-#include "TransformerStage.h"
+#include "../../Shared/DSP/TransformerStage.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
 class RenTransformerProcessor final : public juce::AudioProcessor

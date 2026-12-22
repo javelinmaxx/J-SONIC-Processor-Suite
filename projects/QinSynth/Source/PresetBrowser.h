@@ -1,6 +1,6 @@
 #pragma once
 #include "PresetManager.h"
-#include "../../PanelSurface.h"
+#include "../../Shared/PanelSurface.h"
 
 // The browser is a child of the editor, so it follows host scaling and never
 // needs a separate top-level window. Only the Open File action uses a chooser.

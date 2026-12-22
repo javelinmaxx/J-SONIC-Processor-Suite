@@ -1,9 +1,9 @@
-#include "../../DisplaySmoothing.h"
+#include "../../Shared/DisplaySmoothing.h"
 #include "PluginEditor.h"
-#include "../../EditorScaling.h"
-#include "../../PanelSurface.h"
-#include "../../EditorTooltips.h"
-#include "../../KuoPalette.h"
+#include "../../Shared/EditorScaling.h"
+#include "../../Shared/PanelSurface.h"
+#include "../../Shared/EditorTooltips.h"
+#include "../../Shared/KuoPalette.h"
 #include <cmath>
 
 namespace

@@ -1,9 +1,9 @@
-#include "../../DisplaySmoothing.h"
-#include "../../AnalogToggleHardware.h"
-#include "../../PanelSurface.h"
+#include "../../Shared/DisplaySmoothing.h"
+#include "../../Shared/AnalogToggleHardware.h"
+#include "../../Shared/PanelSurface.h"
 #include "PluginEditor.h"
-#include "../../EditorScaling.h"
-#include "../../PerceptualPanelPalette.h"
+#include "../../Shared/EditorScaling.h"
+#include "../../Shared/PerceptualPanelPalette.h"
 using namespace stageStyle;
 namespace
 {

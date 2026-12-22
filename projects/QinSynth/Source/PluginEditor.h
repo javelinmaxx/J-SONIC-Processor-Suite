@@ -1,12 +1,12 @@
 #pragma once
-#include "../../PresetStrip.h"
-#include "../../EditorDimming.h"
+#include "../../Shared/PresetStrip.h"
+#include "../../Shared/EditorDimming.h"
 #include "PluginProcessor.h"
 #include "PresetBrowser.h"
 #include "ScaleBrowser.h"
-#include "../../StagePluginStyle.h"
-#include "../../PluginGpuRenderer.h"
-#include "../../EditorTooltips.h"
+#include "../../Shared/StagePluginStyle.h"
+#include "../../Shared/PluginGpuRenderer.h"
+#include "../../Shared/EditorTooltips.h"
 #include <array>
 #include <functional>
 

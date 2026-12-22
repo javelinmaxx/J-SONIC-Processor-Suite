@@ -1,5 +1,5 @@
 #pragma once
-#include "PhaseEngine.h"
+#include "../../Shared/DSP/PhaseEngine.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
 class XuanPhaseProcessor final : public juce::AudioProcessor, private juce::AudioProcessorValueTreeState::Listener

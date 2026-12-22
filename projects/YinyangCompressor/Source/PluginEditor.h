@@ -1,8 +1,8 @@
 #pragma once
-#include "../../ThreeWaySwitch.h"
-#include "../../PresetStrip.h"
-#include "../../EditorDimming.h"
-#include "../../EditorTooltips.h"
+#include "../../Shared/ThreeWaySwitch.h"
+#include "../../Shared/PresetStrip.h"
+#include "../../Shared/EditorDimming.h"
+#include "../../Shared/EditorTooltips.h"
 #include "PluginProcessor.h"
 #include "GainReductionHistory.h"
 #include <juce_opengl/juce_opengl.h>

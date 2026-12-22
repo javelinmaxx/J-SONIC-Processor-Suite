@@ -20,7 +20,7 @@ juce_add_plugin(RenTape
     IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE
     COPY_PLUGIN_AFTER_BUILD FALSE NEEDS_WEB_BROWSER FALSE NEEDS_CURL TRUE
     VST3_CATEGORIES Fx Distortion)
-target_sources(RenTape PRIVATE Source/PluginProcessor.cpp ../StagePluginStyle.cpp)
+target_sources(RenTape PRIVATE Source/PluginProcessor.cpp ../Shared/StagePluginStyle.cpp)
 target_compile_features(RenTape PUBLIC cxx_std_17)
 target_compile_definitions(RenTape PUBLIC
     JUCE_WEB_BROWSER=0 JUCE_VST3_CAN_REPLACE_VST2=0)

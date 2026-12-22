@@ -1,7 +1,7 @@
-#include "../../StreamStabilityTests.h"
+#include "../../Shared/StreamStabilityTests.h"
 #include "../Source/PluginProcessor.h"
-#include "../../ParameterRetentionTests.h"
-#include "../../MonoStereoRoutingTests.h"
+#include "../../Shared/ParameterRetentionTests.h"
+#include "../../Shared/MonoStereoRoutingTests.h"
 #include "../Measurements/SynthPad.h"
 #include <cmath>
 #include <chrono>

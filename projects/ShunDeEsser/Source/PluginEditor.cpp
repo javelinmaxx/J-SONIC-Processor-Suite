@@ -1,10 +1,10 @@
-#include "../../DisplaySmoothing.h"
+#include "../../Shared/DisplaySmoothing.h"
 #include "PluginEditor.h"
-#include "../../EditorScaling.h"
-#include "../../PanelSurface.h"
-#include "../../AnalogToggleHardware.h"
-#include "../../EditorTooltips.h"
-#include "../../PerceptualPanelPalette.h"
+#include "../../Shared/EditorScaling.h"
+#include "../../Shared/PanelSurface.h"
+#include "../../Shared/AnalogToggleHardware.h"
+#include "../../Shared/EditorTooltips.h"
+#include "../../Shared/PerceptualPanelPalette.h"
 
 namespace
 {
