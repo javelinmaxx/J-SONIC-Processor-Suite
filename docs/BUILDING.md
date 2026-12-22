@@ -29,8 +29,7 @@ Build Shun De-Esser, Kuo Stereo, and Zao Drive with CMake using their
 [Zao](../projects/ZaoDrive/README.md)
 instructions. The `build-macos-all.sh` script builds all thirteen projects as
 VST3 and AU; the individual platform scripts build Yinyang Compressor. The Windows
-workflow publishes thirteen individual VST3 bundles, while the older two-plugin workflow builds
-Yinyang Compressor and Shun De-Esser separately.
+workflow publishes thirteen individual VST3 bundles.
 
 Download the main development branch with Git:
 
@@ -166,24 +165,6 @@ checks the exact artifact list against the CMake projects, then verifies each
 bundle name and its x64 binary. Individual downloads remain under **Artifacts**
 for 30 days. Extract the GitHub download and install the entire `.vst3` folder
 in `C:\Program Files\Common Files\VST3\`. No suite ZIP is created.
-
-The existing two-plugin workflow also remains available:
-
-A Windows computer is not required to compile either plug-in. GitHub builds
-Yinyang Compressor and Shun De-Esser in separate Windows jobs:
-
-1. Open [Windows VST3 builds](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/yinyang-shun-windows.yml).
-2. Enable Actions if GitHub prompts you, then open a successful run for the branch.
-3. Under **Artifacts**, download **YinyangCompressor-Windows-x64-VST3** and
-   **ShunDeEsser-Windows-x64-VST3**.
-4. Extract each ZIP. Install both complete `.vst3` folders in the Windows
-   plug-in location above.
-
-Source/configuration pushes to `feature/character-compressor` or `master`
-automatically trigger the workflow. Once the workflow is on the repository's
-default branch, **Run workflow** also lets you start a build manually. You can
-rerun an existing run using **Re-run all jobs**. Artifacts are retained for
-30 days. Testing the resulting plug-in still requires a Windows host.
 
 ## macOS VST3
 
