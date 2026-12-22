@@ -73,6 +73,6 @@ CMakeUserPresets.json
 /build-character-*/
 /build-yinyang-*/
 
-/projects/ANG/Tests/Audio
+projects/ANG/Tests/Audio
 
-/dist
+/dist/
