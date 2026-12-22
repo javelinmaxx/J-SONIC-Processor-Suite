@@ -91,8 +91,17 @@ jobs:
         with:
           arch: x64
 
-      - name: Restore compiled objects
-        uses: actions/cache@v4
+      - name: Restore compiled objects from the repository
+        id: objects
+        shell: bash
+        continue-on-error: true
+        run: |
+          bash scripts/windows-object-cache.sh restore
+          if [[ -d build/windows/.sccache ]]; then echo "ready=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Fall back to the Actions cache on a cold checkout
+        if: steps.objects.outputs.ready != 'true'
+        uses: actions/cache/restore@v4
         with:
           path: ${{ env.SCCACHE_DIR }}
           key: msvc-x64-suite-v1-${{ github.sha }}
@@ -109,6 +118,9 @@ jobs:
 
       - name: Build, export and install all plugins
         run: ./build-windows-all.ps1 -Generator Ninja -Parallel 4
+
+      - name: Report compiler cache hits
+        run: sccache --show-stats
 
       - name: Check exported and installed bundles
         run: |
@@ -138,6 +150,13 @@ jobs:
             }
             Write-Host "Verified move and independent installation of $name"
           }
+
+      - name: Save reusable objects for the repository cache workflow
+        if: github.ref == 'refs/heads/master'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: msvc-x64-suite-v1-${{ github.sha }}
 
       - name: Transfer verified exports to download jobs
         id: transfer

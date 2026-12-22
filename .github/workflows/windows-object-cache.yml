@@ -1,0 +1,41 @@
+name: Save Windows compiler objects
+
+on:
+  workflow_run:
+    workflows: ['All Plugins - Windows VST3']
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: windows-object-cache
+  cancel-in-progress: false
+
+jobs:
+  save:
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: /scripts/windows-object-cache.sh
+          sparse-checkout-cone-mode: false
+      - name: Read the compiler objects saved by the Windows suite build
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/build/windows/.sccache
+          key: msvc-x64-suite-v1-${{ github.event.workflow_run.head_sha || github.sha }}
+          restore-keys: |
+            msvc-x64-suite-v1-
+          fail-on-cache-miss: true
+      - name: Publish compiler objects on the cache branch
+        shell: bash
+        run: bash scripts/windows-object-cache.sh save

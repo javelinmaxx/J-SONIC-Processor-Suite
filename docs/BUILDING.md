@@ -143,10 +143,16 @@ of **all thirteen plugins**. The Windows job tests junction migration and
 export-only builds, then runs `build-windows-all.ps1` with installation enabled.
 It checks that the build outputs moved to `dist`, compares the installed binaries
 and metadata with the exports, and verifies the individual downloads byte for byte.
-The build job restores its compiler object cache into
-`build/windows/.sccache` from GitHub Actions, then saves new cached objects for
-later runs. Unchanged compiler inputs can reuse cached objects across commits.
-Those files stay in the Actions cache, outside Git history.
+The Windows runner restores compiled MSVC objects from the repository's
+[`windows-build-cache` branch](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/tree/windows-build-cache)
+into `build/windows/.sccache` before configuring CMake. GitHub Actions cache
+provides a fallback. After a successful build on `master`, the **Save Windows
+compiler objects** workflow updates the cache branch when its contents change.
+The build log reports cache hits and misses. CMake regenerates the build tree
+and Ninja relinks the plugins. Compiler or dependency changes can cause misses.
+
+Use `git clone --single-branch --branch master` when cloning only the source
+branch to avoid downloading compiler objects and their history.
 
 To build the current version again, open
 [All Plugins - Windows VST3](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/all-plugins-windows.yml)
