@@ -107,8 +107,10 @@ From PowerShell on Windows with Visual Studio 2022 and CMake installed:
 ```
 
 The script uses one build tree and the machine's logical processor count.
-It installs VST3 bundles to `%LOCALAPPDATA%\Programs\Common\VST3` and creates
-directory junctions in `dist/windows/<version>/VST3/` pointing to the installed bundles.
+It moves complete VST3 bundles from the build tree to `dist/windows/<version>/VST3/`
+and installs independent copies from there into `%LOCALAPPDATA%\Programs\Common\VST3`.
+On the next build, real bundles replace any existing export junctions.
+The build tree retains its cache and intermediate files for faster rebuilds.
 Local suite ZIP creation is off by default. Add `-Zip` to package the actual bundles
 and `VERSION.md`. Use `-NoInstall` for standalone exports without installation,
 `-Parallel 8` to set a job count, or `-BuildDirectory PATH` to relocate build files.
