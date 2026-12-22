@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Build the Windows x64 Multi-Compressor VST3 with Visual Studio 2022.
+Build the Windows x64 Yinyang Compressor VST3 with Visual Studio 2022.
 .EXAMPLE
 .\build-windows-vst3.ps1
 .EXAMPLE

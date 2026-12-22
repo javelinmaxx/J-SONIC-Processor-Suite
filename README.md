@@ -1,10 +1,10 @@
-# Multi-Compressor
+# J-SONIC Processor Suite
 
 Thirteen J-SONIC audio plugins and instruments for synthesis, dynamics, de-essing, stereo width, overdrive,
 transformer coloration, phase alignment, vocal tuning, and adaptive reverb/delay. Built with JUCE and C++17, with VST3 and Standalone
 targets on Windows, macOS, and Linux, plus Audio Units on macOS.
 
-**[Download J-Sonic Suite 0.8.1](https://github.com/javelinmaxx/Multi-Compressor/releases/tag/0.8.1)** · macOS Universal (AU + VST3) · Windows x64 (VST3)
+**[Download J-Sonic Suite 0.8.1](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/tag/0.8.1)** · macOS Universal (AU + VST3) · Windows x64 (VST3)
 
 **ANG, Tan, Ren Tape and the latest control additions are available from source. The published 0.8.1 downloads predate these changes.**
 
@@ -329,8 +329,8 @@ The source includes JUCE; no separate framework checkout is needed. Start from
 the repository root:
 
 ```bash
-git clone --branch master https://github.com/javelinmaxx/Multi-Compressor.git
-cd Multi-Compressor
+git clone --branch master https://github.com/javelinmaxx/J-SONIC-Processor-Suite.git
+cd J-SONIC-Processor-Suite
 ```
 
 **macOS — build all thirteen plugins as VST3 and AU:** install full Xcode and CMake,
@@ -353,7 +353,7 @@ Apple Silicon and Intel.
 See `./build-macos-all.sh --help` for all options.
 
 **Windows — build VST3:** the
-[All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/Multi-Compressor/actions/workflows/all-plugins-windows.yml)
+[All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/all-plugins-windows.yml)
 builds all thirteen plugins when a plugin or package version changes on `master` and publishes
 the suite ZIP under `dist/windows/<version>/`. You can also
 start the workflow manually. On Windows, run

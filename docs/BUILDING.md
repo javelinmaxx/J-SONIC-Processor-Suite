@@ -35,8 +35,8 @@ Yinyang Compressor and Shun De-Esser separately.
 Download the main development branch with Git:
 
 ```bash
-git clone --branch master https://github.com/javelinmaxx/Multi-Compressor.git
-cd Multi-Compressor
+git clone --branch master https://github.com/javelinmaxx/J-SONIC-Processor-Suite.git
+cd J-SONIC-Processor-Suite
 ```
 
 Build requirements common to all platforms: **CMake 3.22 or newer**, Git, and
@@ -143,7 +143,7 @@ later runs. Unchanged compiler inputs can reuse cached objects across commits.
 Those files stay in the Actions cache, outside Git history.
 
 To build the current version again, open
-[All Plugins - Windows VST3](https://github.com/javelinmaxx/Multi-Compressor/actions/workflows/all-plugins-windows.yml)
+[All Plugins - Windows VST3](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/all-plugins-windows.yml)
 in Actions and select **Run workflow** on `master`. Each plugin builds with
 MSVC from Visual Studio 2022 and Ninja for Windows x64 Release, with tests disabled and the MSVC
 runtime linked statically.
@@ -161,7 +161,7 @@ The existing two-plugin workflow also remains available:
 A Windows computer is not required to compile either plug-in. GitHub builds
 Yinyang Compressor and Shun De-Esser in separate Windows jobs:
 
-1. Open [Windows VST3 builds](https://github.com/javelinmaxx/Multi-Compressor/actions/workflows/yinyang-shun-windows.yml).
+1. Open [Windows VST3 builds](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/yinyang-shun-windows.yml).
 2. Enable Actions if GitHub prompts you, then open a successful run for the branch.
 3. Under **Artifacts**, download **YinyangCompressor-Windows-x64-VST3** and
    **ShunDeEsser-Windows-x64-VST3**.

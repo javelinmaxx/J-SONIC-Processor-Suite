@@ -21,7 +21,7 @@ public:
         update.setColour (juce::TextButton::textColourOffId, juce::Colour (0xff10241f));
         update.onClick = [this]
         {
-            const auto link = "https://github.com/javelinmaxx/Multi-Compressor/releases/tag/" + tag;
+            const auto link = "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/tag/" + tag;
             juce::SystemClipboard::copyTextToClipboard (link);
             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon,
                 "J-Sonic " + tag, "Release link copied to the clipboard.\n\n" + link, "OK", this);

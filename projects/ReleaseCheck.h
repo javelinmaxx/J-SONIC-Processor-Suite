@@ -108,7 +108,7 @@ private:
             {
                 const juce::ScopedLock lock (mutex);
                 stream = std::make_unique<juce::WebInputStream> (juce::URL (
-                    "https://api.github.com/repos/javelinmaxx/Multi-Compressor/releases?per_page=30"), false);
+                    "https://api.github.com/repos/javelinmaxx/J-SONIC-Processor-Suite/releases?per_page=30"), false);
             }
             stream->withConnectionTimeout (3500).withExtraHeaders ("User-Agent: J-Sonic-Suite\r\n");
             if (threadShouldExit() || ! stream->connect (nullptr) || stream->getStatusCode() != 200) return;

@@ -6,7 +6,7 @@ suspends the unused attenuators and detail FFT. The input analysis history stays
 current and awakened filters are primed from the previous input. Bypass keeps
 the selected path hot; detector envelope histories remain live across modes.
 
-Shun De-Esser is a J-SONIC de-esser plug-in project in the Multi-Compressor
+Shun De-Esser is a J-SONIC de-esser plug-in project in the J-SONIC Processor Suite
 repository. It shares the analog panel, rotary control, switch, and meter styling
 of Yinyang Compressor while keeping its processor, host parameters, and bundle
 identity independent.

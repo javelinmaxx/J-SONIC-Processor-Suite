@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Multi-Compressor on macOS. No tests are run.
+# Build Yinyang Compressor on macOS. No tests are run.
 set -euo pipefail
 
 usage() {
