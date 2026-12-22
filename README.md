@@ -4,9 +4,9 @@ Thirteen J-SONIC audio plugins and instruments for synthesis, dynamics, de-essin
 transformer coloration, phase alignment, vocal tuning, and adaptive reverb/delay. Built with JUCE and C++17, with VST3 and Standalone
 targets on Windows, macOS, and Linux, plus Audio Units on macOS.
 
-**[Download J-Sonic Suite 0.8.1](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/tag/0.8.1)** · macOS Universal (AU + VST3) · Windows x64 (VST3)
+**[Download J-Sonic Suite 0.8.5](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/tag/0.8.5)** · macOS Universal (AU + VST3) · Windows x64 (VST3)
 
-**ANG Vocal Tuner, Tan Transient Shaper, Ren Tape and the latest control additions are available from source. The published 0.8.1 downloads predate these changes.**
+Choose an individual plugin and platform in the [release download table](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/tag/0.8.5#downloads). Each Mac download includes AU and VST3 for Apple silicon and Intel. The release includes SHA-256 checksums for all 26 downloads.
 
 Hover over any plugin's title to see its developer
 (**J-Sonic Team**), release year (**2026**), and version. Each plugin has its own version in [`projects/PluginVersion.cmake`](projects/PluginVersion.cmake).
