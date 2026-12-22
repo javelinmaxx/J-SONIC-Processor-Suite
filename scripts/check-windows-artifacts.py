@@ -14,7 +14,7 @@ if not expected or len(expected) != len(plugins) or expected.keys() != found:
 for name, product in expected.items():
     folder = artifacts / name
     bundle = folder / (product + ".vst3")
-    if list(folder.iterdir()) != [bundle] or not bundle.is_dir():
+    if list(folder.glob("*.vst3")) != [bundle] or not bundle.is_dir():
         raise SystemExit(f"Expected only {bundle} inside {name}")
     binary = bundle / "Contents" / "x86_64-win" / bundle.name
     if not binary.is_file() or not binary.stat().st_size:

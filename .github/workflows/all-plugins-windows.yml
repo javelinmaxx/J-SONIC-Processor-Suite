@@ -137,7 +137,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.project }}-Windows-x64-VST3
-          path: build/windows/${{ matrix.project }}/${{ matrix.project }}_artefacts/Release/VST3/
+          path: build/windows/${{ matrix.project }}/${{ matrix.project }}_artefacts/Release/VST3/*.vst3/**
           if-no-files-found: error
           retention-days: 30
 
