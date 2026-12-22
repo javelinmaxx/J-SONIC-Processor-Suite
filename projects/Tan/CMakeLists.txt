@@ -15,8 +15,8 @@ juce_add_plugin(Tan
     PLUGIN_MANUFACTURER_CODE Chra
     PLUGIN_CODE Tan1
     FORMATS ${plugin_formats}
-    PRODUCT_NAME "Tan"
-    DESCRIPTION "Standalone Tan stage"
+    PRODUCT_NAME "Tan Transient Shaper"
+    DESCRIPTION "Spectral transient shaping"
     IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE
     COPY_PLUGIN_AFTER_BUILD FALSE NEEDS_WEB_BROWSER FALSE NEEDS_CURL TRUE
     VST3_CATEGORIES Fx Dynamics)

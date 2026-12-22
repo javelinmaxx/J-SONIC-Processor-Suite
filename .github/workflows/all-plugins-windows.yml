@@ -21,10 +21,14 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       changed: ${{ steps.version.outputs.changed }}
+      plugins: ${{ steps.version.outputs.plugins }}
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: /projects/PluginVersion.cmake
+          sparse-checkout: |
+            /projects/PluginVersion.cmake
+            /projects/*/CMakeLists.txt
+            /scripts/windows-plugin-matrix.py
           sparse-checkout-cone-mode: false
 
       - name: Read and compare versions
@@ -34,6 +38,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          plugins=$(python3 scripts/windows-plugin-matrix.py)
+          echo "plugins=$plugins" >> "$GITHUB_OUTPUT"
           version_file=projects/PluginVersion.cmake
           version_pattern='s/^[[:space:]]*set\(J_SONIC_PACKAGE_VERSION[[:space:]]+"([0-9]+\.[0-9]+\.[0-9]+)"\)[[:space:]]*$/\1/p'
           version=$(sed -nE "$version_pattern" "$version_file")
@@ -63,46 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - project: YinyangCompressor
-            product: Yinyang Compressor
-            test_option: YINYANG_COMPRESSOR_BUILD_TESTS
-          - project: ShunDeEsser
-            product: Shun De-Esser
-            test_option: SHUN_DE_ESSER_BUILD_TESTS
-          - project: KuoStereo
-            product: Kuo Stereo
-            test_option: KUO_STEREO_BUILD_TESTS
-          - project: ZaoDrive
-            product: Zao Drive
-            test_option: ZAO_DRIVE_BUILD_TESTS
-          - project: RenTransformer
-            product: Ren Transformer
-            test_option: REN_TRANSFORMER_BUILD_TESTS
-          - project: RenTape
-            product: Ren Tape
-            test_option: REN_TAPE_BUILD_TESTS
-          - project: Tan
-            product: Tan
-            test_option: TAN_BUILD_TESTS
-          - project: KuoVelvet
-            product: Kuo Velvet
-            test_option: KUO_VELVET_BUILD_TESTS
-          - project: XuanPhase
-            product: Xuan Phase
-            test_option: XUAN_PHASE_BUILD_TESTS
-          - project: LanReverb
-            product: Lan Reverb
-            test_option: LAN_REVERB_BUILD_TESTS
-          - project: NianSaturator
-            product: Nian Saturator
-            test_option: NIAN_SATURATOR_BUILD_TESTS
-          - project: ANG
-            product: ANG
-            test_option: ANG_BUILD_TESTS
-          - project: QinSynth
-            product: Qin Synth
-            test_option: QIN_SYNTH_BUILD_TESTS
+        include: ${{ fromJSON(needs.version.outputs.plugins) }}
     defaults:
       run:
         shell: pwsh
@@ -178,6 +145,8 @@ jobs:
   package:
     name: Package Windows suite
     needs: [version, build]
+    env:
+      PLUGINS: ${{ needs.version.outputs.plugins }}
     runs-on: windows-2022
     permissions:
       actions: write
@@ -208,11 +177,7 @@ jobs:
           SUITE_VERSION: ${{ needs.version.outputs.version }}
         run: |
           $version = $env:SUITE_VERSION
-          $products = @(
-            'Yinyang Compressor', 'Shun De-Esser', 'Kuo Stereo',
-            'Zao Drive', 'Ren Transformer', 'Ren Tape', 'Tan', 'Kuo Velvet',
-            'Xuan Phase', 'Lan Reverb', 'Nian Saturator', 'Qin Synth', 'ANG'
-          )
+          $products = @((ConvertFrom-Json $env:PLUGINS).product)
           $dist = Join-Path $env:RUNNER_TEMP 'compiled-plugins'
           $bundles = @(Get-ChildItem -LiteralPath $dist -Filter '*.vst3' -Directory)
           if ($bundles.Count -ne $products.Count) {
@@ -254,9 +219,13 @@ jobs:
             const run_id = context.runId;
             const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts,
               { owner, repo, run_id, per_page: 100 });
-            const temporary = artifacts.filter(a => /^[A-Za-z]+-Windows-x64-VST3$/.test(a.name));
-            if (temporary.length !== 11) {
-              throw new Error(`Expected 11 temporary plugin artifacts, found ${temporary.length}`);
+            const expected = new Set(JSON.parse(process.env.PLUGINS)
+              .map(p => p.project + '-Windows-x64-VST3'));
+            const temporary = artifacts.filter(a => expected.has(a.name));
+            const found = new Set(temporary.map(a => a.name));
+            const missing = [...expected].filter(name => !found.has(name));
+            if (missing.length || temporary.length !== expected.size) {
+              throw new Error(`Expected ${expected.size} plugin artifacts, found ${temporary.length}. Missing: ${missing.join(', ')}`);
             }
             for (const artifact of temporary) {
               await github.rest.actions.deleteArtifact({ owner, repo, artifact_id: artifact.id });

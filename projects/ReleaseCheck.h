@@ -31,7 +31,10 @@ struct Release
 
 inline Release latestRelease (const juce::var& releases, const juce::String& product)
 {
-    const auto project = product.removeCharacters (" -");
+    // Preserve release tags and version-table keys across display name changes.
+    const auto project = product == "ANG Vocal Tuner" ? juce::String ("ANG")
+                       : product == "Tan Transient Shaper" ? juce::String ("Tan")
+                       : product.removeCharacters (" -");
     const auto prefix = project + "-";
     Release latest { {}, "0.0.0" };
     if (auto* list = releases.getArray())

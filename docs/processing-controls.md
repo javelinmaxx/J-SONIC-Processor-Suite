@@ -4,12 +4,12 @@ The suite now has thirteen projects. The links open native JUCE editor captures.
 
 | Plugin | Control grouping and starting point |
 | --- | --- |
-| [Tan](ui-refresh/Tan.png) | Use Audition to set Sensitivity and Length, then balance Attack and Sustain. The lower row sets spectral weights, Mix and Output. |
+| [Tan Transient Shaper](ui-refresh/Tan.png) | Use Audition to set Sensitivity and Length, then balance Attack and Sustain. The lower row sets spectral weights, Mix and Output. |
 | [Ren Tape](ui-refresh/RenTape.png) | Hiss sits beside Head Bump. The bottom row includes Normal, Chrome and Metal tape types. |
 | [Nian Saturator](ui-refresh/NianSaturator.png) | Turn Low or High below zero to cut peaks in F or invert the driven contribution in T. |
 | [Ren Transformer](ui-refresh/RenTransformer.png) | Use the three-way Material switch beside Core Drive and DC Bias. Response, Mix and Output share the second row. |
 | [Yinyang Compressor](ui-refresh/YinyangCompressor.png) | Center Routing between L/R and M/S to hear the filtered sidechain. |
-| [ANG](ui-refresh/ANG.png) | Vibrato sits beside Inertia in Pitch. Increase it on held notes to preserve repeated movement while correcting the centre. |
+| [ANG Vocal Tuner](ui-refresh/ANG.png) | Vibrato sits beside Inertia in Pitch. Increase it on held notes to preserve repeated movement while correcting the centre. |
 | [Zao Drive](ui-refresh/ZaoDrive.png) | Turn Tilt left for bass emphasis or right for treble emphasis into the circuit. |
 | [Kuo Stereo](ui-refresh/KuoStereo.png) | Vertical faders feed Velvet. Horizontal balances select mid at 0%, unchanged stereo at 50% and side at 100%. |
 | [Shun De-Esser](ui-refresh/ShunDeEsser.png) | Raise Breath Threshold to include louder breaths. Reduction controls attenuation independently. |

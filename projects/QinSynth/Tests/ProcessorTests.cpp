@@ -569,8 +569,8 @@ int main(int argc,char** argv)
                 {"tag_name":"QinSynth-v1.0.0","draft":true}])");
             const auto qin=suiteRelease::latestRelease(published,"Qin Synth");
             if(qin.tag!="v0.10.0" || qin.version!="0.8.6"
-               || suiteRelease::latestRelease(published,"Tan").tag!="Tan-v0.8.7"
-               || suiteRelease::latestRelease(published,"ANG").tag.isNotEmpty() || !suiteRelease::newer("v0.10.0","0.9.9")
+               || suiteRelease::latestRelease(published,"Tan Transient Shaper").tag!="Tan-v0.8.7"
+               || suiteRelease::latestRelease(published,"ANG Vocal Tuner").tag.isNotEmpty() || !suiteRelease::newer("v0.10.0","0.9.9")
                || suiteRelease::newer("0.8.1","0.8.1") || suiteRelease::newer("../1.2.3","0.8.1"))
                 throw std::runtime_error("Release comparison failed");
             for(auto bank:{"Origins","Current","Mist","Prism"})

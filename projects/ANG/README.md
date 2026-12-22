@@ -1,4 +1,4 @@
-# ANG
+# ANG Vocal Tuner
 
 ANG tunes one vocal melody in real time. Insert it on a mono or stereo voice track before doubling, delay or reverb. Both stereo channels share a pitch estimate from the mid signal. Chords, multiple singers and vocals panned in opposite polarity can confuse the tracker.
 

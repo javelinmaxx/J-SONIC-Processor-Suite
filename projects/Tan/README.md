@@ -1,4 +1,4 @@
-# Tan
+# Tan Transient Shaper
 
 Tan is a stereo-linked spectral transient designer for mono and stereo tracks. It reports 512 samples of latency (10.67 ms at 48 kHz). Its external key input accepts mono or stereo. Leave that bus disconnected to trigger from the main input.
 

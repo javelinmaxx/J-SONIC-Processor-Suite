@@ -6,7 +6,7 @@ targets on Windows, macOS, and Linux, plus Audio Units on macOS.
 
 **[Download J-Sonic Suite 0.8.1](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/tag/0.8.1)** · macOS Universal (AU + VST3) · Windows x64 (VST3)
 
-**ANG, Tan, Ren Tape and the latest control additions are available from source. The published 0.8.1 downloads predate these changes.**
+**ANG Vocal Tuner, Tan Transient Shaper, Ren Tape and the latest control additions are available from source. The published 0.8.1 downloads predate these changes.**
 
 Hover over any plugin's title to see its developer
 (**J-Sonic Team**), release year (**2026**), and version. Each plugin has its own version in [`projects/PluginVersion.cmake`](projects/PluginVersion.cmake).
@@ -40,9 +40,9 @@ two starting points. Use the arrows to step through the library. **Save as** wri
 
 | Plugin | Try this in Showcase | Utility patches |
 | --- | --- | --- |
-| Tan | Tonal Swell softens attacks on tonal peaks while retaining noise. | Flat, Find Attacks |
+| Tan Transient Shaper | Tonal Swell softens attacks on tonal peaks while retaining noise. | Flat, Find Attacks |
 | Ren Tape | Bent Capstan combines slow drift and rapid flutter. | Clean Transport, Drive Only |
-| ANG | Round the Edges brightens low notes and darkens high notes while retaining the target pitch. | Chromatic Start, Morph Only |
+| ANG Vocal Tuner | Round the Edges brightens low notes and darkens high notes while retaining the target pitch. | Chromatic Start, Morph Only |
 | Yinyang Compressor | Inside Out Snare blends negative-ratio compression with the dry hit. | Level Starter, Peak Catcher |
 | Shun De-Esser | Pick Tamer detects pick noise at 2.6 kHz and reduces the bite at 4.2 kHz. | Vocal Starter, Gentle Wideband |
 | Kuo Stereo | Floating Center searches either side of zero delay while keeping attacks centered. | Haas Only, Velvet Only |
@@ -66,11 +66,17 @@ slot. Bypass stays local to the instance.
 
 ## Plugin collection
 
+The DAW and plugin editor show the same product name. The project column lists
+the stable folder, CMake target and release key. For example, building
+`Tan_VST3` produces `Tan Transient Shaper.vst3`. If you installed an earlier
+source build, remove the old `Tan` and `ANG` bundles before rescanning to avoid
+duplicate plugin IDs.
+
 | Plugin | Project / build target | Purpose | Main features |
 | --- | --- | --- | --- |
-| [Tan](projects/Tan/README.md) | `Tan` | Spectral transient design | Three-band weighting, tonal/noise focus, external key and transient audition |
+| [Tan Transient Shaper](projects/Tan/README.md) | `Tan` | Spectral transient design | Three-band weighting, tonal/noise focus, external key and transient audition |
 | [Ren Tape](projects/RenTape/README.md) | `RenTape` | Tape coloration | 4× magnetic saturation, speed, head bump, wow, flutter, wear, variable hiss and three tape types |
-| [ANG](projects/ANG/README.md) | `ANG` | Vocal tuning | 4× tuning, harmonic and noise separation, four key banks, formant preservation, register morph |
+| [ANG Vocal Tuner](projects/ANG/README.md) | `ANG` | Vocal tuning | 4× tuning, harmonic and noise separation, four key banks, formant preservation, register morph |
 | [Yinyang Compressor](projects/YinyangCompressor/README.md) | `YinyangCompressor` | Dynamics | Four compressor models, Yin/Yang operation, external sidechain, waveform history, transformer color |
 | [Shun De-Esser](projects/ShunDeEsser/README.md) | `ShunDeEsser` | Sibilance control | Four attenuation modes, relative detection, separate detector and attenuator tuning, delta audition |
 | [Kuo Stereo](projects/KuoStereo/README.md) | `KuoStereo` | Stereo widening | Adaptive Haas delay, Velvet convolution, spectral transient protection, three-band sound-field meters |
@@ -82,7 +88,7 @@ slot. Bypass stays local to the instance.
 | [Nian Saturator](projects/NianSaturator/README.md) | `NianSaturator` | Two-band saturation | 4× processing, twelve-band transient enhancement or tube-style drive, adjustable decay, spectrum and delta audition |
 | [Qin Synth](projects/QinSynth/README.md) | `QinSynth` | MIDI instrument | 1–16 voices, three oscillators with eight-copy unison, stackable FM, poly legato, presets and built-in effects |
 
-[0.8.1 release notes](release-notes/0.8.1.md) · [Bypass and delta views](docs/dimming-ui-preview.png)
+[0.8.5 release notes](release-notes/0.8.5.md) · [0.8.1 release notes](release-notes/0.8.1.md) · [Bypass and delta views](docs/dimming-ui-preview.png)
 
 ### New processing controls
 
@@ -261,7 +267,7 @@ drive with compression on the generated harmonics. Both modes run at 4×.
 
 [Controls and processing](projects/NianSaturator/README.md)
 
-### ANG
+### ANG Vocal Tuner
 
 ![ANG vocal tuner with four key banks and correction history](docs/ui-refresh/ANG.png)
 
@@ -272,6 +278,22 @@ over independent 1–24 semitone fades at either edge of the singer's range. **G
 across the whole range without changing the target pitch.
 
 [Setup, latency and controls](projects/ANG/README.md) · [Test results](projects/ANG/Tests/REPORT.md)
+
+### Tan Transient Shaper
+
+![Tan Transient Shaper](docs/ui-refresh/Tan.png)
+
+Adjust Attack and Sustain independently. Use Audition to hear detected onsets,
+then set the shaping strength for each frequency band. The external sidechain
+can trigger the envelope from another track.
+
+### Ren Tape
+
+![Ren Tape](docs/ui-refresh/RenTape.png)
+
+Shape saturation with Core Drive and DC Bias. Choose Normal, Chrome or Metal,
+then use Speed and Head Bump to shape playback. Wow, Flutter, Wear and Hiss
+add pitch movement and noise.
 
 ### Qin Synth
 
@@ -354,7 +376,7 @@ See `./build-macos-all.sh --help` for all options.
 
 **Windows — build VST3:** the
 [All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/all-plugins-windows.yml)
-builds all thirteen plugins when a plugin or package version changes on `master` and publishes
+builds all thirteen plugins when a plugin or package version changes on `master`. It verifies one Windows x64 VST3 per project and publishes
 the suite ZIP under `dist/windows/<version>/`. You can also
 start the workflow manually. On Windows, run
 [`build-windows-all.ps1`](build-windows-all.ps1) to build the suite with Visual
