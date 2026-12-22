@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from dsp_sources import header
 import subprocess
 import tempfile
 
@@ -75,7 +76,7 @@ metadata = {
     'second_harmonic_at_maximum_current_dbc': float(spectra[-1, 0]),
     'zero_current_even_partials_at_numerical_floor': True,
     'dsp_sha256': hashlib.sha256((HERE.parent / 'Source/CompressorDSP.h').read_bytes()
-        + (HERE.parents[1] / 'Shared/DSP/OversampledTransformer.h').read_bytes()).hexdigest(),
+        + header('OversampledTransformer.h').read_bytes()).hexdigest(),
     'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=HERE, text=True).strip(),
     'verification': 'passed',
 }

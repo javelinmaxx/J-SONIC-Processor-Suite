@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from dsp_sources import header, stage_headers
 import shutil
 import subprocess
 import tempfile
@@ -31,20 +32,21 @@ def build(directory, before=False, residual_filter=True):
     measure = directory / 'Measurements'
     source.mkdir(parents=True)
     measure.mkdir()
-    for header in (HERE.parent / 'Source').glob('*.h'):
-        shutil.copy(header, source)
+    stage_headers(source)
     if before:
         shutil.copy(HERE / 'baseline/transformer_before_frequency.h', source / 'OversampledTransformer.h')
         dsp_header = source / 'CompressorDSP.h'
-        code = dsp_header.read_text()
+        code = dsp_header.read_text().replace('#include "OversampledTransformer.h"',
+            '#include "Oversampling4x.h"\n#include "OversampledTransformer.h"')
+        code = code.replace('std::array<TransformerCore,', 'std::array<OversampledTransformer,')
         current_call = 'transformers[c].process (mixed, values[drive], values[evenHarmonics])'
         assert current_call in code, 'Could not adapt current DSP wrapper to the preserved 2x transformer'
         dsp_header.write_text(code.replace(current_call,
             'transformers[c].process (mixed, values[drive])'))
     elif not residual_filter:
-        transformer = source / 'OversampledTransformer.h'
+        transformer = source / 'TransformerCore.h'
         code = transformer.read_text()
-        filter_loop = "for (auto& filter : distortionFilters)\n            residual = filter.process (residual);"
+        filter_loop = "for (auto& filter : distortionFilters)\n            filteredResidual = filter.process (filteredResidual);"
         assert filter_loop in code, 'Could not locate the residual filter in the copied transformer source'
         transformer.write_text(code.replace(filter_loop,
             '// Filter intentionally disabled in the same-version measurement reference.'))
@@ -263,7 +265,7 @@ metrics = {
     'transformer_response_error_db': transformer_response_error,
     'other_sample_rates': other_rates,
     'disabled_stages_exact_delayed_input': True, 'bypass_exact_delayed_input': True,
-    'source_sha256': {name: hashlib.sha256((HERE.parent/'Source'/name).read_bytes()).hexdigest()
+    'source_sha256': {name: hashlib.sha256(header(name).read_bytes()).hexdigest()
         for name in ['CompressorDSP.h','OversampledTransformer.h','TransformerResponse.h','HighTilt.h']},
     'before_transformer_sha256': hashlib.sha256((HERE/'baseline/transformer_before_frequency.h').read_bytes()).hexdigest(),
     'verification': 'passed',

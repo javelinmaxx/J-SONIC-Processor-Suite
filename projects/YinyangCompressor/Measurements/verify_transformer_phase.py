@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from dsp_sources import header, stage_headers
 import shutil
 import subprocess
 import tempfile
@@ -34,24 +35,18 @@ def build(directory, old=False):
     measure = directory / 'Measurements'
     source.mkdir(parents=True)
     measure.mkdir()
-    for header in (HERE.parent / 'Source').glob('*.h'):
-        shutil.copy(header, source)
-    for header in (HERE.parents[1] / 'Shared/DSP').glob('*.h'):
-        shutil.copy(header, source)
-    dsp = source / 'CompressorDSP.h'
-    dsp.write_text(dsp.read_text().replace('../../Shared/DSP/', ''))
+    stage_headers(source)
     shutil.copy(HERE / 'render.cpp', measure)
-    shutil.copy(HERE / 'baseline/transformer_before_phase.h' if old else
-                HERE.parents[1] / 'Shared/DSP/OversampledTransformer.h', source / 'OversampledTransformer.h')
     if old:
+        shutil.copy(HERE / 'baseline/transformer_before_phase.h', source / 'OversampledTransformer.h')
         dsp_header = source / 'CompressorDSP.h'
-        code = dsp_header.read_text()
+        code = dsp_header.read_text().replace('#include "OversampledTransformer.h"',
+            '#include "Oversampling4x.h"\n#include "OversampledTransformer.h"')
+        code = code.replace('std::array<TransformerCore,', 'std::array<OversampledTransformer,')
         current_call = 'transformers[c].process (mixed, values[drive], values[evenHarmonics])'
         assert current_call in code, 'Could not adapt current DSP wrapper to the preserved 2x transformer'
         dsp_header.write_text(code.replace(current_call,
             'transformers[c].process (mixed, values[drive])'))
-    if not old:
-        shutil.copy(HERE.parents[1] / 'Shared/DSP/TransformerResponse.h', source)
     destination = directory / 'render.so'
     subprocess.run(['c++', '-std=c++17', '-O3', '-fPIC', '-shared',
                     str(measure / 'render.cpp'), '-o', str(destination)], check=True)
@@ -147,7 +142,7 @@ metrics = {
     'predicted_square50_droop_percent': float(expected_droop),
     'disabled_transformer_is_exact_delayed_input': True,
     'before_transformer_sha256': hashlib.sha256((HERE / 'baseline/transformer_before_phase.h').read_bytes()).hexdigest(),
-    'source_sha256': {p: hashlib.sha256(((HERE.parents[1] / 'Shared/DSP' if p.startswith(('Oversampled', 'Transformer')) else HERE.parent / 'Source') / p).read_bytes()).hexdigest()
+    'source_sha256': {p: hashlib.sha256(header(p).read_bytes()).hexdigest()
                       for p in ['CompressorDSP.h', 'OversampledTransformer.h', 'TransformerResponse.h', 'HighTilt.h']},
     'verification': 'passed',
 }

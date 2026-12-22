@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from dsp_sources import header
 import subprocess
 import tempfile
 
@@ -129,7 +130,7 @@ metadata = {
     'vari_transient_overshoot_transition_db': [3, 6],
     'oversampling_factor': 4, 'latency_samples_removed': latency,
     'stimulus': 'DC step -36 dBFS to -6 dBFS at 0.1 s, back to -36 dBFS at 1.1 s',
-    'dsp_sha256': {name: hashlib.sha256((HERE.parent / 'Source' / name).read_bytes()).hexdigest()
+    'dsp_sha256': {name: hashlib.sha256(header(name).read_bytes()).hexdigest()
                    for name in ['CompressorDSP.h', 'OversampledTransformer.h',
                                 'TransformerResponse.h', 'HighTilt.h']},
     'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=HERE, text=True).strip(),
