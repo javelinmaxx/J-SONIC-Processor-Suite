@@ -1,0 +1,48 @@
+{
+  "Name": "Zao Drive",
+  "Version": "0.8.5",
+  "Factory Info": {
+    "Vendor": "J-SONIC",
+    "URL": "",
+    "E-Mail": "",
+    "Flags": {
+      "Unicode": true,
+      "Classes Discardable": false,
+      "Component Non Discardable": false,
+    },
+  },
+  "Classes": [
+    {
+      "CID": "ABCDEF019182FAEB436872615A614431",
+      "Category": "Audio Module Class",
+      "Name": "Zao Drive",
+      "Vendor": "J-SONIC",
+      "Version": "0.8.5",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Fx",
+        "Distortion",
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+    {
+      "CID": "ABCDEF011234ABCD436872615A614431",
+      "Category": "Component Controller Class",
+      "Name": "Zao Drive",
+      "Vendor": "J-SONIC",
+      "Version": "0.8.5",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Fx",
+        "Distortion",
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+  ],
+}
