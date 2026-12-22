@@ -20,8 +20,8 @@ and plugin-specific tags marked as prereleases. Set `J_SONIC_DISABLE_UPDATES=1` 
 environment to disable checks. Linux builds require libcurl development headers.
 
 The editors support 50%–120% resizing, one-sentence hover hints, host automation,
-and session recall. Each plugin is an independent project under `projects/`;
-the JUCE modules and build tools are included in this repository. Shared UI and
+and session recall. Each plugin is pinned as a Git submodule under `projects/`.
+The suite includes the JUCE modules and build tools. Shared UI and
 DSP code lives in [projects/Shared](projects/Shared).
 
 All thirteen editors use JUCE with experimental OpenGL rendering and a software
@@ -36,8 +36,8 @@ Click **Init** in an effect header to choose a sound. Each effect has 12 factory
 presets. **Showcase** contains four unusual combinations and **Utility** contains
 two starting points. Use the arrows to step through the library. **Save as** writes a new sound inside one named folder.
 **Show preset folder** opens the collection in your file manager. Qin uses its
-[searchable sound library](projects/QinSynth/README.md#preset-library) and
-[a separate tuning library](projects/QinSynth/TUNING.md).
+[searchable sound library](https://github.com/javelinmaxx/J-SONIC-QinSynth/blob/main/README.md#preset-library) and
+[a separate tuning library](https://github.com/javelinmaxx/J-SONIC-QinSynth/blob/main/TUNING.md).
 
 | Plugin | Try this in Showcase | Utility patches |
 | --- | --- | --- |
@@ -73,21 +73,21 @@ the stable folder, CMake target and release key. For example, building
 source build, remove the old `Tan` and `ANG` bundles before rescanning to avoid
 duplicate plugin IDs.
 
-| Plugin | Project / build target | Purpose | Main features |
-| --- | --- | --- | --- |
-| [Tan Transient Shaper](projects/Tan/README.md) | `Tan` | Spectral transient design | Three-band weighting, tonal/noise focus, external key and transient audition |
-| [Ren Tape](projects/RenTape/README.md) | `RenTape` | Tape coloration | 4× magnetic saturation, speed, head bump, wow, flutter, wear, variable hiss and three tape types |
-| [ANG Vocal Tuner](projects/ANG/README.md) | `ANG` | Vocal tuning | 4× tuning, harmonic and noise separation, four key banks, formant preservation, register morph |
-| [Yinyang Compressor](projects/YinyangCompressor/README.md) | `YinyangCompressor` | Dynamics | Four compressor models, Yin/Yang operation, external sidechain, waveform history, transformer color |
-| [Shun De-Esser](projects/ShunDeEsser/README.md) | `ShunDeEsser` | Sibilance control | Four attenuation modes, relative detection, separate detector and attenuator tuning, delta audition |
-| [Kuo Stereo](projects/KuoStereo/README.md) | `KuoStereo` | Stereo widening | Adaptive Haas delay, Velvet convolution, spectral transient protection, three-band sound-field meters |
-| [Zao Drive](projects/ZaoDrive/README.md) | `ZaoDrive` | Overdrive | Four circuit models plus Wavefolder, Smart harmonic shaping, Clear contour, RMS Auto compensation |
-| [Ren Transformer](projects/RenTransformer/README.md) | `RenTransformer` | Transformer coloration | Yinyang's transformer stage with adjustable Response in a compact five-knob interface |
-| [Kuo Velvet](projects/KuoVelvet/README.md) | `KuoVelvet` | Convolution widening | Transient-aware convolution, three band width amounts, final Side control |
-| [Xuan Phase](projects/XuanPhase/README.md) | `XuanPhase` | Phase rotation | Independent low/high rotation, 25 ms lookahead, spectral transient alignment, and click-to-audition delta |
-| [Lan Reverb](projects/LanReverb/README.md) | `LanReverb` | Reverb / delay | Delay to reverb, feedback and wet EQ, slow-decay display, tap history and octave shimmer |
-| [Nian Saturator](projects/NianSaturator/README.md) | `NianSaturator` | Two-band saturation | 4× processing, twelve-band transient enhancement or tube-style drive, adjustable decay, spectrum and delta audition |
-| [Qin Synth](projects/QinSynth/README.md) | `QinSynth` | MIDI instrument | 1–16 voices, three oscillators with eight-copy unison, stackable FM, poly legato, presets and built-in effects |
+| Plugin | Project / build target | Release | Purpose | Main features |
+| --- | --- | --- | --- | --- |
+| [Tan Transient Shaper](https://github.com/javelinmaxx/J-SONIC-TanTransient/blob/main/README.md) | [`Tan`](https://github.com/javelinmaxx/J-SONIC-TanTransient) | [Download](https://github.com/javelinmaxx/J-SONIC-TanTransient/releases/latest) | Spectral transient design | Three-band weighting, tonal/noise focus, external key and transient audition |
+| [Ren Tape](https://github.com/javelinmaxx/J-SONIC-RenTape/blob/main/README.md) | [`RenTape`](https://github.com/javelinmaxx/J-SONIC-RenTape) | [Download](https://github.com/javelinmaxx/J-SONIC-RenTape/releases/latest) | Tape coloration | 4× magnetic saturation, speed, head bump, wow, flutter, wear, variable hiss and three tape types |
+| [ANG Vocal Tuner](https://github.com/javelinmaxx/J-SONIC-AngTuner/blob/main/README.md) | [`ANG`](https://github.com/javelinmaxx/J-SONIC-AngTuner) | [Download](https://github.com/javelinmaxx/J-SONIC-AngTuner/releases/latest) | Vocal tuning | 4× tuning, harmonic and noise separation, four key banks, formant preservation, register morph |
+| [Yinyang Compressor](https://github.com/javelinmaxx/J-SONIC-YinyangCompressor/blob/main/README.md) | [`YinyangCompressor`](https://github.com/javelinmaxx/J-SONIC-YinyangCompressor) | [Download](https://github.com/javelinmaxx/J-SONIC-YinyangCompressor/releases/latest) | Dynamics | Four compressor models, Yin/Yang operation, external sidechain, waveform history, transformer color |
+| [Shun De-Esser](https://github.com/javelinmaxx/J-SONIC-ShunDeEsser/blob/main/README.md) | [`ShunDeEsser`](https://github.com/javelinmaxx/J-SONIC-ShunDeEsser) | [Download](https://github.com/javelinmaxx/J-SONIC-ShunDeEsser/releases/latest) | Sibilance control | Four attenuation modes, relative detection, separate detector and attenuator tuning, delta audition |
+| [Kuo Stereo](https://github.com/javelinmaxx/J-SONIC-KuoStereo/blob/main/README.md) | [`KuoStereo`](https://github.com/javelinmaxx/J-SONIC-KuoStereo) | [Download](https://github.com/javelinmaxx/J-SONIC-KuoStereo/releases/latest) | Stereo widening | Adaptive Haas delay, Velvet convolution, spectral transient protection, three-band sound-field meters |
+| [Zao Drive](https://github.com/javelinmaxx/J-SONIC-ZaoDrive/blob/main/README.md) | [`ZaoDrive`](https://github.com/javelinmaxx/J-SONIC-ZaoDrive) | [Download](https://github.com/javelinmaxx/J-SONIC-ZaoDrive/releases/latest) | Overdrive | Four circuit models plus Wavefolder, Smart harmonic shaping, Clear contour, RMS Auto compensation |
+| [Ren Transformer](https://github.com/javelinmaxx/J-SONIC-RenTransformer/blob/main/README.md) | [`RenTransformer`](https://github.com/javelinmaxx/J-SONIC-RenTransformer) | [Download](https://github.com/javelinmaxx/J-SONIC-RenTransformer/releases/latest) | Transformer coloration | Yinyang's transformer stage with adjustable Response in a compact five-knob interface |
+| [Kuo Velvet](https://github.com/javelinmaxx/J-SONIC-KuoVelvet/blob/main/README.md) | [`KuoVelvet`](https://github.com/javelinmaxx/J-SONIC-KuoVelvet) | [Download](https://github.com/javelinmaxx/J-SONIC-KuoVelvet/releases/latest) | Convolution widening | Transient-aware convolution, three band width amounts, final Side control |
+| [Xuan Phase](https://github.com/javelinmaxx/J-SONIC-XuanPhase/blob/main/README.md) | [`XuanPhase`](https://github.com/javelinmaxx/J-SONIC-XuanPhase) | [Download](https://github.com/javelinmaxx/J-SONIC-XuanPhase/releases/latest) | Phase rotation | Independent low/high rotation, 25 ms lookahead, spectral transient alignment, and click-to-audition delta |
+| [Lan Reverb](https://github.com/javelinmaxx/J-SONIC-LanReverb/blob/main/README.md) | [`LanReverb`](https://github.com/javelinmaxx/J-SONIC-LanReverb) | [Download](https://github.com/javelinmaxx/J-SONIC-LanReverb/releases/latest) | Reverb / delay | Delay to reverb, feedback and wet EQ, slow-decay display, tap history and octave shimmer |
+| [Nian Saturator](https://github.com/javelinmaxx/J-SONIC-NianSaturator/blob/main/README.md) | [`NianSaturator`](https://github.com/javelinmaxx/J-SONIC-NianSaturator) | [Download](https://github.com/javelinmaxx/J-SONIC-NianSaturator/releases/latest) | Two-band saturation | 4× processing, twelve-band transient enhancement or tube-style drive, adjustable decay, spectrum and delta audition |
+| [Qin Synth](https://github.com/javelinmaxx/J-SONIC-QinSynth/blob/main/README.md) | [`QinSynth`](https://github.com/javelinmaxx/J-SONIC-QinSynth) | [Download](https://github.com/javelinmaxx/J-SONIC-QinSynth/releases/latest) | MIDI instrument | 1–16 voices, three oscillators with eight-copy unison, stackable FM, poly legato, presets and built-in effects |
 
 [0.8.5 release notes](release-notes/0.8.5.md) · [0.8.1 release notes](release-notes/0.8.1.md) · [Bypass and delta views](docs/dimming-ui-preview.png)
 
@@ -100,7 +100,7 @@ duplicate plugin IDs.
 
 ### Yinyang Compressor
 
-![Yinyang Compressor in FET mode, showing dynamics controls, gain-reduction history, sidechain, and transformer sections](projects/YinyangCompressor/Previews/fet.png)
+![Yinyang Compressor in FET mode, showing dynamics controls, gain-reduction history, sidechain, and transformer sections](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-YinyangCompressor/ae5c57ee77a9a374ddc022bb155e68b3685fb13d/Previews/fet.png)
 
 Choose **FET**, **VCA**, **Variable-mu**, or **Optical** behavior to shape attacks,
 sustain, and recovery. **Yang** reduces levels above threshold; **Yin** raises
@@ -119,12 +119,12 @@ negative ratios for stronger attenuation as input rises.
 - Process the complete signal path at 4× with one shared converter and a fixed
   64-sample host latency.
 
-[Controls and signal path](projects/YinyangCompressor/README.md) ·
-[Measurements](projects/YinyangCompressor/Measurements/README.md)
+[Controls and signal path](https://github.com/javelinmaxx/J-SONIC-YinyangCompressor/blob/main/README.md) ·
+[Measurements](https://github.com/javelinmaxx/J-SONIC-YinyangCompressor/blob/main/Measurements/README.md)
 
 ### Shun De-Esser
 
-![Shun De-Esser in Brilliant mode with live input spectrum, gold detail bands, and gain-reduction meter](projects/ShunDeEsser/Previews/ResponseExamples/brilliant-spectrum.png)
+![Shun De-Esser in Brilliant mode with live input spectrum, gold detail bands, and gain-reduction meter](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-ShunDeEsser/fe641be625e12b8b1b07de675cdfa0a72c2ed293/Previews/ResponseExamples/brilliant-spectrum.png)
 
 Control sibilance with separate tuning for what the plugin detects and what it
 attenuates. The response plot shows both curves over a live input spectrum beside the gain-reduction display.
@@ -138,12 +138,12 @@ attenuates. The response plot shows both curves over a live input spectrum besid
   the detector band, or **Relative** to compare its energy with the full signal.
   Click the attenuation history to audition the removed signal.
 
-[Controls and modes](projects/ShunDeEsser/README.md) ·
-[Detector and attenuator measurements](projects/ShunDeEsser/Tests/Reports/detector-attenuator-mock-report.md)
+[Controls and modes](https://github.com/javelinmaxx/J-SONIC-ShunDeEsser/blob/main/README.md) ·
+[Detector and attenuator measurements](https://github.com/javelinmaxx/J-SONIC-ShunDeEsser/blob/main/Tests/Reports/detector-attenuator-mock-report.md)
 
 ### Kuo Stereo
 
-![Kuo Stereo showing Smart Haas controls, Velvet Width controls, and low, mid, and high sound-field meters with band sliders](projects/KuoStereo/Previews/kuo-stereo.png)
+![Kuo Stereo showing Smart Haas controls, Velvet Width controls, and low, mid, and high sound-field meters with band sliders](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-KuoStereo/6cef3b2514650aa3df20f6919cedb699d939a69c/Previews/kuo-stereo.png)
 
 Combine content-adaptive timing with convolution texture, then inspect the
 resulting stereo field across three frequency bands.
@@ -158,12 +158,12 @@ resulting stereo field across three frequency bands.
 - Three goniometers show low, mid, and high stereo activity. Their adjacent
   0%–200% sliders set how much of each band feeds Velvet.
 
-[Controls and processing](projects/KuoStereo/README.md) ·
-[Audio examples and measurements](projects/KuoStereo/Measurements/Report/REPORT.md)
+[Controls and processing](https://github.com/javelinmaxx/J-SONIC-KuoStereo/blob/main/README.md) ·
+[Audio examples and measurements](https://github.com/javelinmaxx/J-SONIC-KuoStereo/blob/main/Measurements/Report/REPORT.md)
 
 ### Zao Drive
 
-![Zao Drive in Wavefolder mode with the Stage knob and folded triangle-wave output preview](projects/ZaoDrive/Previews/zao-wavefolder.png)
+![Zao Drive in Wavefolder mode with the Stage knob and folded triangle-wave output preview](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-ZaoDrive/14ebb7b0b6b4dd68fc24bae39e15ce071bf2879c/Previews/zao-wavefolder.png)
 
 Explore **BJT common-emitter**, **op-amp feedback**, **Schottky diode shunt**,
 **series-diode crossover**, and **Wavefolder**. The context knob sets Bias for
@@ -181,13 +181,13 @@ Wavefolder. Drive sets how hard the signal hits the prerendered fold curve.
   subtracts gain from the matched level. An optional Yinyang transformer adds
   another stage of coloration.
 
-[Circuit models](projects/ZaoDrive/CIRCUITS.md) ·
-[Smart signal path](projects/ZaoDrive/SMART.md) ·
-[Auto measurements](projects/ZaoDrive/Tests/Reports/auto-report.md)
+[Circuit models](https://github.com/javelinmaxx/J-SONIC-ZaoDrive/blob/main/CIRCUITS.md) ·
+[Smart signal path](https://github.com/javelinmaxx/J-SONIC-ZaoDrive/blob/main/SMART.md) ·
+[Auto measurements](https://github.com/javelinmaxx/J-SONIC-ZaoDrive/blob/main/Tests/Reports/auto-report.md)
 
 ### Ren Transformer
 
-![Ren Transformer with Core Drive, DC Bias, Response, Mix, and Output knobs](projects/RenTransformer/Previews/ren-transformer.png)
+![Ren Transformer with Core Drive, DC Bias, Response, Mix, and Output knobs](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-RenTransformer/07497fe99d20b94b7f51daf843a314f497b1098c/Previews/ren-transformer.png)
 
 Use Yinyang's transformer independently: **Core Drive** sets saturation,
 **DC Bias** introduces asymmetry, **Response** moves from drive-only saturation
@@ -195,24 +195,24 @@ to the full modeled filter and hysteresis, **Mix** blends coloration, and **Outp
 sets the level entering the transformer. The shared stage uses 4× oversampling,
 magnetic hysteresis, and a frequency-dependent transformer response.
 
-[Controls and signal path](projects/RenTransformer/README.md) ·
-[Processor checks](projects/RenTransformer/Tests/REPORT.md)
+[Controls and signal path](https://github.com/javelinmaxx/J-SONIC-RenTransformer/blob/main/README.md) ·
+[Processor checks](https://github.com/javelinmaxx/J-SONIC-RenTransformer/blob/main/Tests/REPORT.md)
 
 ### Kuo Velvet
 
-![Kuo Velvet with Width, Transient, Attack, Side, and Output knobs and three frequency sliders](projects/KuoVelvet/Previews/kuo-velvet.png)
+![Kuo Velvet with Width, Transient, Attack, Side, and Output knobs and three frequency sliders](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-KuoVelvet/8266b9272c76bb4002da44d9ac81c148ee4d1cf5/Previews/kuo-velvet.png)
 
 **Width** adds convolution side energy. **Transient** and **Attack** shape
 how the widener stays out of the way of onsets. The Lo, Mid, and Hi sliders
 set the Velvet contribution in each band from 0% to 200%. **Side** scales
 the original and generated side energy together. At 0%, the output is mono.
 
-[Controls and processing](projects/KuoVelvet/README.md) ·
-[Processor checks](projects/KuoVelvet/Tests/REPORT.md)
+[Controls and processing](https://github.com/javelinmaxx/J-SONIC-KuoVelvet/blob/main/README.md) ·
+[Processor checks](https://github.com/javelinmaxx/J-SONIC-KuoVelvet/blob/main/Tests/REPORT.md)
 
 ### Xuan Phase
 
-![Xuan Phase with independent Low Phase and High Phase knobs, Crossover, Auto Depth, Transient, and Stereo Link](projects/XuanPhase/Previews/xuan-phase.png)
+![Xuan Phase with independent Low Phase and High Phase knobs, Crossover, Auto Depth, Transient, and Stereo Link](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-XuanPhase/4b8e04feb889a2e92d9a6330c3c2cf2af4842534/Previews/xuan-phase.png)
 
 Rotate the low and high frequencies independently with a combined ±150° cap and a smooth
 adjustable crossover, **25 ms correction lookahead**, and **50 ms** total latency. **Auto** detects
@@ -223,15 +223,15 @@ independently of the manual settings, and **Transient** sets its release time.
 processing to opposing transient shifts.
 The side spectrogram moves left to right, colouring early bands green and late
 bands red, with white left-channel and gold right-channel traces for applied phase.
-Click the phase field to audition only the difference between processed and delayed dry audio. [Delta audition preview](projects/XuanPhase/Previews/xuan-delta.png)
+Click the phase field to audition only the difference between processed and delayed dry audio. [Delta audition preview](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-XuanPhase/4b8e04feb889a2e92d9a6330c3c2cf2af4842534/Previews/xuan-delta.png)
 
-[Controls and signal path](projects/XuanPhase/README.md) ·
-[Phase and transient measurements](projects/XuanPhase/Tests/Reports/REPORT.md) ·
-[Auto alignment performance](projects/XuanPhase/Tests/Reports/AUTO_ALIGNMENT.md)
+[Controls and signal path](https://github.com/javelinmaxx/J-SONIC-XuanPhase/blob/main/README.md) ·
+[Phase and transient measurements](https://github.com/javelinmaxx/J-SONIC-XuanPhase/blob/main/Tests/Reports/REPORT.md) ·
+[Auto alignment performance](https://github.com/javelinmaxx/J-SONIC-XuanPhase/blob/main/Tests/Reports/AUTO_ALIGNMENT.md)
 
 ### Lan Reverb
 
-![Lan Reverb with feedback and wet EQ, delay and reverb controls, and a three-second tap distribution display](projects/LanReverb/Previews/lan-reverb.png)
+![Lan Reverb with feedback and wet EQ, delay and reverb controls, and a three-second tap distribution display](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-LanReverb/1d36f62eac214ab6c2ea36d7c420594cd24a3ad8/Previews/lan-reverb.png)
 
 Create long, wide tails at high wet settings with an eight-line stereo feedback
 network. **Scatter** moves from regular delay repeats at zero to dense stereo reverb at full;
@@ -250,12 +250,12 @@ Feedback shelf boost is capped by nominal loop gain headroom; Diffusion can brie
 linked feedback soft limiter controls runaway growth while leaving low-level
 feedback unchanged; Auto reduces detected ringing.
 
-[Controls and signal path](projects/LanReverb/README.md) ·
-[Measurements](projects/LanReverb/Tests/Reports/README.md)
+[Controls and signal path](https://github.com/javelinmaxx/J-SONIC-LanReverb/blob/main/README.md) ·
+[Measurements](https://github.com/javelinmaxx/J-SONIC-LanReverb/blob/main/Tests/Reports/README.md)
 
 ### Nian Saturator
 
-![Nian Saturator with its Transient knob, crossover, T mode selector, and input and delta spectra](projects/NianSaturator/Previews/nian-saturator.png)
+![Nian Saturator with its Transient knob, crossover, T mode selector, and input and delta spectra](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-NianSaturator/bf7f14fcb27a731e5cd2c46901786a5a0445836b/Previews/nian-saturator.png)
 
 Split the signal at a shared crossover. **F** enhances detected peaks with
 twelve narrow Q=24 filters and 5 ms of lookahead. **T** adds gentle tube-style
@@ -266,7 +266,7 @@ drive with compression on the generated harmonics. Both modes run at 4×.
 - Drag the crossover marker in the spectrum or click the display to audition
   the generated delta on its own.
 
-[Controls and processing](projects/NianSaturator/README.md)
+[Controls and processing](https://github.com/javelinmaxx/J-SONIC-NianSaturator/blob/main/README.md)
 
 ### ANG Vocal Tuner
 
@@ -278,7 +278,7 @@ scales between song sections. The low and high morph controls shift the vocal en
 over independent 1–24 semitone fades at either edge of the singer's range. **Global Shift** moves formants
 across the whole range without changing the target pitch.
 
-[Setup, latency and controls](projects/ANG/README.md) · [Test results](projects/ANG/Tests/REPORT.md)
+[Setup, latency and controls](https://github.com/javelinmaxx/J-SONIC-AngTuner/blob/main/README.md) · [Test results](https://github.com/javelinmaxx/J-SONIC-AngTuner/blob/main/Tests/REPORT.md)
 
 ### Tan Transient Shaper
 
@@ -298,7 +298,7 @@ add pitch movement and noise.
 
 ### Qin Synth
 
-![Qin Synth with oscillator waveform and blend pad, filter and envelopes, Play controls, and Drive effects](projects/QinSynth/Previews/qin-synth.png)
+![Qin Synth with oscillator waveform and blend pad, filter and envelopes, Play controls, and Drive effects](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-QinSynth/d6082208f4e33b27c2f7da2b89190f52f835f637/Previews/qin-synth.png)
 
 Play with 1–16 voices and three virtual analog oscillators, each with up to
 eight unison copies. Blend saw, pulse, triangle, and sine on each square pad,
@@ -315,31 +315,31 @@ can feed FM chains, including feedback routing.
 - **Drive** offers four Zao circuits with independent filters before and after
   the drive. **Delay-Verb** can sync to tempo and respond to note onsets. The
   output section has a switchable Ren transformer.
-- Click the preset name to [browse 28 factory sounds](projects/QinSynth/Previews/qin-presets.png) and saved presets by category, series and bank. Open **TUNE** to change
+- Click the preset name to [browse 28 factory sounds](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-QinSynth/d6082208f4e33b27c2f7da2b89190f52f835f637/Previews/qin-presets.png) and saved presets by category, series and bank. Open **TUNE** to change
   the reference pitch and set per-note tuning offsets.
 
-[Controls and signal path](projects/QinSynth/README.md) · [Tuning preview](projects/QinSynth/Previews/qin-synth-tune.png)
+[Controls and signal path](https://github.com/javelinmaxx/J-SONIC-QinSynth/blob/main/README.md) · [Tuning preview](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-QinSynth/d6082208f4e33b27c2f7da2b89190f52f835f637/Previews/qin-synth-tune.png)
 
 ## Measured examples
 
 ### Four approaches to compression
 
-![Measured Yinyang compression curves comparing FET, VCA, Variable-mu, and Optical models at the same settings](projects/YinyangCompressor/Measurements/plots/01_compression_curves.png)
+![Measured Yinyang compression curves comparing FET, VCA, Variable-mu, and Optical models at the same settings](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-YinyangCompressor/ae5c57ee77a9a374ddc022bb155e68b3685fb13d/Measurements/plots/01_compression_curves.png)
 
 At the same threshold, ratio, knee, and timing settings, the four models produce
 different transfer and gain-reduction curves. These measurements use 48 kHz,
 a −18 dBFS threshold, 4:1 ratio, and 6 dB knee, with the detector HPF and
-transformer off. The [measurement report](projects/YinyangCompressor/Measurements/README.md)
+transformer off. The [measurement report](https://github.com/javelinmaxx/J-SONIC-YinyangCompressor/blob/main/Measurements/README.md)
 also covers attack, recovery, upward compression, and transformer harmonics.
 
 ### Velvet widening a mono signal
 
-![Left-right scatter plots showing a dry mono signal as a diagonal line and a wider stereo field with Velvet at 100 percent and Haas removed](projects/KuoStereo/Measurements/Report/mono-velvet-only.png)
+![Left-right scatter plots showing a dry mono signal as a diagonal line and a wider stereo field with Velvet at 100 percent and Haas removed](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-KuoStereo/6cef3b2514650aa3df20f6919cedb699d939a69c/Measurements/Report/mono-velvet-only.png)
 
 The dry mono signal has identical left and right channels, forming a diagonal
 line. With Velvet at 100%, its added side signal spreads the stereo field.
 Haas is removed in this test, isolating the convolution's contribution. The
-[feature report](projects/KuoStereo/Measurements/Report/REPORT.md) includes
+[feature report](https://github.com/javelinmaxx/J-SONIC-KuoStereo/blob/main/Measurements/Report/REPORT.md) includes
 transient tests, adaptive Haas measurements, and reproducible audio examples.
 
 The models are developed for creative audio processing. Individual project
@@ -352,9 +352,13 @@ The source includes JUCE; no separate framework checkout is needed. Start from
 the repository root:
 
 ```bash
-git clone --depth 1 --branch master https://github.com/javelinmaxx/J-SONIC-Processor-Suite.git
+git clone --depth 1 --recurse-submodules --shallow-submodules --jobs 4 --branch master https://github.com/javelinmaxx/J-SONIC-Processor-Suite.git
 cd J-SONIC-Processor-Suite
 ```
+
+For an existing checkout, commit or stash local edits before pulling, then run
+`git submodule update --init --recursive --jobs 4`. GitHub’s automatic suite
+source ZIP omits the plugin repositories. Use the Git clone above for builds.
 
 **macOS — build all thirteen plugins as VST3 and AU:** install full Xcode and CMake,
 then run:

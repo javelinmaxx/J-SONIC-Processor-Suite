@@ -5,28 +5,28 @@
 ## Get the source and build scripts
 
 This repository includes the JUCE framework and thirteen independent plug-in
-projects: [`projects/YinyangCompressor`](../projects/YinyangCompressor),
-[`projects/ShunDeEsser`](../projects/ShunDeEsser),
-[`projects/KuoStereo`](../projects/KuoStereo),
-[`projects/Tan`](../projects/Tan), [`projects/RenTape`](../projects/RenTape),
-[`projects/ZaoDrive`](../projects/ZaoDrive),
-[`projects/RenTransformer`](../projects/RenTransformer), [`projects/KuoVelvet`](../projects/KuoVelvet), and
-[`projects/XuanPhase`](../projects/XuanPhase), plus [`projects/LanReverb`](../projects/LanReverb),
-[`projects/NianSaturator`](../projects/NianSaturator), [`projects/ANG`](../projects/ANG), and [`projects/QinSynth`](../projects/QinSynth). Zao Drive models a common-emitter BJT
+projects: [`projects/YinyangCompressor`](https://github.com/javelinmaxx/J-SONIC-YinyangCompressor),
+[`projects/ShunDeEsser`](https://github.com/javelinmaxx/J-SONIC-ShunDeEsser),
+[`projects/KuoStereo`](https://github.com/javelinmaxx/J-SONIC-KuoStereo),
+[`projects/Tan`](https://github.com/javelinmaxx/J-SONIC-TanTransient), [`projects/RenTape`](https://github.com/javelinmaxx/J-SONIC-RenTape),
+[`projects/ZaoDrive`](https://github.com/javelinmaxx/J-SONIC-ZaoDrive),
+[`projects/RenTransformer`](https://github.com/javelinmaxx/J-SONIC-RenTransformer), [`projects/KuoVelvet`](https://github.com/javelinmaxx/J-SONIC-KuoVelvet), and
+[`projects/XuanPhase`](https://github.com/javelinmaxx/J-SONIC-XuanPhase), plus [`projects/LanReverb`](https://github.com/javelinmaxx/J-SONIC-LanReverb),
+[`projects/NianSaturator`](https://github.com/javelinmaxx/J-SONIC-NianSaturator), [`projects/ANG`](https://github.com/javelinmaxx/J-SONIC-AngTuner), and [`projects/QinSynth`](https://github.com/javelinmaxx/J-SONIC-QinSynth). Zao Drive models a common-emitter BJT
 amplifier with adjustable bias, a Schottky op-amp feedback clipper, a diode shunt
 clipper, and series-diode crossover distortion with adjustable driver impedance,
 plus an expected-output display
 and Yinyang's optional transformer stage.
-[`Ren Transformer`](../projects/RenTransformer/README.md) isolates Yinyang's transformer
-and output controls, and [`Kuo Velvet`](../projects/KuoVelvet/README.md) isolates
+[`Ren Transformer`](https://github.com/javelinmaxx/J-SONIC-RenTransformer/blob/main/README.md) isolates Yinyang's transformer
+and output controls, and [`Kuo Velvet`](https://github.com/javelinmaxx/J-SONIC-KuoVelvet/blob/main/README.md) isolates
 Kuo Stereo's Velvet widening with spectral transient protection in a compact UI.
 All thirteen projects share an analog visual style while keeping independent processors and
 build targets. You do not need another JUCE download. All build commands below
 run from the repository root.
 
 Build Shun De-Esser, Kuo Stereo, and Zao Drive with CMake using their
-[SHUN](../projects/ShunDeEsser/README.md), [Kuo](../projects/KuoStereo/README.md), and
-[Zao](../projects/ZaoDrive/README.md)
+[SHUN](https://github.com/javelinmaxx/J-SONIC-ShunDeEsser/blob/main/README.md), [Kuo](https://github.com/javelinmaxx/J-SONIC-KuoStereo/blob/main/README.md), and
+[Zao](https://github.com/javelinmaxx/J-SONIC-ZaoDrive/blob/main/README.md)
 instructions. The `build-macos-all.sh` script builds all thirteen projects as
 VST3 and AU; the individual platform scripts build Yinyang Compressor. The Windows
 workflow publishes thirteen individual VST3 bundles.
@@ -34,14 +34,29 @@ workflow publishes thirteen individual VST3 bundles.
 Download the main development branch with Git:
 
 ```bash
-git clone --depth 1 --branch master https://github.com/javelinmaxx/J-SONIC-Processor-Suite.git
+git clone --depth 1 --recurse-submodules --shallow-submodules --jobs 4 --branch master https://github.com/javelinmaxx/J-SONIC-Processor-Suite.git
 cd J-SONIC-Processor-Suite
 ```
+
+For an existing checkout, commit or stash local edits before pulling, then run
+`git submodule update --init --recursive --jobs 4`. GitHub’s automatic suite
+source ZIP omits the plugin repositories. Use the Git clone above for builds.
 
 The shallow clone skips historical binaries and the compiler cache branch.
 Use `git fetch --unshallow` for full source history. The vendored JUCE tree
 contains the framework modules, CMake integration and juceaide. Upstream demo
 projects and optional tools are available in [JUCE](https://github.com/juce-framework/JUCE).
+
+### Working with plugin submodules
+
+Each plugin folder pins one commit from its own repository. The suite supplies
+`projects/Shared`, JUCE, build helpers and the version table. To edit a plugin,
+create a branch inside its checkout, or switch to its `main` branch and pull
+with `--ff-only`. If the clone is shallow, fetch the required history first.
+Push the plugin changes and merge them into its repository, then stage the
+updated path in the suite, for example `git add projects/Tan`. Commit that
+reference with any matching shared-code or version changes. Push with
+`git push --recurse-submodules=check` to catch unpublished plugin revisions.
 
 ### Suite compilation
 
@@ -166,8 +181,7 @@ compiler objects** workflow updates the cache branch when its contents change.
 The build log reports cache hits and misses. CMake regenerates the build tree
 and Ninja relinks the plugins. Compiler or dependency changes can cause misses.
 
-Use `git clone --single-branch --branch master` when cloning only the source
-branch to avoid downloading compiler objects and their history.
+The shallow recursive clone above skips the compiler cache branch and its history.
 
 To build the current version again, open
 [All Plugins - Windows VST3](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/all-plugins-windows.yml)

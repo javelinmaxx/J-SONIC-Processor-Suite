@@ -2,6 +2,16 @@ cmake_minimum_required(VERSION 3.22)
 include("${CMAKE_CURRENT_LIST_DIR}/PluginVersion.cmake")
 project(JSonicSuite VERSION ${J_SONIC_PACKAGE_VERSION} LANGUAGES C CXX)
 
+# A partial checkout must never silently produce an incomplete suite.
+get_cmake_property(suite_variables VARIABLES)
+foreach(variable IN LISTS suite_variables)
+    if(variable MATCHES "^J_SONIC_VERSION_(.+)$")
+        if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/${CMAKE_MATCH_1}/CMakeLists.txt")
+            message(FATAL_ERROR "Missing ${CMAKE_MATCH_1}. Run git submodule update --init --recursive from the suite root.")
+        endif()
+    endif()
+endforeach()
+
 set(JUCE_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/.." CACHE PATH "JUCE checkout")
 add_subdirectory("${JUCE_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/JUCE")
 
