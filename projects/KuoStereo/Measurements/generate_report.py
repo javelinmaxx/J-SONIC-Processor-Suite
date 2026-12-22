@@ -325,7 +325,13 @@ def main(raw_dir, report_dir):
     save_wav(report_dir / "mono-input.wav", [input_mono])
     save_wav(report_dir / "mono-haas-only.wav", [off_l, off_r])
     save_wav(report_dir / "mono-velvet-100.wav", [on_l, on_r])
-    save_wav(report_dir / "mono-velvet-guard-100.wav", [guard_l, guard_r])
+    guard_file = report_dir / "mono-velvet-guard-100.wav"
+    save_wav(guard_file, [guard_l, guard_r])
+    if guard_file.read_bytes() == (report_dir / "mono-velvet-100.wav").read_bytes():
+        guard_file.unlink()
+        guard_link = "the same render with Transient 100% (identical PCM on this steady input)"
+    else:
+        guard_link = "[Haas + Velvet 100% + Transient 100%](mono-velvet-guard-100.wav)"
     fig, axes = plt.subplots(1, 2, figsize=(8.5, 4.3), layout="constrained")
     axes[0].scatter(input_mono[points], input_mono[points], s=3, alpha=0.15, color="#314e79")
     axes[0].set(title="Dry mono, no Haas", xlabel="left", ylabel="right")
@@ -552,7 +558,7 @@ def main(raw_dir, report_dir):
         f'- Left/right correlation changes from {off_corr:.3f} to {on_corr:.3f}.',
         "- Listen to [mono input](mono-input.wav), [Haas only](mono-haas-only.wav),",
         "  [Haas + Velvet 100%](mono-velvet-100.wav), and",
-        "  [Haas + Velvet 100% + Transient 100%](mono-velvet-guard-100.wav).",
+        f"  {guard_link}.",
         "",
         "For the Velvet-only comparison, subtract the Width 0% render from the",
         "Width 100% render sample by sample, then add that residual to the dry",

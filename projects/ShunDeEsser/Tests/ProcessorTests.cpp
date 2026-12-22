@@ -568,8 +568,9 @@ RollingMeasurements writeRollingModeSpectrogram (const juce::File& destination, 
     juce::dsp::FFT fft (11);
     std::vector<float> inFft (fftSize * 2, 0.0f), outFft (fftSize * 2, 0.0f);
     destination.deleteFile();
-    juce::FileOutputStream stream (destination);
-    if (! stream.openedOk() || !stream.writeText ("time_s,frequency_hz,input_dbfs,output_dbfs,change_db\n", false, false, "\n"))
+    juce::FileOutputStream fileStream (destination);
+    juce::GZIPCompressorOutputStream stream (fileStream, 6, juce::GZIPCompressorOutputStream::windowBitsGZIP);
+    if (! fileStream.openedOk() || !stream.writeText ("time_s,frequency_hz,input_dbfs,output_dbfs,change_db\n", false, false, "\n"))
         throw std::runtime_error ("could not create rolling mode spectrogram CSV");
     double detailChangeSum = 0.0;
     int detailChangeCount = 0;
@@ -720,12 +721,11 @@ void generateAnalysisReport (const juce::File& destination)
             "the signal combines a 4.3–11.2 kHz swept detail tone, two high-pass noise pulses, broadband noise, "
             "and a 500 Hz body. The test verifies that integrated 4.5–12 kHz output energy is lower during "
             "each pulse at all four Q settings. "
-            "Source data files are `smart-rolling-q-*.csv`; `smart-rolling-spectrogram.csv` is the Q 2.8 run.\n\n"
+            "Source data files are `smart-rolling-q-*.csv.gz`.\n\n"
           "Plotted report: [PNG](detector-attenuator-mock-report.png) · "
           "[PDF](detector-attenuator-mock-report.pdf). Regenerate with `Tests/generate_analysis_report.py`.\n";
 
     const auto spectrumCsv = destination.getSiblingFile ("smart-spectral-spectrum.csv");
-    const auto rollingCsv = destination.getSiblingFile ("smart-rolling-spectrogram.csv");
     if (! destination.getParentDirectory().createDirectory())
         throw std::runtime_error ("could not create detector/attenuator report directory");
     writeBrilliantSpectrumCsv (spectrumCsv, smart);
@@ -733,13 +733,8 @@ void generateAnalysisReport (const juce::File& destination)
     std::array<RollingMeasurements, heatmapQValues.size()> heatmapMeasurements {};
     for (size_t i = 0; i < heatmapQValues.size(); ++i)
     {
-        const auto file = destination.getSiblingFile ("smart-rolling-q-" + juce::String (heatmapQValues[i], 1) + ".csv");
+        const auto file = destination.getSiblingFile ("smart-rolling-q-" + juce::String (heatmapQValues[i], 1) + ".csv.gz");
         heatmapMeasurements[i] = writeRollingModeSpectrogram (file, heatmapQValues[i], 0, true);
-        if (i == 2)
-        {
-            rollingCsv.deleteFile();
-            file.copyFileTo (rollingCsv);
-        }
     }
     report += "\n### Sibilance pulse attenuation\n\n"
               "| Attenuator Q | 4.5–12 kHz output − input during pulses |\n"
@@ -768,7 +763,7 @@ void generateAnalysisReport (const juce::File& destination)
             const auto stem = modeIndex == 0 ? "wideband" : modeIndex == 1 ? "splitband"
                             : modeIndex == 2 ? "smart-pulse" : "smooth-pulse";
             const auto file = destination.getSiblingFile (juce::String (stem) + "-rolling-q-"
-                + juce::String (heatmapQValues[qIndex], 1) + ".csv");
+                + juce::String (heatmapQValues[qIndex], 1) + ".csv.gz");
             pulseModeMeasurements[modeIndex][qIndex] = writeRollingModeSpectrogram (
                 file, heatmapQValues[qIndex], mode, smartMode, true);
             const auto& measurement = pulseModeMeasurements[modeIndex][qIndex];
@@ -786,7 +781,7 @@ void generateAnalysisReport (const juce::File& destination)
     for (size_t i = 0; i < heatmapQValues.size(); ++i)
     {
         const auto detectorQ = heatmapQValues[i];
-        const auto file = destination.getSiblingFile ("smart-detector-q-" + juce::String (detectorQ, 1) + ".csv");
+        const auto file = destination.getSiblingFile ("smart-detector-q-" + juce::String (detectorQ, 1) + ".csv.gz");
         detectorQMeasurements[i] = writeRollingModeSpectrogram (file, 2.8f, 0, true, true, detectorQ);
         report += "| " + juce::String (detectorQ, 1) + " | "
             + juce::String (detectorQMeasurements[i].sibilanceChangeDb, 2) + " dB | "

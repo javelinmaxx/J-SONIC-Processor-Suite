@@ -90,7 +90,7 @@ def render(source, png_path, pdf_path):
     spectrum = np.genfromtxt(spectrum_path, delimiter=",", names=True)
     rolling_sets = {}
     for q in (0.5, 1.2, 2.8, 4.0):
-        rolling_path = Path(source).with_name(f"smart-rolling-q-{q:.1f}.csv")
+        rolling_path = Path(source).with_name(f"smart-rolling-q-{q:.1f}.csv.gz")
         rolling = np.genfromtxt(rolling_path, delimiter=",", names=True)
         rolling = rolling[np.isfinite(rolling["time_s"]) & np.isfinite(rolling["frequency_hz"])
                           & np.isfinite(rolling["output_dbfs"]) & np.isfinite(rolling["change_db"])]
@@ -308,7 +308,7 @@ def render_wide_split_comparison(source):
         for col, q in enumerate(q_values):
             ax = axes[row, col]
             ax.set_facecolor("#202c34")
-            path = source.with_name(f"{stem}-rolling-q-{q:.1f}.csv")
+            path = source.with_name(f"{stem}-rolling-q-{q:.1f}.csv.gz")
             rolling = np.genfromtxt(path, delimiter=",", names=True)
             rolling = rolling[np.isfinite(rolling["time_s"]) & np.isfinite(rolling["frequency_hz"])
                               & np.isfinite(rolling["change_db"])]

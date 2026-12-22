@@ -169,7 +169,7 @@ The Haas-only render is the baseline; the change between renders is Velvet.
 - Left/right correlation changes from 0.003 to -0.198.
 - Listen to [mono input](mono-input.wav), [Haas only](mono-haas-only.wav),
   [Haas + Velvet 100%](mono-velvet-100.wav), and
-  [Haas + Velvet 100% + Transient 100%](mono-velvet-guard-100.wav).
+  the same render with Transient 100% (identical PCM on this steady input).
 
 For the Velvet-only comparison, subtract the Width 0% render from the
 Width 100% render sample by sample, then add that residual to the dry
