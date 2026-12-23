@@ -8,6 +8,9 @@ targets on Windows, macOS, and Linux, plus Audio Units on macOS.
 
 Choose an individual plugin and platform in the [release download table](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/tag/0.8.5#downloads). Each Mac download includes AU and VST3 for Apple silicon and Intel. The release includes SHA-256 checksums for all 26 downloads.
 
+The [release manifest](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-Processor-Suite/release-manifests/manifest.json)
+lists each platform download, its SHA-256 checksum and the plugin and suite source commits.
+
 Hover over any plugin's title to see its developer
 (**J-Sonic Team**), release year (**2026**), and version. Each plugin has its own version in [`projects/PluginVersion.cmake`](projects/PluginVersion.cmake).
 
@@ -374,6 +377,10 @@ git clone --depth 1 --recurse-submodules --shallow-submodules --jobs 4 --branch 
 cd J-SONIC-Processor-Suite
 ```
 
+**Build one plugin from its own repository.** Run `python3 bootstrap.py` on
+macOS or Linux, or `py -3 bootstrap.py` on Windows. The [standalone build guide](docs/BUILDING.md#building-from-a-plugin-repository)
+explains how to choose the suite revision and build your local edits.
+
 For an existing checkout, commit or stash local edits before pulling, then run
 `git submodule update --init --recursive --jobs 4`. GitHub’s automatic suite
 source ZIP omits the plugin repositories. Use the Git clone above for builds.
@@ -420,6 +427,11 @@ runs in the suite repository. When plugin versions change on `master`, it fetche
 pinned submodules for those plugins, reuses the suite compiler cache and adds each
 Windows VST3 to the matching plugin release alongside macOS. Changing only the
 package version skips compilation.
+
+Dependabot checks plugin repositories each weekday and proposes updates to
+their pinned commits. Merging a pin update or changing shared code also builds
+[affected plugins](docs/BUILDING.md#build-with-github-actions) for testing.
+Only plugins with new versions are selected for automatic publishing.
 Download individual builds from the run’s **Artifacts** section. Published binaries
 are available on [GitHub Releases](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases).
 Local build exports in `dist/` are ignored by Git. You can also

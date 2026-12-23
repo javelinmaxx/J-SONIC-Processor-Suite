@@ -1,4 +1,5 @@
 """Offline publication regression tests. No network or GitHub token required."""
+import base64
 import hashlib
 import importlib.util
 import json
@@ -25,6 +26,8 @@ class Publication(unittest.TestCase):
         self.start_patch("ROOT", self.folder)
         self.start_patch("run", self.command)
         self.releases = {}
+        self.assets = {}
+        self.manifest = {"schema": 1, "releases": []}
         self.dirty = False
         self.bad_digest = False
         self.pushed = True
@@ -71,7 +74,7 @@ class Publication(unittest.TestCase):
         if args[:2] == ("git", "status"):
             return " M tracked" if self.dirty else ""
         if args[:2] == ("git", "rev-parse"):
-            return (cwd.name if cwd != self.folder else "suite") if cwd else args[-1].split("/")[-1]
+            return (cwd.name if cwd != self.folder else "f" * 40) if cwd else args[-1].split("/")[-1]
         if args[:2] == ("git", "ls-remote"):
             return "existing" if self.has_tag else ""
         if args[0] == "lipo":
@@ -85,11 +88,15 @@ class Publication(unittest.TestCase):
             return "\n".join(json.dumps(r) for r in self.history)
         if args[:2] == ("gh", "release"):
             repo = args[args.index("-R")+1]
+            if args[2] == "download":
+                return self.assets[args[args.index("--pattern")+1]]
             if args[2] == "view":
                 return f"https://api.github.com/repos/{repo}/releases/2"
             self.assertIn(args[2], ("create", "upload"))
             assets = []
-            for file in map(Path, args[-2:]):
+            for file in map(Path, args[-3:]):
+                if file.suffix == ".json":
+                    self.assets[file.name] = file.read_text()
                 digest = hashlib.sha256(file.read_bytes()).hexdigest()
                 assets.append(dict(name=file.name, state="uploaded", browser_download_url=file.name,
                                    digest="bad" if self.bad_digest else "sha256:"+digest))
@@ -105,6 +112,13 @@ class Publication(unittest.TestCase):
             return repo
         self.assertEqual(args[:2], ("gh", "api"))
         _, owner, project, endpoint = args[2].split("/", 3)
+        if endpoint.startswith("contents/manifest.json"):
+            if data:
+                request = json.loads(data)
+                self.assertEqual(request["branch"], "release-manifests")
+                self.manifest = json.loads(base64.b64decode(request["content"]))
+                return "{}"
+            return json.dumps(dict(sha="abc", content=base64.b64encode(json.dumps(self.manifest).encode()).decode()))
         if endpoint.startswith("compare/"):
             commit = endpoint.split("/")[1].split("...")[0]
             return json.dumps({"merge_base_commit": {"sha": commit if self.pushed else "other"}})
@@ -140,9 +154,18 @@ class Publication(unittest.TestCase):
         (self.folder / "Tan").rename(self.folder / "first")
         pub.prepare(self.folder, False, ["Tan"], second)
         self.upload()
-        self.assertEqual(original, release["assets"][:2])
-        self.assertEqual(len(release["assets"]), 4)
+        self.assertEqual(original, release["assets"][:3])
+        self.assertEqual(len(release["assets"]), 6)
         self.assertFalse(release["draft"])
+        rows = self.manifest["releases"]
+        self.assertEqual([r["platform"] for r in rows], ["macos", "windows"])
+        for row in rows:
+            self.assertEqual(row["suite_commit"], "f" * 40)
+            self.assertEqual(row["source_commit"], "Tan")
+            self.assertTrue(row["url"].endswith(".zip"))
+            self.assertRegex(row["sha256"], "^[0-9a-f]{64}$")
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            pub.merge_manifest(self.manifest, [dict(rows[0], sha256="0"*64)])
         body = self.index["body"]
         self.assertIn("Windows-x64-VST3.zip", body)
         self.assertIn("macOS-universal-AU-VST3.zip", body)
@@ -183,7 +206,19 @@ class Publication(unittest.TestCase):
         self.wrong_tag = True
         with self.assertRaisesRegex(ValueError, "different source"):
             self.upload()
-        self.assertEqual(len(next(iter(self.releases.values()))["assets"]), 2)
+        self.assertEqual(len(next(iter(self.releases.values()))["assets"]), 3)
+
+    def test_recover_manifest_and_reject_changed_download(self):
+        pub.prepare(self.folder, False, ["Tan"], "windows")
+        self.upload()
+        original = self.manifest
+        self.manifest = {"schema": 1, "releases": []}
+        self.history = [dict(tag_name="0.8.6", draft=False, prerelease=False)]
+        pub.prepare(self.folder, False, ["Tan"], "windows")
+        self.assertEqual(self.manifest, original)
+        next(iter(self.releases.values()))["assets"][0]["digest"] = "sha256:" + "0" * 64
+        with self.assertRaisesRegex(ValueError, "Invalid published manifest"):
+            pub.prepare(self.folder, False, ["Tan"], "windows")
 
     def test_windows_wrong_architecture(self):
         pub.prepare(self.folder, False, ["Tan"], "windows")
@@ -228,6 +263,8 @@ class Publication(unittest.TestCase):
         self.upload()
         self.assertTrue(next(iter(self.releases.values()))["draft"])
         self.assertEqual(self.index["body"], ORIGINAL)
+
+        self.assertEqual(self.manifest["releases"], [])
 
     def test_bad_upload_is_never_published(self):
         self.bad_digest = True

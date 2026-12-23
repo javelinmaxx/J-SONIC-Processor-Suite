@@ -1,4 +1,5 @@
 """Publish only pinned, validated macOS and Windows plugin builds via GitHub CLI."""
+import base64
 import hashlib
 import json
 import os
@@ -125,7 +126,72 @@ def index_body(body, updates):
                       *[f"| {k} | {versions[k]} |" for k in sorted(rows)], "-->", END, "", original])
 
 
+MANIFEST_BRANCH = "release-manifests"
+MANIFEST_PATH = "contents/manifest.json"
+
+
+def release_record(item, platform, suite_sha, digest):
+    repo, tag = item["repo"], item["version"]
+    return dict(plugin=item["key"], repository=repo, version=tag, platform=platform,
+                source_commit=item["sha"], suite_commit=suite_sha, sha256=digest,
+                url=f"https://github.com/{repo}/releases/download/{tag}/{item['archive']}")
+
+
+def existing_record(item, release, platform):
+    # Recover the original build revision after manual draft publication or a retry.
+    name = item["archive"][:-4] + ".json"
+    if name not in item["downloads"]:
+        return None
+    data = run("gh", "release", "download", item["version"], "-R", item["repo"],
+               "--pattern", name, "--output", "-")
+    row = json.loads(data)
+    suite_sha = row["suite_commit"]
+    # The suite pin can advance while the previous release is still current.
+    source = api(item["repo"], f"commits/{item['version']}")["sha"]
+    digest, = [a["digest"] for a in release["assets"] if a["name"] == item["archive"]]
+    require(re.fullmatch(r"[0-9a-f]{40}", suite_sha) and re.fullmatch("sha256:[0-9a-f]{64}", digest)
+            and row == release_record(dict(item, sha=source), platform, suite_sha, digest[7:]),
+            f"Invalid published manifest: {name}")
+    return row
+
+
+def merge_manifest(document, records):
+    require(document["schema"] == 1, "Unsupported release manifest schema")
+    def identity(row):
+        return row["plugin"], version(row["version"]), row["platform"]
+    rows = {identity(r): r for r in document["releases"]}
+    require(len(rows) == len(document["releases"]), "Duplicate release entries")
+    for record in records:
+        key = identity(record)
+        require(rows.setdefault(key, record) == record, f"Conflicting release entry: {key}")
+    return dict(schema=1, releases=[rows[k] for k in sorted(rows)])
+
+
+def update_manifest(items):
+    records = [i["record"] for i in items if i.get("record")]
+    if not records:
+        return
+    # Contents API compares the file SHA, protecting concurrent Mac and Windows updates.
+    for attempt in range(3):
+        file = api(SUITE, f"{MANIFEST_PATH}?ref={MANIFEST_BRANCH}")
+        old = json.loads(base64.b64decode(file["content"]))
+        merged = merge_manifest(old, records)
+        if old == merged:
+            return
+        content = (json.dumps(merged, sort_keys=True, indent=2) + "\n").encode()
+        payload = dict(branch=MANIFEST_BRANCH, sha=file["sha"], message="Index plugin release downloads",
+                       content=base64.b64encode(content).decode("ascii"))
+        try:
+            run("gh", "api", f"repos/{SUITE}/{MANIFEST_PATH}", "--method", "PUT", "--input", "-",
+                data=json.dumps(payload))
+            return
+        except subprocess.CalledProcessError:
+            if attempt == 2:
+                raise
+
+
 def update_index(items):
+    update_manifest(items)
     if not items:
         return
     latest = api(SUITE, "releases/latest")
@@ -182,9 +248,11 @@ def prepare(folder, draft, keys, platform="macos"):
             if item["archive"] in item["downloads"] or legacy in (release.get("body") or ""):
                 print(f"Skipping existing {platform} download: {key} {tag}")
                 if not draft and not release["draft"] and item["archive"] in item["downloads"]:
+                    item["record"] = existing_record(item, release, platform)
                     plan["existing"].append(item)
                 continue
-            require(item["checksum"] not in item["downloads"], f"Checksum already present on {repo} {tag}.")
+            require(not {item["checksum"], item["archive"][:-4] + ".json"}.intersection(item["downloads"]),
+                    f"Incomplete release files already present on {repo} {tag}.")
             verify_target(item, release)
             item.update(attach=release["id"], keep_draft=release["draft"])
             plan["plugins"].append(item)
@@ -249,6 +317,9 @@ def package(item, dist, folder, suite_sha, platform):
         require(check.testzip() is None, f"Archive failed validation: {archive}")
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     (work / item["checksum"]).write_text(f"{digest}  {archive.name}\n")
+    item["record"] = release_record(item, platform, suite_sha, digest)
+    archive.with_suffix(".json").write_text(json.dumps(item["record"], indent=2, sort_keys=True) + "\n",
+                                          encoding="utf-8")
     notes = ROOT / "projects" / key / "release-notes" / f"{tag}.md"
     summary = notes.read_text(encoding="utf-8").strip() if notes.exists() else f"{product} {tag}"
     (work / "notes.md").write_text(f"""{summary}
@@ -279,7 +350,8 @@ def upload(folder, suite_version, manifest):
     for item in plan["plugins"]:
         work = folder / item["key"]
         repo, tag = item["repo"], item["version"]
-        files = [work / item["archive"], work / item["checksum"]]
+        archive = work / item["archive"]
+        files = [archive, work / item["checksum"], archive.with_suffix(".json")]
         if "attach" in item:
             before = release_details(repo, tag)
             require(before["id"] == item["attach"] and before["draft"] == item["keep_draft"],

@@ -58,6 +58,33 @@ updated path in the suite, for example `git add projects/Tan`. Commit that
 reference with any matching shared-code or version changes. Push with
 `git push --recurse-submodules=check` to catch unpublished plugin revisions.
 
+[Dependabot](../.github/dependabot.yml) checks the 13 `main` branches on its
+daily weekday schedule. It opens a pull request for an updated pin and leaves
+review and merging to you. A pin update alone produces a test build on merge.
+To release it, change its plugin version in the suite as well. You can still
+push a pin and version together without waiting for the next scan.
+
+### Building from a plugin repository
+
+Use Git, Python 3.9+, CMake 3.22+ and the compiler and JUCE dependencies for
+your platform. For example, to work on Tan in isolation, run the following
+commands (on Windows substitute `py -3` for `python3`).
+
+```sh
+git clone https://github.com/javelinmaxx/J-SONIC-TanTransient.git
+cd J-SONIC-TanTransient
+python3 bootstrap.py --jobs 4
+```
+
+The helper fetches the current suite `master` at depth one without fetching
+sibling plugins. It copies the working tree's CMake file, Source and any Model
+directory into a disposable checkout under `build/bootstrap/`. Rerun after
+editing. Inside a suite checkout it uses the enclosing suite by default.
+Use `--suite-ref <suite-commit>` for a particular submodule-era revision or
+`--configure-only` to check the build setup. The helper prints the VST3 and
+macOS AU paths and does not install or publish. For the original 0.8.5 source,
+use the suite's 0.8.5 tag, which predates submodules.
+
 ### Suite compilation
 
 `cmake -S projects -B build/suite -DCMAKE_BUILD_TYPE=Release` configures all
@@ -170,9 +197,17 @@ a matching row cannot trigger an update notice for that plugin.
 The suite workflow compares the previous and new revisions of
 [`projects/PluginVersion.cmake`](../projects/PluginVersion.cmake) on pushes to
 `master`. Commit the updated plugin submodule pin and its version together.
-Only added or changed plugin versions build. Package-only edits and unchanged
-versions skip compilation. Each job checks out the suite and fetches the selected
-submodules at the exact commits recorded there. Plugin repositories need no runners.
+The build includes version changes, changed plugin pins and consumers of changed
+shared files. For a shared change the selection job fetches all pins to trace
+quoted C++ includes and shared sources listed in each plugin's CMake file.
+Changes to JUCE, suite CMake files or unrecognized shared files select the full
+suite as a precaution. A package version edit alone skips compilation.
+
+The Windows runner fetches only the selected pins. The run summary identifies
+build-only plugins. Only changed plugin versions go to the automatic publisher.
+For example, editing `Shared/DSP/PhaseEngine.cpp` builds ANG and Xuan Phase.
+If only ANG gets a version bump, Xuan Phase remains a test artifact. To publish
+both, bump both versions. Manual runs use your explicit plugin selection.
 
 Configure the suite Actions secret `PLUGIN_RELEASE_TOKEN` with **Contents read and
 write** on the suite and the plugin repositories. The default workflow token
@@ -261,6 +296,21 @@ After publishing drafts manually, replacing the suite release, or recovering fro
 an interrupted index update, rerun `--publish` to refresh links to already published
 archives. GitHub releases are independent, so a failure can leave some plugins
 public and others in draft.
+
+### Machine-readable release manifest
+
+The [central JSON manifest](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-Processor-Suite/release-manifests/manifest.json)
+is maintained on the separate `release-manifests` branch. Schema 1 lists
+individual downloads starting with 0.8.5. Each entry in `releases` identifies
+a unique `plugin`, `version` and `platform` (`macos` or `windows`). Verify the
+archive at `url` using `sha256`. The source comes from `repository` at
+`source_commit`, with JUCE and shared code from the suite at `suite_commit`.
+
+The publisher adds a matching JSON file beside each new ZIP and checksum.
+Drafts stay out of the central manifest. After manually publishing a draft or
+recovering from an interrupted update, rerun the corresponding platform's
+publish command to recover its record. Conflicting records stop publication
+of the index and require inspection of the original release assets.
 
 ## Publishing a release
 
