@@ -63,11 +63,12 @@ jobs:
                       assert {a["name"]:a["digest"] for a in release["assets"]} == {f.name:"sha256:"+hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
                       print("Windows archive and checksum digests verified",flush=True)
                   elif not key:
-                      assert api(repo,endpoint,{"body":"Temporary suite index edit test"})["body"] == "Temporary suite index edit test"
+                      assert api(repo,endpoint,{"tag_name":tag, "body":"Temporary suite index edit test"})["body"] == "Temporary suite index edit test"
               finally:
                   check = api(repo,endpoint)
-                  assert check["draft"] and check["tag_name"] == tag
+                  assert check["draft"] and check["id"] == draft["id"] and check["target_commitish"] == sha and check["name"] == "Temporary publisher access check"
                   run("gh","api","-X","DELETE",f"repos/{repo}/{endpoint}")
+                  assert check["tag_name"] == tag, "Draft tag changed"
               assert not any(r["tag_name"]==tag for r in p["releases"](repo))
               after = api(repo, "releases/latest")
               assert (before["id"],before["updated_at"]) == (after["id"],after["updated_at"])
