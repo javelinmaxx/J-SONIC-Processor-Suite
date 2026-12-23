@@ -27,8 +27,26 @@ DSP code lives in [projects/Shared](projects/Shared).
 All thirteen editors use JUCE with experimental OpenGL rendering and a software
 fallback. See [GPU rendering and validation](projects/GPU_RENDERING.md).
 
-[Plugin collection](#plugin-collection) · [Measured examples](#measured-examples) ·
+[Install with AOSP](#install-and-update-with-aosp) · [Plugin collection](#plugin-collection) · [Measured examples](#measured-examples) ·
 [Build and install](#build-and-install) · [Detailed build guide](docs/BUILDING.md)
+
+## Install and update with AOSP
+
+[AOSP (Alliance of Opensource Sound Plugins)](https://github.com/Reguluz/AOSP)
+includes all 13 J-SONIC plugins as separate subscriptions by default. You can
+install and update just the plugins you use. AOSP downloads each package
+directly from the project's GitHub releases.
+
+1. [Download AOSP](https://github.com/Reguluz/AOSP/releases/latest) for your computer.
+2. In **Settings**, choose your plugin folders and formats. J-SONIC provides
+   VST3 for Windows x64 and universal AU and VST3 for macOS. For Logic Pro, select AU.
+3. Close your DAW, search for the plugin in AOSP, and click **Install** or **Update**.
+4. Reopen your DAW and rescan plugins if needed.
+
+To restore a removed subscription, click **Subscribe** and paste the repository
+URL from the **Project / build target** column in the [plugin collection](#plugin-collection).
+See the [AOSP setup guide](https://github.com/Reguluz/AOSP/blob/main/README.en.md)
+for first-launch instructions on macOS.
 
 ## Presets and A/B comparison
 
