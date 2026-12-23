@@ -20,7 +20,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/master' &&
       (github.event_name == 'workflow_dispatch' ||
-       (github.event.workflow_run.conclusion == 'success' &&
+       (contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion) &&
         github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: windows-2022
     steps:
@@ -29,13 +29,13 @@ jobs:
           sparse-checkout: /scripts/windows-object-cache.sh
           sparse-checkout-cone-mode: false
       - name: Read the compiler objects saved by the Windows suite build
+        id: objects
         uses: actions/cache/restore@v4
         with:
           path: ${{ github.workspace }}/build/windows/.sccache
-          key: msvc-x64-suite-v1-${{ github.event.workflow_run.head_sha || github.sha }}
-          restore-keys: |
-            msvc-x64-suite-v1-
-          fail-on-cache-miss: true
+          key: msvc-x64-suite-v1-${{ github.event.workflow_run.head_sha || github.sha }}-${{ github.event.workflow_run.id || github.run_id }}-${{ github.event.workflow_run.run_attempt || github.run_attempt }}
+          restore-keys: ${{ github.event_name == 'workflow_dispatch' && 'msvc-x64-suite-v1-' || '' }}
       - name: Publish compiler objects on the cache branch
+        if: steps.objects.outputs.cache-matched-key != ''
         shell: bash
         run: bash scripts/windows-object-cache.sh save

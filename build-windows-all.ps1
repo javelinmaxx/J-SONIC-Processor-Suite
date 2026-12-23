@@ -5,6 +5,8 @@ Build and install the J-Sonic Windows x64 VST3 suite.
 .\build-windows-all.ps1
 .EXAMPLE
 .\build-windows-all.ps1 -NoInstall -Parallel 8 -Zip
+.EXAMPLE
+.\build-windows-all.ps1 -Plugin Tan,ANG -Publish
 #>
 [CmdletBinding()]
 param (
@@ -13,11 +15,31 @@ param (
     [string]$BuildDirectory = 'build/windows-all',
     [ValidateSet('Auto', 'Ninja', 'VisualStudio')]
     [string]$Generator = 'Auto',
+    [Alias('Plugins')]
+    [string[]]$Plugin,
+    [switch]$List,
+    [switch]$NoSync,
+    [switch]$Publish,
+    [switch]$Draft,
     [switch]$Zip,
     [switch]$NoInstall
 )
 
 $ErrorActionPreference = 'Stop'
+$inventory = @(Select-String -LiteralPath (Join-Path $PSScriptRoot 'projects/PluginVersion.cmake') `
+    -Pattern '^set\(J_SONIC_VERSION_([A-Za-z0-9_]+) ' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+if (!$inventory.Count) { throw 'Empty plugin inventory.' }
+if ($List) { $inventory; return }
+if ($Draft -and !$Publish) { throw '-Draft requires -Publish.' }
+$selected = $inventory
+if ($PSBoundParameters.ContainsKey('Plugin')) {
+    $selected = @($Plugin -split ',' | ForEach-Object {
+        $key = $_.Trim()
+        if ($inventory -cnotcontains $key) { throw "Unknown plugin '$key'. Use -List for project names." }
+        $key
+    } | Select-Object -Unique)
+    if (!$selected.Count) { throw 'Empty plugin selection.' }
+}
 if ($env:OS -ne 'Windows_NT') {
     throw 'Run this script on Windows with Visual Studio 2022 and CMake 3.22 or newer.'
 }
@@ -35,11 +57,42 @@ if ($Generator -eq 'Ninja' -and -not $ninjaReady) {
     throw 'For Ninja, start an x64 Visual Studio Developer PowerShell with Ninja on PATH.'
 }
 
+if (!$NoSync -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot '.git'))) {
+    $paths = @($selected | ForEach-Object { "projects/$_" })
+    & git -C $PSScriptRoot submodule sync --recursive -- @paths
+    if ($LASTEXITCODE) { throw 'Submodule sync failed.' }
+    & git -C $PSScriptRoot submodule update --init --recursive --checkout --jobs 4 --depth 1 -- @paths
+    if ($LASTEXITCODE) { throw 'Could not check out pinned plugins. Use -NoSync for local development.' }
+}
+
 if (-not [IO.Path]::IsPathRooted($BuildDirectory)) {
     $BuildDirectory = Join-Path $PSScriptRoot $BuildDirectory
 }
+if ($Publish) {
+    $publisher = Join-Path $PSScriptRoot 'scripts/publish-plugins.py'
+    $staging = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
+    New-Item -ItemType Directory -Path $staging | Out-Null
+    try {
+        & python $publisher prepare-windows $staging "$Draft" @selected
+        if ($LASTEXITCODE) { throw 'Windows publication preflight failed.' }
+        $pending = Get-Content -Raw -LiteralPath (Join-Path $staging 'pending')
+        if (!$pending) { return }
+        $options = @{ Plugin = ($pending -split ';'); Generator = $Generator; Parallel = $Parallel
+                      BuildDirectory = $BuildDirectory; NoSync = $true; NoInstall = $NoInstall; Zip = $Zip }
+        & $PSCommandPath @options
+        $tree = Join-Path $BuildDirectory ($Generator.ToLowerInvariant())
+        $package = (Select-String -LiteralPath "$tree/CMakeCache.txt" -Pattern '^CMAKE_PROJECT_VERSION:STATIC=(.+)$').Matches[0].Groups[1].Value
+        & python $publisher upload $staging $package "$tree/bundles-Release.txt"
+        if ($LASTEXITCODE) { throw 'Windows publication failed.' }
+    } finally {
+        Remove-Item -LiteralPath $staging -Recurse -Force
+    }
+    return
+}
+
 $build = Join-Path $BuildDirectory ($Generator.ToLowerInvariant())
-$arguments = @()
+$selection = if ($selected.Count -eq $inventory.Count) { '' } else { $selected -join ';' }
+$arguments = @("-DJ_SONIC_PLUGINS:STRING=$selection")
 if ($Generator -eq 'Ninja') {
     $arguments += @('-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release')
     $cache = Get-Command sccache -CommandType Application -ErrorAction SilentlyContinue
@@ -49,7 +102,7 @@ if ($Generator -eq 'Ninja') {
     $arguments += @('-G', 'Visual Studio 17 2022', '-A', 'x64')
 }
 
-Write-Host "Building the Windows x64 suite with $Generator and $Parallel jobs."
+Write-Host "Building $($selected -join ', ') for Windows x64 with $Generator and $Parallel jobs."
 & cmake -S (Join-Path $PSScriptRoot 'projects') -B $build @arguments `
     '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:Debug>:Debug>'
 if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed (exit $LASTEXITCODE)." }
@@ -64,7 +117,7 @@ if ($LASTEXITCODE -ne 0) { throw "Windows suite build failed (exit $LASTEXITCODE
 
 $bundles = @(Get-Content -LiteralPath (Join-Path $build 'bundles-Release.txt') |
     Where-Object { $_ -ne '' })
-if ($bundles.Count -eq 0) { throw 'CMake did not list any VST3 bundles.' }
+if ($bundles.Count -ne $selected.Count) { throw 'Unexpected VST3 bundle count.' }
 foreach ($bundle in $bundles) {
     $name = Split-Path -Path $bundle -Leaf
     $binary = Join-Path $bundle "Contents/x86_64-win/$name"
@@ -91,13 +144,15 @@ foreach ($product in $products) {
     }
 }
 
-$note = Join-Path $PSScriptRoot "dist/windows/$version/VERSION.md"
-& cmake "-DRELEASE_VERSION=$version" "-DNOTE_PATH=$note" `
+$label = if ($selection) { "J-Sonic-$($selected -join '-')" } else { 'J-Sonic-Suite' }
+$noteName = if ($selection) { "$label-VERSION.md" } else { 'VERSION.md' }
+$note = Join-Path $PSScriptRoot "dist/windows/$version/$noteName"
+& cmake "-DPLUGIN_SELECTION=$selection" "-DRELEASE_VERSION=$version" "-DNOTE_PATH=$note" `
     -P (Join-Path $PSScriptRoot 'scripts/export-version-note.cmake')
 if ($LASTEXITCODE -ne 0) { throw "Version note export failed (exit $LASTEXITCODE)." }
 
 if ($Zip) {
-    $archive = Join-Path $PSScriptRoot "dist/windows/$version/J-Sonic-Suite-$version-Windows-x64-VST3.zip"
+    $archive = Join-Path $PSScriptRoot "dist/windows/$version/$label-$version-Windows-x64-VST3.zip"
     Compress-Archive -LiteralPath ($products + @($note)) -DestinationPath $archive -Force
     Write-Host "Release ZIP: $archive"
 }

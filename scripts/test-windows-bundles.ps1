@@ -19,10 +19,13 @@ try {
     foreach ($path in @($dist, $installed, $buildRoot, "$root/scripts")) {
         New-Item -ItemType Directory -Force -Path $path | Out-Null
     }
+    New-Item -ItemType Directory -Force -Path "$root/projects" | Out-Null
+    Set-Content "$root/projects/PluginVersion.cmake" 'set(J_SONIC_VERSION_Test "0.8.5")'
     Copy-Item "$repo/build-windows-all.ps1" $builder
     Copy-Item "$PSScriptRoot/collect-windows-bundle.ps1" "$root/scripts/"
     function cmake {
         if ($args[0] -eq '-S') {
+            if ($args -notcontains "-DJ_SONIC_PLUGINS:STRING=$expectedSelection") { throw 'Incorrect CMake selection.' }
             Set-Content "$buildRoot/CMakeCache.txt" 'CMAKE_PROJECT_VERSION:STATIC=0.8.5'
             Set-Content "$buildRoot/bundles-Release.txt" $artifact
         } elseif ($args[0] -eq '--build') {
@@ -60,6 +63,18 @@ try {
     Expand-Archive -Path "$root/dist/windows/0.8.5/*.zip" -DestinationPath "$root/unpacked"
     if ((Get-Content "$root/unpacked/$name/$binary") -ne 'second' -or
         -not (Test-Path "$root/unpacked/VERSION.md")) { throw 'ZIP contents incomplete.' }
+    Add-Content "$root/projects/PluginVersion.cmake" 'set(J_SONIC_VERSION_Other "0.8.5")'
+    $expectedSelection = 'Test'
+    function python {
+        if ($args[1] -eq 'prepare-windows') {
+            if ($args[3] -ne 'True' -or $args[4] -ne 'Test') { throw 'Incorrect preflight.' }
+            [IO.File]::WriteAllText((Join-Path $args[2] 'pending'), 'Test')
+        } elseif ($args[1] -eq 'upload' -and $args[3] -eq '0.8.5' -and (Get-Content $args[4]) -eq $artifact) {
+            New-Item -ItemType File "$root/published" | Out-Null
+        } else { throw 'Unexpected publisher command.' }
+    }
+    & $builder -Generator VisualStudio -Plugin Test -Publish -Draft -NoInstall
+    if (!(Test-Path "$root/published")) { throw 'Selected draft was not uploaded.' }
     Write-Host 'Windows bundle export checks passed.'
 } finally {
     $env:LOCALAPPDATA = $oldLocal

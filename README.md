@@ -398,13 +398,17 @@ checksums and the central download index.
 
 **Windows — build VST3:** the
 [All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/all-plugins-windows.yml)
-builds all thirteen plugins when a plugin or package version changes on `master`. It verifies one Windows x64 VST3 per project.
+runs in the suite repository. When plugin versions change on `master`, it fetches the
+pinned submodules for those plugins, reuses the suite compiler cache and adds each
+Windows VST3 to the matching plugin release alongside macOS. Changing only the
+package version skips compilation.
 Download individual builds from the run’s **Artifacts** section. Published binaries
 are available on [GitHub Releases](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases).
 Local build exports in `dist/` are ignored by Git. You can also
 start the workflow manually. On Windows, run
 [`build-windows-all.ps1`](build-windows-all.ps1) to build the suite with Visual
-Studio 2022's C++ tools. It moves finished bundles into `dist/windows/<version>/VST3/`
+Studio 2022's C++ tools. Use `-List` for names or `-Plugin QinSynth -Publish` to
+build and publish one plugin. It moves finished bundles into `dist/windows/<version>/VST3/`
 and installs independent copies in your user VST3 folder. Add `-Zip` for a local suite ZIP or `-NoInstall` for standalone bundles. The [build guide](docs/BUILDING.md#windows-vst3) covers local commands,
 workflow artifacts, and installation.
 

@@ -10,7 +10,7 @@ import unittest
 import zipfile
 from unittest.mock import patch
 
-spec = importlib.util.spec_from_file_location("publisher", Path(__file__).with_name("publish-macos.py"))
+spec = importlib.util.spec_from_file_location("publisher", Path(__file__).with_name("publish-plugins.py"))
 pub = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pub)
 ORIGINAL = "## Downloads\n[Windows](existing.zip)\n\n| Tan | 0.8.5 |\n"
@@ -30,6 +30,7 @@ class Publication(unittest.TestCase):
         self.pushed = True
         self.has_tag = False
         self.history = []
+        self.wrong_tag = False
         self.index = dict(id=1, tag_name="0.8.5", body=ORIGINAL, html_url="suite")
         projects = self.folder / "projects"
         projects.mkdir()
@@ -40,6 +41,13 @@ class Publication(unittest.TestCase):
             (path / ".git").mkdir(parents=True)
             name = "Test " + key
             (path / "CMakeLists.txt").write_text(f'    PRODUCT_NAME "{name}"\n')
+            bundle = self.folder / f"dist/windows/0.8.5/VST3/{name}.vst3/Contents"
+            (bundle / "Resources").mkdir(parents=True)
+            (bundle / "Resources/moduleinfo.json").write_text(
+                '{"Name": "' + name + '", "Version": "0.8.6",}')
+            (bundle / "x86_64-win").mkdir()
+            (bundle / "x86_64-win" / f"{name}.vst3").write_bytes(
+                b"MZ" + bytes(58) + (64).to_bytes(4, "little") + b"PE\0\0\x64\x86")
             versions.append(f'set(J_SONIC_VERSION_{key} "0.8.6")')
             for fmt, ext in [("AU", "component"), ("VST3", "vst3")]:
                 contents = self.dist / fmt / f"{name}.{ext}/Contents"
@@ -79,13 +87,19 @@ class Publication(unittest.TestCase):
             repo = args[args.index("-R")+1]
             if args[2] == "view":
                 return f"https://api.github.com/repos/{repo}/releases/2"
-            self.assertEqual(args[2], "create")
-            self.assertIn("--draft", args)
+            self.assertIn(args[2], ("create", "upload"))
             assets = []
             for file in map(Path, args[-2:]):
                 digest = hashlib.sha256(file.read_bytes()).hexdigest()
                 assets.append(dict(name=file.name, state="uploaded", browser_download_url=file.name,
                                    digest="bad" if self.bad_digest else "sha256:"+digest))
+            if args[2] == "upload":
+                self.assertNotIn("--clobber", args)
+                existing = self.releases[repo]["assets"]
+                self.assertFalse(set(pub.uploaded(self.releases[repo])) & {a["name"] for a in assets})
+                existing.extend(assets)
+                return ""
+            self.assertIn("--draft", args)
             self.releases[repo] = dict(id=2, tag_name=args[3], draft=True,
                 target_commitish=args[args.index("--target")+1], assets=assets, html_url=repo)
             return repo
@@ -95,6 +109,8 @@ class Publication(unittest.TestCase):
             commit = endpoint.split("/")[1].split("...")[0]
             return json.dumps({"merge_base_commit": {"sha": commit if self.pushed else "other"}})
         release = self.index if project == "J-SONIC-Processor-Suite" else self.releases[owner+"/"+project]
+        if endpoint.startswith("commits/"):
+            return json.dumps({"sha": "wrong" if self.wrong_tag else release["target_commitish"]})
         if data:
             self.assertEqual(args[3:], ("--method", "PATCH", "--input", "-"))
             release.update(json.loads(data))
@@ -103,9 +119,51 @@ class Publication(unittest.TestCase):
     def upload(self):
         manifest = self.folder / "bundles-Release.txt"
         keys = (self.folder / "pending").read_text().split(";")
-        manifest.write_text("".join(f"/build/Test {key}.{ext}\n" for key in keys
-                                    for ext in ("component", "vst3")))
+        platform = json.loads((self.folder / "plan.json").read_text())["platform"]
+        formats = ("component", "vst3") if platform == "macos" else ("vst3",)
+        manifest.write_text("".join(f"/build/Test {key}.{ext}\n" for key in keys for ext in formats))
         pub.upload(self.folder, "0.8.5", manifest)
+
+    def add_second_platform(self, first, second):
+        pub.prepare(self.folder, False, ["Tan"], first)
+        self.upload()
+        release = next(iter(self.releases.values()))
+        original = list(release["assets"])
+        self.history = [dict(tag_name="0.8.6", draft=False, prerelease=False)]
+        self.wrong_tag = True
+        with self.assertRaisesRegex(ValueError, "different source"):
+            pub.prepare(self.folder, False, ["Tan"], second)
+        self.wrong_tag = False
+        (self.folder / "Tan").rename(self.folder / "first")
+        pub.prepare(self.folder, False, ["Tan"], second)
+        self.upload()
+        self.assertEqual(original, release["assets"][:2])
+        self.assertEqual(len(release["assets"]), 4)
+        self.assertFalse(release["draft"])
+        body = self.index["body"]
+        self.assertIn("Windows-x64-VST3.zip", body)
+        self.assertIn("macOS-universal-AU-VST3.zip", body)
+        self.assertTrue(body.endswith(ORIGINAL))
+        pub.prepare(self.folder, False, ["Tan"], second)
+        self.assertEqual((self.folder / "pending").read_text(), "")
+        self.assertEqual(self.index["body"], body)
+        win = next(self.folder.glob("*/J-Sonic-*-Windows-x64-VST3.zip"))
+        with zipfile.ZipFile(win) as z:
+            self.assertIn("Test Tan.vst3/Contents/x86_64-win/Test Tan.vst3", z.namelist())
+
+    def test_mac_then_windows(self):
+        self.add_second_platform("macos", "windows")
+
+    def test_windows_then_mac(self):
+        self.add_second_platform("windows", "macos")
+
+    def test_windows_wrong_architecture(self):
+        pub.prepare(self.folder, False, ["Tan"], "windows")
+        binary = next(self.folder.glob("dist/windows/*/VST3/Test Tan.vst3/Contents/x86_64-win/*.vst3"))
+        binary.write_bytes(binary.read_bytes()[:-2] + bytes(2))
+        with self.assertRaisesRegex(ValueError, "x64"):
+            self.upload()
+        self.assertFalse(self.releases)
 
     def test_partial_build_cannot_publish_stale_exports(self):
         pub.prepare(self.folder, False, KEYS)

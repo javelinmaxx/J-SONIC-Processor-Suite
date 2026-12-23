@@ -142,7 +142,7 @@ while IFS= read -r name; do
 done <<< "$inventory"
 sync_macos_plugins "${plugins[@]}"
 if [[ $publish == true ]]; then
-    publisher="$repo_root/scripts/publish-macos.py"
+    publisher="$repo_root/scripts/publish-plugins.py"
     staging=$(mktemp -d "${TMPDIR:-/tmp}/js-publish.XXXXXXXX")
     trap 'rm -rf -- "$staging"' EXIT
     python3 "$publisher" prepare "$staging" "$draft" "${plugins[@]}"

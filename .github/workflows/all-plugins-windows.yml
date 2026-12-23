@@ -6,12 +6,22 @@ on:
     paths:
       - projects/PluginVersion.cmake
   workflow_dispatch:
+    inputs:
+      plugins:
+        description: Comma-separated project names (blank builds all)
+        type: string
+        default: ''
+      delivery:
+        description: Release action on master
+        type: choice
+        default: artifacts
+        options: [artifacts, draft, publish]
 
 permissions:
   contents: read
 
 concurrency:
-  group: all-plugins-windows-${{ github.ref }}-${{ github.sha }}
+  group: all-plugins-windows-${{ github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -25,22 +35,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: true
           sparse-checkout: |
             /.gitmodules
             /projects/
             /scripts/windows-plugin-matrix.py
+            /scripts/test-windows-matrix.py
           sparse-checkout-cone-mode: false
+
+      - name: Test version selection
+        run: python3 scripts/test-windows-matrix.py
 
       - name: Read and compare versions
         id: version
         env:
           BEFORE_SHA: ${{ github.event.before }}
+          REQUESTED: ${{ inputs.plugins }}
         shell: bash
         run: |
           set -euo pipefail
-          plugins=$(python3 scripts/windows-plugin-matrix.py)
-          echo "plugins=$plugins" >> "$GITHUB_OUTPUT"
           version_file=projects/PluginVersion.cmake
           version_pattern='s/^[[:space:]]*set\(J_SONIC_PACKAGE_VERSION[[:space:]]+"([0-9]+\.[0-9]+\.[0-9]+)"\)[[:space:]]*$/\1/p'
           version=$(sed -nE "$version_pattern" "$version_file")
@@ -48,23 +60,30 @@ jobs:
             echo 'Expected one major.minor.patch suite version.' >&2
             exit 1
           fi
-          changed=true
-          if [[ $GITHUB_EVENT_NAME == push && $BEFORE_SHA != 0000000000000000000000000000000000000000 ]]; then
+          selection=(--plugins "$REQUESTED")
+          if [[ $GITHUB_EVENT_NAME == push ]]; then
+            [[ $BEFORE_SHA =~ ^[0-9a-f]{40}$ && $BEFORE_SHA != 0000000000000000000000000000000000000000 ]]
             git fetch --filter=blob:none --no-tags --depth=1 origin "$BEFORE_SHA"
-            if git cat-file -e "$BEFORE_SHA:$version_file"; then
-              # An individual plugin can change without a new archive label.
-              declarations='^[[:space:]]*set\(J_SONIC_(PACKAGE_VERSION|VERSION_[A-Za-z0-9_]+)[[:space:]]'
-              previous=$(git show "$BEFORE_SHA:$version_file" | grep -E "$declarations" || true)
-              current=$(grep -E "$declarations" "$version_file")
-              if [[ $previous == "$current" ]]; then changed=false; fi
-            fi
+            git show "$BEFORE_SHA:$version_file" > "$RUNNER_TEMP/previous.cmake"
+            selection=(--previous "$RUNNER_TEMP/previous.cmake")
           fi
-          printf 'version=%s\nchanged=%s\n' "$version" "$changed" >> "$GITHUB_OUTPUT"
+          python3 scripts/windows-plugin-matrix.py "${selection[@]}" --keys > "$RUNNER_TEMP/keys"
+          mapfile -t keys < "$RUNNER_TEMP/keys"
+          if (( ${#keys[@]} == 0 )); then
+            echo "No plugin version changes. Skipping build."
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'plugins=[]' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git submodule update --init --depth 1 --jobs 4 -- "${keys[@]/#/projects/}"
+          plugins=$(python3 scripts/windows-plugin-matrix.py "${selection[@]}")
+          echo "Building $plugins"
+          printf 'version=%s\nchanged=true\nplugins=%s\n' "$version" "$plugins" >> "$GITHUB_OUTPUT"
 
   build:
     needs: version
     if: needs.version.outputs.changed == 'true'
-    name: Build and test Windows suite
+    name: Build selected plugins in the suite
     runs-on: windows-2022
     timeout-minutes: 90
     outputs:
@@ -81,8 +100,6 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-        with:
-          submodules: true
 
       - name: Set up MSVC x64
         uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
@@ -102,7 +119,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.SCCACHE_DIR }}
-          key: msvc-x64-suite-v1-${{ github.sha }}
+          key: msvc-x64-suite-v1-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             msvc-x64-suite-v1-
 
@@ -114,8 +131,11 @@ jobs:
       - name: Test junction migration, export-only mode and ZIP contents
         run: ./scripts/test-windows-bundles.ps1
 
-      - name: Build, export and install all plugins
-        run: ./build-windows-all.ps1 -Generator Ninja -Parallel 4
+      - name: Pull pinned submodules and build selected plugins
+        run: |
+          $keys = @(ConvertFrom-Json $env:PLUGINS | ForEach-Object { $_.project })
+          if (!$keys.Count) { throw 'Missing plugin selection.' }
+          ./build-windows-all.ps1 -Plugin $keys -Generator Ninja -Parallel 4
 
       - name: Report compiler cache hits
         run: sccache --show-stats
@@ -126,7 +146,7 @@ jobs:
           $plugins = @(ConvertFrom-Json $env:PLUGINS)
           $exports = @(Get-ChildItem "$dist/VST3" -Directory -Filter '*.vst3')
           if ($exports.Count -ne $plugins.Count) { throw "Unexpected bundle count: $($exports.Count)" }
-          if (!(Test-Path "$dist/VERSION.md") -or (Get-ChildItem "$dist/*.zip")) {
+          if (@(Get-ChildItem "$dist/*VERSION.md").Count -ne 1 -or (Get-ChildItem "$dist/*.zip")) {
             throw "Expected version notes and no suite ZIP."
           }
           foreach ($path in Get-Content build/windows-all/ninja/bundles-Release.txt) {
@@ -154,7 +174,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ env.SCCACHE_DIR }}
-          key: msvc-x64-suite-v1-${{ github.sha }}
+          key: msvc-x64-suite-v1-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Transfer verified exports to download jobs
         id: transfer
@@ -200,17 +220,16 @@ jobs:
       contents: read
     env:
       PLUGINS: ${{ needs.version.outputs.plugins }}
+      SUITE_VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: |
-            /scripts/check-windows-artifacts.py
-          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Retrieve the original exports
         uses: actions/download-artifact@v4
         with:
           name: windows-build-transfer
-          path: ${{ runner.temp }}/export
+          path: dist/windows/${{ needs.version.outputs.version }}
 
       - name: Download individual artifacts
         uses: actions/download-artifact@v4
@@ -222,7 +241,7 @@ jobs:
         run: |
           python3 scripts/check-windows-artifacts.py "$RUNNER_TEMP/windows-plugins"
           for bundle in "$RUNNER_TEMP"/windows-plugins/*/*.vst3; do
-            diff -qr "$bundle" "$RUNNER_TEMP/export/VST3/$(basename "$bundle")"
+            diff -qr "$bundle" "dist/windows/$SUITE_VERSION/VST3/$(basename "$bundle")"
           done
 
       - name: Remove only the internal transfer artifact
@@ -233,3 +252,28 @@ jobs:
             await github.rest.actions.deleteArtifact({
               owner, repo, artifact_id: Number('${{ needs.build.outputs.transfer }}')
             });
+
+      - name: Check out pinned sources for release verification
+        if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.delivery != 'artifacts')
+        run: |
+          mapfile -t paths < <(jq -r '.[] | "projects/" + .project' <<< "$PLUGINS")
+          git submodule update --init --depth 1 --jobs 4 -- "${paths[@]}"
+
+      - name: Publish verified Windows downloads to the individual plugin releases
+        if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.delivery != 'artifacts')
+        env:
+          GH_TOKEN: ${{ secrets.PLUGIN_RELEASE_TOKEN }}
+          DRAFT: ${{ inputs.delivery == 'draft' }}
+        run: |
+          set -euo pipefail
+          if [[ -z $GH_TOKEN ]]; then
+            echo "::error::Set PLUGIN_RELEASE_TOKEN in the suite Actions secrets with Contents write access to the suite and plugin repositories. Verified downloads are available in Artifacts."
+            exit 1
+          fi
+          stage=$(mktemp -d)
+          mapfile -t keys < <(jq -r '.[].project' <<< "$PLUGINS")
+          python3 scripts/publish-plugins.py prepare-windows "$stage" "$DRAFT" "${keys[@]}"
+          if [[ -s "$stage/pending" ]]; then
+            jq -r '.plugins[] | .product + ".vst3"' "$stage/plan.json" > "$stage/manifest"
+            python3 scripts/publish-plugins.py upload "$stage" "$SUITE_VERSION" "$stage/manifest"
+          fi

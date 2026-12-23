@@ -29,7 +29,7 @@ Build Shun De-Esser, Kuo Stereo, and Zao Drive with CMake using their
 [Zao](https://github.com/javelinmaxx/J-SONIC-ZaoDrive/blob/main/README.md)
 instructions. The `build-macos-all.sh` script builds all thirteen projects as
 VST3 and AU; the individual platform scripts build Yinyang Compressor. The Windows
-workflow publishes thirteen individual VST3 bundles.
+workflow publishes one VST3 bundle per selected plugin.
 
 Download the main development branch with Git:
 
@@ -167,12 +167,37 @@ a matching row cannot trigger an update notice for that plugin.
 
 ### Build with GitHub Actions
 
-A push to `master` that changes any version in
-[`projects/PluginVersion.cmake`](../projects/PluginVersion.cmake) triggers a build
-of **all thirteen plugins**. The Windows job tests junction migration and
-export-only builds, then runs `build-windows-all.ps1` with installation enabled.
-It checks that the build outputs moved to `dist`, compares the installed binaries
-and metadata with the exports, and verifies the individual downloads byte for byte.
+The suite workflow compares the previous and new revisions of
+[`projects/PluginVersion.cmake`](../projects/PluginVersion.cmake) on pushes to
+`master`. Commit the updated plugin submodule pin and its version together.
+Only added or changed plugin versions build. Package-only edits and unchanged
+versions skip compilation. Each job checks out the suite and fetches the selected
+submodules at the exact commits recorded there. Plugin repositories need no runners.
+
+Configure the suite Actions secret `PLUGIN_RELEASE_TOKEN` with **Contents read and
+write** on the suite and the plugin repositories. The default workflow token
+cannot publish across repositories. Only the release step receives the secret.
+The workflow compares installed files, exports and individual artifacts before
+publishing. If publishing fails, the individual artifacts remain available.
+
+Manual runs accept a comma-separated `plugins` list (empty selects all).
+Choose `artifacts` for a test, `draft` for review or `publish` for public releases.
+Only master can publish. To run locally with Python 3 and authenticated GitHub CLI:
+
+```powershell
+.\build-windows-all.ps1 -List
+.\build-windows-all.ps1 -Plugin Tan,ANG -NoInstall
+.\build-windows-all.ps1 -Plugin QinSynth -Publish -Draft
+.\build-windows-all.ps1 -Plugin QinSynth -Publish
+```
+
+Local builds sync selected submodules by default. Use `-NoSync` for local edits.
+Publication requires a clean checkout matching the pushed pins. Each release
+gets a Windows x64 VST3 ZIP and `SHA256SUMS-Windows.txt`. Either platform can
+publish first. The next platform adds its own files to the same numeric tag
+after verifying the plugin commit. Existing downloads are preserved. Publish
+reviewed drafts manually in GitHub, then rerun publishing to refresh the index.
+
 The Windows runner restores compiled MSVC objects from the repository's
 [`windows-build-cache` branch](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/tree/windows-build-cache)
 into `build/windows/.sccache` before configuring CMake. GitHub Actions cache
@@ -215,7 +240,7 @@ plugin repositories and the suite.
 ./build-macos-all.sh --publish --draft --no-install
 ```
 
-The script skips existing releases and drafts before building. Each new version
+The script skips existing macOS downloads before building. Each new version
 gets a universal AU + VST3 ZIP and SHA-256 checksum file in its own repository.
 The numeric tag targets the pinned plugin commit. The notes link the matching
 suite commit, which supplies shared dependencies. Local installation is on by
@@ -223,9 +248,9 @@ default. Use `--no-install` to avoid replacing installed plugins.
 
 Publication checks both architectures, bundle versions, the build manifest,
 ZIP integrity and uploaded digests. It does not sign, notarize or run DAW tests.
-Use `--draft` for review before public distribution. All uploads are staged
-as drafts before any are published. If staging fails, inspect the drafts in
-GitHub. Existing drafts are never replaced or published by a later invocation.
+Use `--draft` for review before public distribution. New releases are staged as drafts before publication.
+Adding a platform to a public release makes that download available immediately. If staging fails, inspect the drafts in
+GitHub. Existing drafts can receive missing downloads and stay private.
 
 A public run adds a managed macOS table to the
 [latest suite release](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/latest).
