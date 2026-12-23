@@ -1,39 +1,52 @@
 [submodule "projects/ANG"]
 	path = projects/ANG
 	url = https://github.com/javelinmaxx/J-SONIC-AngTuner.git
+	branch = main
 [submodule "projects/KuoStereo"]
 	path = projects/KuoStereo
 	url = https://github.com/javelinmaxx/J-SONIC-KuoStereo.git
+	branch = main
 [submodule "projects/KuoVelvet"]
 	path = projects/KuoVelvet
 	url = https://github.com/javelinmaxx/J-SONIC-KuoVelvet.git
+	branch = main
 [submodule "projects/LanReverb"]
 	path = projects/LanReverb
 	url = https://github.com/javelinmaxx/J-SONIC-LanReverb.git
+	branch = main
 [submodule "projects/NianSaturator"]
 	path = projects/NianSaturator
 	url = https://github.com/javelinmaxx/J-SONIC-NianSaturator.git
+	branch = main
 [submodule "projects/QinSynth"]
 	path = projects/QinSynth
 	url = https://github.com/javelinmaxx/J-SONIC-QinSynth.git
+	branch = main
 [submodule "projects/RenTape"]
 	path = projects/RenTape
 	url = https://github.com/javelinmaxx/J-SONIC-RenTape.git
+	branch = main
 [submodule "projects/RenTransformer"]
 	path = projects/RenTransformer
 	url = https://github.com/javelinmaxx/J-SONIC-RenTransformer.git
+	branch = main
 [submodule "projects/ShunDeEsser"]
 	path = projects/ShunDeEsser
 	url = https://github.com/javelinmaxx/J-SONIC-ShunDeEsser.git
+	branch = main
 [submodule "projects/Tan"]
 	path = projects/Tan
 	url = https://github.com/javelinmaxx/J-SONIC-TanTransient.git
+	branch = main
 [submodule "projects/XuanPhase"]
 	path = projects/XuanPhase
 	url = https://github.com/javelinmaxx/J-SONIC-XuanPhase.git
+	branch = main
 [submodule "projects/YinyangCompressor"]
 	path = projects/YinyangCompressor
 	url = https://github.com/javelinmaxx/J-SONIC-YinyangCompressor.git
+	branch = main
 [submodule "projects/ZaoDrive"]
 	path = projects/ZaoDrive
 	url = https://github.com/javelinmaxx/J-SONIC-ZaoDrive.git
+	branch = main

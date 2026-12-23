@@ -4,7 +4,11 @@ on:
   push:
     branches: [master]
     paths:
-      - projects/PluginVersion.cmake
+      - 'projects/*'
+      - 'projects/Shared/**'
+      - 'modules/**'
+      - 'extras/**'
+      - CMakeLists.txt
   workflow_dispatch:
     inputs:
       plugins:
@@ -32,6 +36,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       changed: ${{ steps.version.outputs.changed }}
       plugins: ${{ steps.version.outputs.plugins }}
+      publish: ${{ steps.version.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,11 +71,22 @@ jobs:
             git fetch --filter=blob:none --no-tags --depth=1 origin "$BEFORE_SHA"
             git show "$BEFORE_SHA:$version_file" > "$RUNNER_TEMP/previous.cmake"
             selection=(--previous "$RUNNER_TEMP/previous.cmake")
+            git diff --no-renames --name-only "$BEFORE_SHA" HEAD > "$RUNNER_TEMP/paths"
+            if grep -q '^projects/Shared/' "$RUNNER_TEMP/paths"; then
+              # Resolve includes against the exact source pins for this revision.
+              git submodule update --init --depth 1 --jobs 4
+            fi
+          fi
+          python3 scripts/windows-plugin-matrix.py "${selection[@]}" --keys > "$RUNNER_TEMP/publish"
+          publish=$(jq -Rc -s 'split("\n") | map(select(length > 0))' "$RUNNER_TEMP/publish")
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          if [[ $GITHUB_EVENT_NAME == push ]]; then
+            selection+=(--changed "$RUNNER_TEMP/paths")
           fi
           python3 scripts/windows-plugin-matrix.py "${selection[@]}" --keys > "$RUNNER_TEMP/keys"
           mapfile -t keys < "$RUNNER_TEMP/keys"
           if (( ${#keys[@]} == 0 )); then
-            echo "No plugin version changes. Skipping build."
+            echo "No affected plugins. Skipping build."
             echo 'changed=false' >> "$GITHUB_OUTPUT"
             echo 'plugins=[]' >> "$GITHUB_OUTPUT"
             exit 0
@@ -78,6 +94,8 @@ jobs:
           git submodule update --init --depth 1 --jobs 4 -- "${keys[@]/#/projects/}"
           plugins=$(python3 scripts/windows-plugin-matrix.py "${selection[@]}")
           echo "Building $plugins"
+          echo "Release selection: $publish"
+          jq -r --argjson release "$publish" '.[] | .project as $k | "- " + $k + (if ($release | index($k)) then " (version selected)" else " (build only — bump version to publish)" end)' <<< "$plugins" >> "$GITHUB_STEP_SUMMARY"
           printf 'version=%s\nchanged=true\nplugins=%s\n' "$version" "$plugins" >> "$GITHUB_OUTPUT"
 
   build:
@@ -221,6 +239,7 @@ jobs:
     env:
       PLUGINS: ${{ needs.version.outputs.plugins }}
       SUITE_VERSION: ${{ needs.version.outputs.version }}
+      PUBLISH: ${{ needs.version.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -254,13 +273,13 @@ jobs:
             });
 
       - name: Check out pinned sources for release verification
-        if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.delivery != 'artifacts')
+        if: github.ref == 'refs/heads/master' && needs.version.outputs.publish != '[]' && (github.event_name == 'push' || inputs.delivery != 'artifacts')
         run: |
-          mapfile -t paths < <(jq -r '.[] | "projects/" + .project' <<< "$PLUGINS")
+          mapfile -t paths < <(jq -r '.[] | "projects/" + .' <<< "$PUBLISH")
           git submodule update --init --depth 1 --jobs 4 -- "${paths[@]}"
 
       - name: Publish verified Windows downloads to the individual plugin releases
-        if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.delivery != 'artifacts')
+        if: github.ref == 'refs/heads/master' && needs.version.outputs.publish != '[]' && (github.event_name == 'push' || inputs.delivery != 'artifacts')
         env:
           GH_TOKEN: ${{ secrets.PLUGIN_RELEASE_TOKEN }}
           DRAFT: ${{ inputs.delivery == 'draft' }}
@@ -271,7 +290,7 @@ jobs:
             exit 1
           fi
           stage=$(mktemp -d)
-          mapfile -t keys < <(jq -r '.[].project' <<< "$PLUGINS")
+          mapfile -t keys < <(jq -r '.[]' <<< "$PUBLISH")
           python3 scripts/publish-plugins.py prepare-windows "$stage" "$DRAFT" "${keys[@]}"
           if [[ -s "$stage/pending" ]]; then
             jq -r '.plugins[] | .product + ".vst3"' "$stage/plan.json" > "$stage/manifest"

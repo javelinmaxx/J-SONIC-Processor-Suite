@@ -26,6 +26,43 @@ def select(current, previous, names):
     return sorted(current)
 
 
+def dependencies(key):
+    """Walk quoted includes and the shared translation units listed by CMake."""
+    root = projects / key
+    cmake = (root / "CMakeLists.txt").read_text(encoding="utf-8")
+    stack = list((root / "Source").rglob("*.cpp"))
+    stack.extend(root / path for path in re.findall(r'\.\./Shared/[\w./-]+', cmake))
+    seen = set()
+    while stack:
+        path = stack.pop().resolve()
+        if path in seen or projects not in path.parents:
+            continue
+        seen.add(path)
+        if path.is_file():
+            text = path.read_text(encoding="utf-8-sig")
+            stack.extend(path.parent / name for name in
+                         re.findall(r'^\s*#\s*include\s*"([^"]+)"', text, re.M))
+    return {p.relative_to(projects.parent).as_posix() for p in seen}
+
+
+def affected(keys, paths):
+    """Include pin changes, transitive shared code, and suite-wide build inputs."""
+    selected = {key for key in keys if "projects/" + key in paths}
+    shared = {p for p in paths if p.startswith("projects/Shared/")}
+    for path in paths:
+        if path.startswith(("modules/", "extras/")) or path in {"CMakeLists.txt", "projects/CMakeLists.txt"}:
+            return set(keys)
+        if path.startswith("projects/") and path.endswith(".cmake") and path != "projects/PluginVersion.cmake":
+            return set(keys)
+    if shared:
+        graph = {key: dependencies(key) for key in keys}
+        # Unknown or removed inputs may be generated or included through macros.
+        if shared.difference(*graph.values()):
+            return set(keys)
+        selected.update(k for k, files in graph.items() if files & shared)
+    return selected
+
+
 def inventory(keys):
     plugins = []
     for key in keys:
@@ -48,10 +85,16 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--previous", type=Path)
     group.add_argument("--plugins")
+    parser.add_argument("--changed", type=Path, help="Include consumers of changed suite paths (one path per line)")
     parser.add_argument("--keys", action="store_true", help="Print project names before submodule checkout")
     args = parser.parse_args()
     registered = versions(projects / "PluginVersion.cmake")
     keys = select(registered, versions(args.previous) if args.previous else None, args.plugins)
+    if args.changed:
+        if not args.previous:
+            parser.error("--changed requires --previous")
+        paths = set(args.changed.read_text(encoding="utf-8").splitlines())
+        keys = sorted(set(keys) | affected(registered, paths))
     if args.keys:
         for key in keys:
             print(key)
