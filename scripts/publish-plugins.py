@@ -309,7 +309,11 @@ def upload(folder, suite_version, manifest):
             if item.get("keep_draft"):
                 continue
             if "attach" not in item:
-                api(item["repo"], f"releases/{item['id']}", {"draft": False, "make_latest": "true"})
+                # GitHub can assign an untagged-* name when a draft is edited without its tag.
+                published = api(item["repo"], f"releases/{item['id']}",
+                                {"tag_name": item["version"], "draft": False, "make_latest": "true"})
+                require(not published["draft"] and published["tag_name"] == item["version"],
+                        f"Check the published release on {item['repo']} before updating the suite index.")
             print(f"https://github.com/{item['repo']}/releases/download/{item['version']}/{item['archive']}")
             public.append(item)
         update_index(public)

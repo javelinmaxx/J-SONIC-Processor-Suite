@@ -113,7 +113,10 @@ class Publication(unittest.TestCase):
             return json.dumps({"sha": "wrong" if self.wrong_tag else release["target_commitish"]})
         if data:
             self.assertEqual(args[3:], ("--method", "PATCH", "--input", "-"))
-            release.update(json.loads(data))
+            patch_data = json.loads(data)
+            if release.get("draft"):
+                self.assertEqual(patch_data["tag_name"], release["tag_name"])
+            release.update(patch_data)
         return json.dumps(release)
 
     def upload(self):
