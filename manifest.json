@@ -1,0 +1,265 @@
+{
+  "releases": [
+    {
+      "platform": "macos",
+      "plugin": "ANG",
+      "repository": "javelinmaxx/J-SONIC-AngTuner",
+      "sha256": "8d7e6917a432e5682ac7f0ee7176d1897b581b003b4376d354586c015b87dddd",
+      "source_commit": "3eeeb05c68a73a0c6014f65d1f102c840e48f488",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-ANG-0.8.5-macOS-universal-AU-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "windows",
+      "plugin": "ANG",
+      "repository": "javelinmaxx/J-SONIC-AngTuner",
+      "sha256": "6eb01c4409e33cf86ad511ba61488712a06d09a459595e89d902849e9e0a04f5",
+      "source_commit": "3eeeb05c68a73a0c6014f65d1f102c840e48f488",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-ANG-0.8.5-Windows-x64-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "macos",
+      "plugin": "KuoStereo",
+      "repository": "javelinmaxx/J-SONIC-KuoStereo",
+      "sha256": "058d5bdd5173e00785648fff4a22175cdd6d9cd3796ab195778bb00c213981c1",
+      "source_commit": "1c9ab5b92b0542378639291d9515084f2ddb245f",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-KuoStereo-0.8.5-macOS-universal-AU-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "windows",
+      "plugin": "KuoStereo",
+      "repository": "javelinmaxx/J-SONIC-KuoStereo",
+      "sha256": "7c44b357c91381fc33a6b10da22f3284e03f234d84a3c21ca79825ef5f5dacfd",
+      "source_commit": "1c9ab5b92b0542378639291d9515084f2ddb245f",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-KuoStereo-0.8.5-Windows-x64-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "macos",
+      "plugin": "KuoVelvet",
+      "repository": "javelinmaxx/J-SONIC-KuoVelvet",
+      "sha256": "279bb9a6f10cfde914c38f30071dc6d471d242e1306405d037e1c96e1a68dc84",
+      "source_commit": "0ead610e20b9186ca444b31f125adf3d2b2bb2f0",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-KuoVelvet-0.8.5-macOS-universal-AU-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "windows",
+      "plugin": "KuoVelvet",
+      "repository": "javelinmaxx/J-SONIC-KuoVelvet",
+      "sha256": "47283d16ac5baa87969687fb2eb96f61cb3d73e1b50dc48e728ee7cb498eeb32",
+      "source_commit": "0ead610e20b9186ca444b31f125adf3d2b2bb2f0",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-KuoVelvet-0.8.5-Windows-x64-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "macos",
+      "plugin": "LanReverb",
+      "repository": "javelinmaxx/J-SONIC-LanReverb",
+      "sha256": "03a54270242184800fbc9e34b15fc3ac5448ea07bc8cbea9f041610f08fd2231",
+      "source_commit": "41d2c4b284e17f8358f5043580ffcf55624fe272",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-LanReverb-0.8.5-macOS-universal-AU-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "windows",
+      "plugin": "LanReverb",
+      "repository": "javelinmaxx/J-SONIC-LanReverb",
+      "sha256": "71da1a7dc6fc705757f31715a4030bf1ac179beb66c06a5f764ad666d712f41e",
+      "source_commit": "41d2c4b284e17f8358f5043580ffcf55624fe272",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-LanReverb-0.8.5-Windows-x64-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "macos",
+      "plugin": "NianSaturator",
+      "repository": "javelinmaxx/J-SONIC-NianSaturator",
+      "sha256": "28ff118e28ea9785effc399a1dae17535973c9100ad3c715a856dea4b3c0856b",
+      "source_commit": "af40261fb6dd571df73f2aa6431ac6f2e1ca9f77",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-NianSaturator-0.8.5-macOS-universal-AU-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "windows",
+      "plugin": "NianSaturator",
+      "repository": "javelinmaxx/J-SONIC-NianSaturator",
+      "sha256": "443df7b2e0dc48b153af417aa264d6d4c17699a315169055663f481a4a17f794",
+      "source_commit": "af40261fb6dd571df73f2aa6431ac6f2e1ca9f77",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-NianSaturator-0.8.5-Windows-x64-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "macos",
+      "plugin": "QinSynth",
+      "repository": "javelinmaxx/J-SONIC-QinSynth",
+      "sha256": "6ff6cbcff9d99f61a6bbaf81012beb291ce49e4b9bf6e3804af285bc27432ee4",
+      "source_commit": "a92fa5916988ed2e350ef0f9335bb48478ef197d",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-QinSynth-0.8.5-macOS-universal-AU-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "windows",
+      "plugin": "QinSynth",
+      "repository": "javelinmaxx/J-SONIC-QinSynth",
+      "sha256": "49ce068307365780edd1f630ba1e7dde18308bcf79ad2d094cbe227b763c6ab5",
+      "source_commit": "a92fa5916988ed2e350ef0f9335bb48478ef197d",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-QinSynth-0.8.5-Windows-x64-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "macos",
+      "plugin": "RenTape",
+      "repository": "javelinmaxx/J-SONIC-RenTape",
+      "sha256": "d56362c338bf2e5d5a7b90fb585087eff8d401bb57bb863c428d2806e56bbd8c",
+      "source_commit": "0dab3c06a3d02d14e1dc7c96ee9801f3ec53a249",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-RenTape-0.8.5-macOS-universal-AU-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "windows",
+      "plugin": "RenTape",
+      "repository": "javelinmaxx/J-SONIC-RenTape",
+      "sha256": "7c173057e279c1ec1f93b533121542877571568fa8eac89fea87010e58f9ec31",
+      "source_commit": "0dab3c06a3d02d14e1dc7c96ee9801f3ec53a249",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-RenTape-0.8.5-Windows-x64-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "macos",
+      "plugin": "RenTransformer",
+      "repository": "javelinmaxx/J-SONIC-RenTransformer",
+      "sha256": "d43b400fe3318e7ab9e54f65962540fce873450208d623f75e62f863ad0db0b9",
+      "source_commit": "9166ddd9536bc82942b26a2130d71df6fe4c6f8f",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-RenTransformer-0.8.5-macOS-universal-AU-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "windows",
+      "plugin": "RenTransformer",
+      "repository": "javelinmaxx/J-SONIC-RenTransformer",
+      "sha256": "968773eb5d1a6a3cc70a1d5a536e3cd03a1a0df9cde0de8214d084df1a636bd7",
+      "source_commit": "9166ddd9536bc82942b26a2130d71df6fe4c6f8f",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-RenTransformer-0.8.5-Windows-x64-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "macos",
+      "plugin": "ShunDeEsser",
+      "repository": "javelinmaxx/J-SONIC-ShunDeEsser",
+      "sha256": "19fa34bb6b4a80949cd685eabc38aca3bd4aeef5c04a4e9d598f12ce0360bae3",
+      "source_commit": "363d497f1e173d1483e8d4936e3201c5c8543a26",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-ShunDeEsser-0.8.5-macOS-universal-AU-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "windows",
+      "plugin": "ShunDeEsser",
+      "repository": "javelinmaxx/J-SONIC-ShunDeEsser",
+      "sha256": "cc1bed95402b2436810b36ac9ec7df8d0af8e084839afe7ed501b0240879b2f2",
+      "source_commit": "363d497f1e173d1483e8d4936e3201c5c8543a26",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-ShunDeEsser-0.8.5-Windows-x64-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "macos",
+      "plugin": "Tan",
+      "repository": "javelinmaxx/J-SONIC-TanTransient",
+      "sha256": "c3672d19eaa72036455bb0c1ae4a8761ed3f1888316565d1b3bca8b4334ea940",
+      "source_commit": "89647c1bbd9ef82062ba0de01fd9927ff48bdc49",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-Tan-0.8.5-macOS-universal-AU-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "windows",
+      "plugin": "Tan",
+      "repository": "javelinmaxx/J-SONIC-TanTransient",
+      "sha256": "b71a75e1adec9825f055d10a51b1db34f709b37884f506a714587728f362c38c",
+      "source_commit": "89647c1bbd9ef82062ba0de01fd9927ff48bdc49",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-Tan-0.8.5-Windows-x64-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "macos",
+      "plugin": "XuanPhase",
+      "repository": "javelinmaxx/J-SONIC-XuanPhase",
+      "sha256": "f2600ef3382ae14c0ec70d60ce9cdd51d49d351e887b4cad861e7a89d9b12dec",
+      "source_commit": "8dd449e0bda683ad4ba2f3dbcc97770f089555ff",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-XuanPhase-0.8.5-macOS-universal-AU-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "windows",
+      "plugin": "XuanPhase",
+      "repository": "javelinmaxx/J-SONIC-XuanPhase",
+      "sha256": "9a0afa3a8c5f5861fba7c10fd067009d44447effed64de7c20c0f290b23100cd",
+      "source_commit": "8dd449e0bda683ad4ba2f3dbcc97770f089555ff",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-XuanPhase-0.8.5-Windows-x64-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "macos",
+      "plugin": "YinyangCompressor",
+      "repository": "javelinmaxx/J-SONIC-YinyangCompressor",
+      "sha256": "60579c92dfc3880de57cfd612b5c4cef5aff649985b7bcafd1932c2376d4a4f1",
+      "source_commit": "e3ad0a7b57369a9a6df0f0d88f404581819d7f1b",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-YinyangCompressor-0.8.5-macOS-universal-AU-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "windows",
+      "plugin": "YinyangCompressor",
+      "repository": "javelinmaxx/J-SONIC-YinyangCompressor",
+      "sha256": "8c5fef31f32c3e7bc05f923372511643d71abd7c5217451c1946a448a9fdd270",
+      "source_commit": "e3ad0a7b57369a9a6df0f0d88f404581819d7f1b",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-YinyangCompressor-0.8.5-Windows-x64-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "macos",
+      "plugin": "ZaoDrive",
+      "repository": "javelinmaxx/J-SONIC-ZaoDrive",
+      "sha256": "4bb6960f4f8b9bfa219ae8c376efd22e889dbece4b9ecca899cca6d56bd592f2",
+      "source_commit": "2790b27ae7bf4547a2e065c9a3ec10f9ef0994ef",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-ZaoDrive-0.8.5-macOS-universal-AU-VST3.zip",
+      "version": "0.8.5"
+    },
+    {
+      "platform": "windows",
+      "plugin": "ZaoDrive",
+      "repository": "javelinmaxx/J-SONIC-ZaoDrive",
+      "sha256": "980e6a50138f6a071051271b7b31d0d54b7829f56ef840be29d915a711464d0b",
+      "source_commit": "2790b27ae7bf4547a2e065c9a3ec10f9ef0994ef",
+      "suite_commit": "51bac1413dfa41f2484f855acac1a8c38487b2f0",
+      "url": "https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/download/0.8.5/J-Sonic-ZaoDrive-0.8.5-Windows-x64-VST3.zip",
+      "version": "0.8.5"
+    }
+  ],
+  "schema": 1
+}
