@@ -157,6 +157,31 @@ class Publication(unittest.TestCase):
     def test_windows_then_mac(self):
         self.add_second_platform("windows", "macos")
 
+    def test_staggered_upgrade_from_mac_only_index(self):
+        root = "https://github.com/javelinmaxx/J-SONIC-Tan/releases"
+        mac = f"{root}/download/0.8.6/J-Sonic-Tan-0.8.6-macOS-universal-AU-VST3.zip"
+        old = (f"<!-- J-SONIC macOS updates -->\n| [Tan]({root}/tag/0.8.6) | 0.8.6 | [AU + VST3]({mac}) |\n"
+               "| Tan | 0.8.6 |\n<!-- /J-SONIC macOS updates -->\n\n" + ORIGINAL)
+        item = dict(key="Tan", version="0.8.7", repo="javelinmaxx/J-SONIC-Tan",
+                    archive="J-Sonic-Tan-0.8.7-Windows-x64-VST3.zip")
+        updated = pub.index_body(old, [item])
+        self.assertIn(mac, updated)
+        self.assertIn(item["archive"], updated)
+        self.assertIn("| Tan | 0.8.7 |", updated)
+        self.assertTrue(updated.endswith(ORIGINAL))
+        self.assertEqual(pub.index_body(updated, [item]), updated)
+
+    def test_recheck_tag_after_build(self):
+        pub.prepare(self.folder, False, ["Tan"])
+        self.upload()
+        (self.folder / "Tan").rename(self.folder / "first")
+        self.history = [dict(tag_name="0.8.6", draft=False, prerelease=False)]
+        pub.prepare(self.folder, False, ["Tan"], "windows")
+        self.wrong_tag = True
+        with self.assertRaisesRegex(ValueError, "different source"):
+            self.upload()
+        self.assertEqual(len(next(iter(self.releases.values()))["assets"]), 2)
+
     def test_windows_wrong_architecture(self):
         pub.prepare(self.folder, False, ["Tan"], "windows")
         binary = next(self.folder.glob("dist/windows/*/VST3/Test Tan.vst3/Contents/x86_64-win/*.vst3"))

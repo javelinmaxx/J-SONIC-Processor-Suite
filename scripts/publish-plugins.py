@@ -147,6 +147,14 @@ def release_details(repo, tag):
     return api(repo, f"releases/{int(url.rsplit('/', 1)[1])}")
 
 
+def verify_target(item, release):
+    tag = item["version"]
+    target = (release["target_commitish"] if release["draft"]
+              else api(item["repo"], f"commits/{tag}")["sha"])
+    require(release["tag_name"] == tag and target == item["sha"],
+            f"{item['key']} {tag} targets a different source revision.")
+
+
 def prepare(folder, draft, keys, platform="macos"):
     run("gh", "auth", "status", "--hostname", "github.com")
     plan = {"platform": platform, "sha": clean_head(ROOT, suite=True), "draft": draft, "plugins": [], "existing": []}
@@ -177,9 +185,7 @@ def prepare(folder, draft, keys, platform="macos"):
                     plan["existing"].append(item)
                 continue
             require(item["checksum"] not in item["downloads"], f"Checksum already present on {repo} {tag}.")
-            target = (release["target_commitish"] if release["draft"]
-                      else api(repo, f"commits/{tag}")["sha"])
-            require(target == item["sha"], f"{key} {tag} targets a different source revision.")
+            verify_target(item, release)
             item.update(attach=release["id"], keep_draft=release["draft"])
             plan["plugins"].append(item)
             continue
@@ -252,7 +258,7 @@ Extract the complete bundles from the available platform downloads below.
 - macOS Universal AU and VST3 — `~/Library/Audio/Plug-Ins/Components/` and `~/Library/Audio/Plug-Ins/VST3/`
 - Windows x64 VST3 — `C:\\Program Files\\Common Files\\VST3\\`
 
-[Plugin source](https://github.com/{item['repo']}/tree/{item['sha']}) · [Suite source](https://github.com/{SUITE}/tree/{suite_sha}) · [Suite downloads and Windows builds](https://github.com/{SUITE}/releases/latest)
+[Plugin source](https://github.com/{item['repo']}/tree/{item['sha']}) · [Suite source](https://github.com/{SUITE}/tree/{suite_sha}) · [Suite download index](https://github.com/{SUITE}/releases/latest)
 """, encoding="utf-8")
 
 
@@ -278,6 +284,9 @@ def upload(folder, suite_version, manifest):
             before = release_details(repo, tag)
             require(before["id"] == item["attach"] and before["draft"] == item["keep_draft"],
                     f"Release changed during the build: {repo} {tag}")
+            verify_target(item, before)
+            require(not set(uploaded(before)).intersection(f.name for f in files),
+                    f"Assets appeared during the build: {repo} {tag}. Retry publication.")
             # No --clobber. Published files belonging to either platform are immutable here.
             run("gh", "release", "upload", tag, "-R", repo, *map(str, files))
         else:

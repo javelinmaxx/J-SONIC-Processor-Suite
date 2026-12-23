@@ -252,7 +252,7 @@ Use `--draft` for review before public distribution. New releases are staged as 
 Adding a platform to a public release makes that download available immediately. If staging fails, inspect the drafts in
 GitHub. Existing drafts can receive missing downloads and stay private.
 
-A public run adds a managed macOS table to the
+A public run adds a managed table of macOS and Windows downloads to the
 [latest suite release](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/latest).
 It preserves the original suite notes, Windows downloads and assets. The table
 also supplies the version rows used by the in-editor update checker. Keep
