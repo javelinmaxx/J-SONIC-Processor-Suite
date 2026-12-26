@@ -121,6 +121,16 @@
       "version": "0.8.5"
     },
     {
+      "platform": "windows",
+      "plugin": "QinSynth",
+      "repository": "javelinmaxx/J-SONIC-QinSynth",
+      "sha256": "63b9025d0b95eec78973260814c31551dfb0651b98550fc035c801157d374473",
+      "source_commit": "5196c8e050b7a1a32d108564dd8c06f0df571e07",
+      "suite_commit": "e7e7beab5b25ddf7f2d0b75a27978b21a3433074",
+      "url": "https://github.com/javelinmaxx/J-SONIC-QinSynth/releases/download/0.8.6/J-Sonic-QinSynth-0.8.6-Windows-x64-VST3.zip",
+      "version": "0.8.6"
+    },
+    {
       "platform": "macos",
       "plugin": "RenTape",
       "repository": "javelinmaxx/J-SONIC-RenTape",
