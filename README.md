@@ -319,7 +319,7 @@ add pitch movement and noise.
 
 ### Qin Synth
 
-![Qin Synth with oscillator waveform and blend pad, filter and envelopes, Play controls, and Drive effects](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-QinSynth/d6082208f4e33b27c2f7da2b89190f52f835f637/Previews/qin-synth.png)
+![Qin Synth with oscillator waveform and blend pad, filter and envelopes, Play controls, and Drive effects](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-QinSynth/6cbe72686a0860a4b373125f537daa7097228f06/Previews/qin-synth.png)
 
 Play with 1–16 voices and three virtual analog oscillators, each with up to
 eight unison copies. Blend saw, pulse, triangle, and sine on each square pad,
@@ -327,6 +327,9 @@ shape the waves with Duty, or drag the start phase used by Retrig. The **N**
 oscillator offers tuned white, pink, or velvet noise. Oscillators and noise
 can feed FM chains, including feedback routing.
 
+- **Pitch** and **Mod** follow pitch bend and MIDI CC1. Enable **MPE** for
+  per-note bends, pressure and filter slides. Click the minus buttons to
+  [fold sections](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-QinSynth/6cbe72686a0860a4b373125f537daa7097228f06/Previews/qin-folded.png).
 - **Play** offers mono legato with held-note recall and four polyphonic legato
   matching rules. Set the slide time and curve or pan notes by pitch.
 - **AMP**, **FLT**, and **MOD** have independent ADSRC envelopes, time scaling,
@@ -334,12 +337,13 @@ can feed FM chains, including feedback routing.
   ladder, Sallen-Key, and digital modes with a response display that follows
   modulation.
 - **Drive** offers four Zao circuits with independent filters before and after
-  the drive. **Delay-Verb** can sync to tempo and respond to note onsets. The
+  the drive. **Delay-Verb** can sync to tempo, respond to note onsets and
+  tilt the wet return from warm to bright with **Tone**. The
   output section has a switchable Ren transformer.
-- Click the preset name to [browse 28 factory sounds](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-QinSynth/d6082208f4e33b27c2f7da2b89190f52f835f637/Previews/qin-presets.png) and saved presets by category, series and bank. Open **TUNE** to change
+- Click the preset name to [browse 28 factory sounds](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-QinSynth/6cbe72686a0860a4b373125f537daa7097228f06/Previews/qin-presets.png) and saved presets by category, series and bank. Open **TUNE** to change
   the reference pitch and set per-note tuning offsets.
 
-[Controls and signal path](https://github.com/javelinmaxx/J-SONIC-QinSynth/blob/main/README.md) · [Tuning preview](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-QinSynth/d6082208f4e33b27c2f7da2b89190f52f835f637/Previews/qin-synth-tune.png)
+[Controls and signal path](https://github.com/javelinmaxx/J-SONIC-QinSynth/blob/main/README.md) · [Tuning preview](https://raw.githubusercontent.com/javelinmaxx/J-SONIC-QinSynth/6cbe72686a0860a4b373125f537daa7097228f06/Previews/qin-synth-tune.png)
 
 ## Measured examples
 
