@@ -5,7 +5,7 @@
 #include "EditorDimming.h"
 #include "PluginGpuRenderer.h"
 #include "EditorTooltips.h"
-#include "EditorScaling.h"
+#include "CollapsiblePanel.h"
 #include "StagePluginStyle.h"
 
 // Two rows of linked controls. The effect supplies parameter definitions,
@@ -136,6 +136,7 @@ private:
             juce::Colour control=stageStyle::amber, secondary=stageStyle::foreground, switchSurface=stageStyle::inset;
         };
         ThreeWaySwitch<TypeTheme> type {"TAPE TYPE",{"Normal","Chrome","Metal"}};
+        CollapsiblePanel folding;
         std::unique_ptr<State::SliderAttachment> typeLink;
         juce::TextButton mode {Effect::option};
         std::array<juce::Slider,count> knobs;
@@ -187,14 +188,18 @@ private:
                 addAndMakeVisible (type);
                 typeLink=std::make_unique<State::SliderAttachment> (p.parameters,Effect::option,type);
             }
-            editorScaling::enable (*this,designWidth,396);
+            folding.enable (*this, p.parameters, designWidth,396,
+            {
+                { Effect::first, {16,82,designWidth-32,144}, 315, 10 },
+                { Effect::second, {16,236,designWidth-32,144}, 0, 10, true }
+            });
             gpu.attach (*this);
             dimmer.attach (*this,p.parameters,&bypassButton);
         }
         ~Editor() override { gpu.detach(); setLookAndFeel (nullptr); }
         void resized() override
         {
-            const auto scale=editorScaling::transform (*this,designWidth,396);
+            const auto scale=folding.scale();
             title.layoutHeading (JucePlugin_Name,16,designWidth-122);
             title.setTransform (scale);
             auto place=[&] (juce::Component& item,int x,int y,int w,int h)
@@ -209,11 +214,16 @@ private:
                 place (labels[size_t(i)],x,y,80,16);
                 place (knobs[size_t(i)],x,y+17,80,80);
             }
+            folding.layout();
         }
         void paint (juce::Graphics& g) override
         {
             g.fillAll (stageStyle::background);
-            g.addTransform (editorScaling::transform (*this,designWidth,396));
+            folding.paint (g, [&] { paintContent (g); });
+        }
+
+        void paintContent (juce::Graphics& g)
+        {
             title.drawHeading (g,stageStyle::secondary,stageStyle::foreground);
             for (int row=0;row<2;++row)
             {

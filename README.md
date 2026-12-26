@@ -51,6 +51,14 @@ URL from the **Project / build target** column in the [plugin collection](#plugi
 See the [AOSP setup guide](https://github.com/Reguluz/AOSP/blob/main/README.en.md)
 for first-launch instructions on macOS.
 
+## Compact layouts
+
+Click **−** to collapse a section and **+** on its title bar to reopen it.
+The editor keeps its width and shrinks when a whole row is closed. A panel
+beside an open section keeps its place. In Kuo Stereo, Ren Transformer, Ren
+Tape and Tan, a small gain slider stays available when you fold the output row.
+Folding changes the view only. Each instance saves its layout with the project.
+
 ## Presets and A/B comparison
 
 Click **Init** in an effect header to choose a sound. Each effect has 12 factory

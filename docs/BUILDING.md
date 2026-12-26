@@ -543,3 +543,20 @@ ctest --test-dir <build-directory> -C Release --output-on-failure
 Each project's README lists its test target names and any display requirements
 for editor checks. Build scripts and the Windows packaging workflow deliberately
 disable these test targets.
+
+### Panel folding checks
+
+Run the editor checks on a desktop or under Xvfb. They exercise the fold
+buttons, process audio, reopen each editor, restore the saved project state
+in a fresh processor and expand the panels at half scale.
+
+```bash
+cmake -S projects -B build/panels -DCMAKE_BUILD_TYPE=Release -DJ_SONIC_PANEL_TESTS=ON
+cmake --build build/panels --config Release --target JSonicPanelTests --parallel 4
+ctest --test-dir build/panels -C Release --output-on-failure
+```
+
+On headless Linux, prefix the last command with `xvfb-run -a`. To test one
+editor, add `-DJ_SONIC_PLUGINS=KuoStereo` to the configure command. Passing
+a filename prefix to a test executable saves the initial view and a PNG after
+each fold in the working directory.
