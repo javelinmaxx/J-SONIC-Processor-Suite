@@ -1,0 +1,73 @@
+name: Publish verified macOS exports
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Successful suite draft build run ID
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    concurrency: publish-macos-exports
+    steps:
+      - name: Verify the source of the build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '
+            select(.path == ".github/workflows/upload-release-assets.yml" and
+              .head_branch == "master" and .event == "workflow_dispatch" and
+              .conclusion == "success") | .head_sha')
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.build.outputs.sha }}
+          persist-credentials: false
+          submodules: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run }}
+          name: exports-macos
+          path: ${{ runner.temp }}/exports
+
+      - name: Match the archive to the exact source and validate the export path
+        run: |
+          set -euo pipefail
+          lipo=$(find /usr/lib/llvm-*/bin -name llvm-lipo | sort -V | tail -1)
+          test -x "$lipo"
+          ln -s "$lipo" "$RUNNER_TEMP/lipo"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          version=$(awk -F'"' '/^set\(J_SONIC_PACKAGE_VERSION / {print $2}' projects/PluginVersion.cmake)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tar -xf "$RUNNER_TEMP/exports/macos.tar" "dist/macos/$version/universal"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Publish missing Universal AU and VST3 downloads
+        env:
+          GH_TOKEN: ${{ secrets.PLUGIN_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          stage=$(mktemp -d)
+          python3 scripts/windows-plugin-matrix.py > "$stage/inventory"
+          mapfile -t keys < <(jq -r '.[].project' "$stage/inventory")
+          python3 scripts/publish-plugins.py prepare "$stage" false "${keys[@]}"
+          if [[ -s "$stage/pending" ]]; then
+            jq -r '.plugins[] | (.product + ".component"), (.product + ".vst3")' "$stage/plan.json" > "$stage/manifest"
+            python3 scripts/publish-plugins.py upload "$stage" "$VERSION" "$stage/manifest"
+          fi
