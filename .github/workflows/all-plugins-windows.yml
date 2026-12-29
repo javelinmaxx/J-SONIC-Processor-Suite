@@ -301,7 +301,7 @@ jobs:
     name: Build Universal AU and VST3
     needs: version
     if: needs.version.outputs.publish != '[]'
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 120
     env:
       PLUGINS: ${{ needs.version.outputs.publish }}
