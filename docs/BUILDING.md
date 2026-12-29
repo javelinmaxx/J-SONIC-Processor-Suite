@@ -203,17 +203,34 @@ quoted C++ includes and shared sources listed in each plugin's CMake file.
 Changes to JUCE, suite CMake files or unrecognized shared files select the full
 suite as a precaution. A package version edit alone skips compilation.
 
-The Windows runner fetches only the selected pins. The run summary identifies
-build-only plugins. Only changed plugin versions go to the automatic publisher.
+The Windows runner fetches only the selected pins. The Mac runner builds only
+the version changes on push. Manual runs build the requested plugins on both
+platforms. The builds run in parallel. Mac publication waits for the Windows
+publish attempt to finish so the two jobs cannot create the same tag at once.
+The second publisher verifies the pinned plugin commit before attaching files.
+If one platform fails, rerun the workflow with the same pins and versions and
+choose `publish`. Existing downloads are skipped.
+
+The Mac job uses Ninja and `ccache` for Universal AU and VST3 builds. GitHub
+Actions saves up to 1 GB of compiler objects per cache snapshot. The restore
+prefix includes Xcode, macOS SDK and ccache versions and is shared across plugin
+selections. A cold or evicted cache triggers recompilation. See **Report macOS
+compiler cache hits** in the build log. Bundles are assembled and checked on
+every build. The `exports-macos` artifact holds a tar archive that preserves
+executable permissions.
+
+The run summary identifies build-only plugins. Only changed plugin versions
+go to the automatic publisher.
 For example, editing `Shared/DSP/PhaseEngine.cpp` builds ANG and Xuan Phase.
 If only ANG gets a version bump, Xuan Phase remains a test artifact. To publish
-both, bump both versions. Manual runs use your explicit plugin selection.
+both, bump both versions.
 
 Configure the suite Actions secret `PLUGIN_RELEASE_TOKEN` with **Contents read and
 write** on the suite and the plugin repositories. The default workflow token
 cannot publish across repositories. Only the release step receives the secret.
-The workflow compares installed files, exports and individual artifacts before
-publishing. If publishing fails, the individual artifacts remain available.
+Windows checks installed files, exports and individual artifacts. macOS checks
+the exact bundle list, versions, executable permissions and both architectures.
+If publishing fails, the build artifacts remain available.
 
 Manual runs accept a comma-separated `plugins` list (empty selects all).
 Choose `artifacts` for a test, `draft` for review or `publish` for public releases.
@@ -244,7 +261,7 @@ and Ninja relinks the plugins. Compiler or dependency changes can cause misses.
 The shallow recursive clone above skips the compiler cache branch and its history.
 
 To build the current version again, open
-[All Plugins - Windows VST3](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/all-plugins-windows.yml)
+[All Plugins - Windows and macOS](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/all-plugins-windows.yml)
 in Actions and select **Run workflow** on `master`. Each plugin builds with
 MSVC from Visual Studio 2022 and Ninja for Windows x64 Release, with tests disabled and the MSVC
 runtime linked statically.
@@ -266,7 +283,7 @@ plugin repositories and the suite.
    Leave `J_SONIC_PACKAGE_VERSION` unchanged for an independent release.
    Commit and push to `master`. The publisher checks the source pins and refuses
    local edits. It never increments versions or pushes commits.
-3. From a clean suite checkout, choose one of these commands.
+3. GitHub Actions publishes both platforms automatically. For a local Mac build or retry, choose a command below from a clean suite checkout.
 
 ```bash
 ./build-macos-all.sh --publish --plugin QinSynth

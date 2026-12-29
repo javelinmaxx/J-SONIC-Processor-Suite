@@ -426,25 +426,25 @@ the job count, `--generator xcode` to select Xcode, or `--arch universal` for
 Apple Silicon and Intel.
 See `./build-macos-all.sh --help` for all options.
 
-**Publishing on macOS** — After pushing the plugin and suite version changes,
-run `./build-macos-all.sh --publish --plugin QinSynth` to publish a universal
-AU + VST3 release in Qin’s own repository. Omit `--plugin` to publish all
-new versions. Add `--draft` to review first. See the
-[publishing guide](docs/BUILDING.md#independent-macos-releases) for prerequisites,
-checksums and the central download index.
+**Automatic releases for Windows and macOS**
 
-**Windows — build VST3:** the
-[All Plugins - Windows VST3 workflow](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/all-plugins-windows.yml)
-runs in the suite repository. When plugin versions change on `master`, it fetches the
-pinned submodules for those plugins, reuses the suite compiler cache and adds each
-Windows VST3 to the matching plugin release alongside macOS. Changing only the
-package version skips compilation.
+Push a plugin's updated submodule pin and its `J_SONIC_VERSION_<project>` bump
+in [PluginVersion.cmake](projects/PluginVersion.cmake) to `master`. The
+[Windows and macOS workflow](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/actions/workflows/all-plugins-windows.yml)
+builds Windows x64 VST3 and Universal macOS AU + VST3 in parallel. It publishes
+both downloads to the same plugin release and updates the
+[central download index](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases/latest).
+Both platforms cache compiled objects. A package version edit alone skips compilation.
+
+For a [local Mac release](docs/BUILDING.md#independent-macos-releases), run
+`./build-macos-all.sh --publish --plugin QinSynth`. Add `--draft` to stage a
+new release for review. The publisher skips existing downloads.
 
 Dependabot checks plugin repositories each weekday and proposes updates to
-their pinned commits. Merging a pin update or changing shared code also builds
+their pinned commits. Merging a pin update or changing shared code also builds Windows artifacts for
 [affected plugins](docs/BUILDING.md#build-with-github-actions) for testing.
 Only plugins with new versions are selected for automatic publishing.
-Download individual builds from the run’s **Artifacts** section. Published binaries
+The run’s **Artifacts** section contains individual Windows builds and the selected Mac bundles in `exports-macos`. Published binaries
 are available on [GitHub Releases](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/releases).
 Local build exports in `dist/` are ignored by Git. You can also
 start the workflow manually. On Windows, run
