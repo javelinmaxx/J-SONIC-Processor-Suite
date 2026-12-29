@@ -1,6 +1,17 @@
 name: Publish verified macOS exports
 
 on:
+  workflow_call:
+    inputs:
+      plugins:
+        required: true
+        type: string
+      draft:
+        required: true
+        type: boolean
+    secrets:
+      PLUGIN_RELEASE_TOKEN:
+        required: true
   workflow_dispatch:
     inputs:
       run:
@@ -19,6 +30,7 @@ jobs:
     concurrency: publish-macos-exports
     steps:
       - name: Verify the source of the build
+        if: inputs.run != ''
         id: build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,14 +47,26 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.build.outputs.sha }}
+          ref: ${{ steps.build.outputs.sha || github.sha }}
           persist-credentials: false
-          submodules: true
+      - name: Fetch only the release pins
+        env:
+          PLUGINS: ${{ inputs.plugins }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$PLUGINS" ]]; then
+            jq -er '.[]' <<< "$PLUGINS" > "$RUNNER_TEMP/keys"
+          else
+            python3 scripts/windows-plugin-matrix.py --keys > "$RUNNER_TEMP/keys"
+          fi
+          mapfile -t paths < <(sed 's|^|projects/|' "$RUNNER_TEMP/keys")
+          test "${#paths[@]}" -gt 0
+          git submodule update --init --depth 1 --jobs 4 -- "${paths[@]}"
 
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.run }}
+          run-id: ${{ inputs.run || github.run_id }}
           name: exports-macos
           path: ${{ runner.temp }}/exports
 
@@ -61,12 +85,12 @@ jobs:
       - name: Publish missing Universal AU and VST3 downloads
         env:
           GH_TOKEN: ${{ secrets.PLUGIN_RELEASE_TOKEN }}
+          DRAFT: ${{ inputs.draft || false }}
         run: |
           set -euo pipefail
           stage=$(mktemp -d)
-          python3 scripts/windows-plugin-matrix.py > "$stage/inventory"
-          mapfile -t keys < <(jq -r '.[].project' "$stage/inventory")
-          python3 scripts/publish-plugins.py prepare "$stage" false "${keys[@]}"
+          mapfile -t keys < "$RUNNER_TEMP/keys"
+          python3 scripts/publish-plugins.py prepare "$stage" "$DRAFT" "${keys[@]}"
           if [[ -s "$stage/pending" ]]; then
             jq -r '.plugins[] | (.product + ".component"), (.product + ".vst3")' "$stage/plan.json" > "$stage/manifest"
             python3 scripts/publish-plugins.py upload "$stage" "$VERSION" "$stage/manifest"

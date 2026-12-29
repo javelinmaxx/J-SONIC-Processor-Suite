@@ -2,7 +2,7 @@ name: Save Windows compiler objects
 
 on:
   workflow_run:
-    workflows: ['All Plugins - Windows VST3']
+    workflows: ['All Plugins - Windows and macOS']
     types: [completed]
     branches: [master]
   workflow_dispatch:

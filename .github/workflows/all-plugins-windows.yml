@@ -1,4 +1,4 @@
-name: All Plugins - Windows VST3
+name: All Plugins - Windows and macOS
 
 on:
   push:
@@ -296,3 +296,79 @@ jobs:
             jq -r '.plugins[] | .product + ".vst3"' "$stage/plan.json" > "$stage/manifest"
             python3 scripts/publish-plugins.py upload "$stage" "$SUITE_VERSION" "$stage/manifest"
           fi
+
+  macos:
+    name: Build Universal AU and VST3
+    needs: version
+    if: needs.version.outputs.publish != '[]'
+    runs-on: macos-latest
+    timeout-minutes: 120
+    env:
+      PLUGINS: ${{ needs.version.outputs.publish }}
+      SUITE_VERSION: ${{ needs.version.outputs.version }}
+      CCACHE_DIR: ${{ github.workspace }}/build/macos-ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_MAXSIZE: 1G
+      CCACHE_COMPILERCHECK: content
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Ninja and identify the Apple compiler cache
+        id: tools
+        run: |
+          command -v ninja || brew install ninja
+          command -v ccache || brew install ccache
+          tools=$( { xcodebuild -version; xcrun --show-sdk-version; ccache --version; } | shasum -a 256 | cut -c1-16)
+          echo "prefix=macos-universal-v1-$tools-" >> "$GITHUB_OUTPUT"
+
+      - name: Restore shared macOS compiler objects
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.tools.outputs.prefix }}${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ${{ steps.tools.outputs.prefix }}
+
+      - name: Build the selected pinned plugins
+        run: |
+          set -euo pipefail
+          keys=$(jq -er 'select(length > 0) | join(",")' <<< "$PLUGINS")
+          ccache --zero-stats
+          ./build-macos-all.sh --arch universal --generator ninja --no-install --parallel 3 --plugins "$keys"
+
+      - name: Report macOS compiler cache hits
+        if: always() && steps.tools.outcome == 'success'
+        run: ccache --show-stats
+
+      - name: Verify selected products and preserve executable permissions
+        run: |
+          set -euo pipefail
+          python3 scripts/check-macos-exports.py
+          tar -cf macos.tar "dist/macos/$SUITE_VERSION/universal"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exports-macos
+          path: macos.tar
+          if-no-files-found: error
+          retention-days: 30
+
+  # Both publishers write the same release tags and download index. Allow the
+  # Windows attempt to finish first, even when it fails and needs a retry.
+  publish-macos:
+    needs: [version, macos, verify]
+    if: >-
+      !cancelled() && needs.macos.result == 'success' &&
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'push' || inputs.delivery != 'artifacts')
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/publish-macos-exports.yml
+    with:
+      plugins: ${{ needs.version.outputs.publish }}
+      draft: ${{ inputs.delivery == 'draft' }}
+    secrets:
+      PLUGIN_RELEASE_TOKEN: ${{ secrets.PLUGIN_RELEASE_TOKEN }}
