@@ -310,7 +310,6 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_MAXSIZE: 1G
       CCACHE_COMPILERCHECK: content
-      HOMEBREW_NO_AUTO_UPDATE: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -319,8 +318,16 @@ jobs:
       - name: Set up Ninja and identify the Apple compiler cache
         id: tools
         run: |
-          command -v ninja || brew install ninja
-          command -v ccache || brew install ccache
+          set -euo pipefail
+          ninja --version
+          # The hosted Intel image has Ninja, but Homebrew builds ccache from source.
+          cd "$RUNNER_TEMP"
+          curl --fail --location --silent --show-error --retry 3 -o ccache.tar.gz \
+            https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-darwin.tar.gz
+          echo "de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72  ccache.tar.gz" | shasum -a 256 -c -
+          tar -xzf ccache.tar.gz ccache-4.14.4-darwin/ccache
+          echo "$RUNNER_TEMP/ccache-4.14.4-darwin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/ccache-4.14.4-darwin:$PATH"
           tools=$( { xcodebuild -version; xcrun --show-sdk-version; ccache --version; } | shasum -a 256 | cut -c1-16)
           echo "prefix=macos-universal-v1-$tools-" >> "$GITHUB_OUTPUT"
 
