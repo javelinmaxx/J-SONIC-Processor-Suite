@@ -41,6 +41,16 @@
       "version": "0.8.7"
     },
     {
+      "platform": "macos",
+      "plugin": "ANG",
+      "repository": "javelinmaxx/J-SONIC-AngTuner",
+      "sha256": "65d9f92deb416bb0f75313f7bd9f1b4da695a7b3eaa8316ce3f8e3d6691566d3",
+      "source_commit": "1c67666e43aeafbcc9acb21dcfaded71776de739",
+      "suite_commit": "97f8a7de80882ee51db21d42a70c07794f6f0170",
+      "url": "https://github.com/javelinmaxx/J-SONIC-AngTuner/releases/download/0.8.8/J-Sonic-ANG-0.8.8-macOS-universal-AU-VST3.zip",
+      "version": "0.8.8"
+    },
+    {
       "platform": "windows",
       "plugin": "ANG",
       "repository": "javelinmaxx/J-SONIC-AngTuner",
