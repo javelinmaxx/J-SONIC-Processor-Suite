@@ -41,6 +41,16 @@
       "version": "0.8.7"
     },
     {
+      "platform": "windows",
+      "plugin": "ANG",
+      "repository": "javelinmaxx/J-SONIC-AngTuner",
+      "sha256": "ccf0ec452d582fb273b66cd9dc4930be45913ae4dd882e5d1b0ea09b4cc9695a",
+      "source_commit": "1c67666e43aeafbcc9acb21dcfaded71776de739",
+      "suite_commit": "97f8a7de80882ee51db21d42a70c07794f6f0170",
+      "url": "https://github.com/javelinmaxx/J-SONIC-AngTuner/releases/download/0.8.8/J-Sonic-ANG-0.8.8-Windows-x64-VST3.zip",
+      "version": "0.8.8"
+    },
+    {
       "platform": "macos",
       "plugin": "KuoStereo",
       "repository": "javelinmaxx/J-SONIC-KuoStereo",
