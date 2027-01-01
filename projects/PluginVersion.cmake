@@ -1,7 +1,7 @@
 # Archive label only. Each plugin below has its own host and binary version.
 set(J_SONIC_PACKAGE_VERSION "0.8.7")
 
-set(J_SONIC_VERSION_ANG "0.8.7")
+set(J_SONIC_VERSION_ANG "0.8.8")
 set(J_SONIC_VERSION_KuoStereo "0.8.7")
 set(J_SONIC_VERSION_KuoVelvet "0.8.7")
 set(J_SONIC_VERSION_LanReverb "0.8.7")
